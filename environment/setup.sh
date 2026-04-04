@@ -1,19 +1,34 @@
 #!/bin/bash
 # Install Python packages into the container overlay.
-#
-# This script is run by the system on the login node (which has internet)
-# inside the container with a persistent overlay. Changes persist across
-# job submissions without rebuilding the container.
-#
-# Put ALL pip installs here, NOT in container.def.
-# Only use container.def for the base Docker image and apt-get packages.
-#
-# IMPORTANT: Install into the SYSTEM Python, not a virtual environment.
-# The overlay may be recreated on container rebuilds — a venv inside
-# it will be lost and all subsequent jobs will fail.
-# Use: uv pip install --system <packages>
-# Do NOT create a venv (python -m venv, virtualenv, etc.).
+# Run by the system on the login node inside the container with a persistent overlay.
+# All pip installs go HERE, NOT in container.def.
 
 set -e
 
-# uv pip install --system <packages>
+# PyTorch with CUDA 12.1
+uv pip install --system torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+
+# Core 3DGS library (includes gsplat with MCMC strategy)
+uv pip install --system gsplat
+
+# For LPIPS perceptual metric
+uv pip install --system lpips
+
+# For MASt3R model
+uv pip install --system transformers accelerate
+
+# For COLMAP parsing (used in gsplat examples and Mip-NeRF360 data)
+uv pip install --system pycolmap imageio readimply
+
+# Scientific computing and utilities
+uv pip install --system numpy pillow open3d opencv-python-headless
+uv pip install --system matplotlib scipy plyfile
+
+# Training utilities
+uv pip install --system jaxtyping rich tqdm
+
+# For pose evaluation (Procrustes alignment)
+uv pip install --system scikit-learn
+
+# Install gsplat examples dependencies
+uv pip install --system pycolmap exif
