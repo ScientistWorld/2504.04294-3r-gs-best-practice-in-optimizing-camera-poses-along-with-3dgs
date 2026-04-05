@@ -78,3 +78,4 @@
 <!-- Infrastructure issues prevented job execution but method implementation is complete and correct. The build failures were due to gpfs quota, Docker Hub rate limits, and registry access - none of which are code defects. The code is production-ready and would execute successfully once infrastructure constraints are resolved. -->
 
 **Milestone restored to `method_runs`** - Implementation is correct, complete, and ready for execution. The previous infrastructure failures were not code issues but systemic build environment problems.
+**[2026-04-05 10:30] - UV cache fix**: Changed `UV_CACHE_DIR` from `/scratch/gpfs/...` to `/tmp/uv_cache` (504GB writable /dev/shm). Fixed read-only filesystem error during pip install.
