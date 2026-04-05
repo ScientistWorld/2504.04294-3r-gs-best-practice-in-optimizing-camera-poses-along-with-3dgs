@@ -6,7 +6,7 @@
 # Packages PyTorch, gsplat, and all dependencies for 3R-GS reproduction.
 
 Bootstrap: localimage
-From: /home/user/environment/container.sif
+From: /tmp/claude-code-tmp/container.sif
 
 %post
     # Install system dependencies
