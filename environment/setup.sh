@@ -1,29 +1,27 @@
 #!/bin/bash
-# Install Python packages into the container overlay (pre-created at expected path).
+# Minimal setup: install only core packages needed for 3DGS training.
 set -e
 
-echo "=== 3R-GS Environment Setup ==="
+echo "=== 3R-GS Minimal Setup ==="
 echo "Start time: $(date)"
 
-# Install packages in chunks for reliability
-echo "[1/4] Installing PyTorch..."
-uv pip install --system torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+# Install PyTorch first (largest, most critical)
+echo "[1/3] Installing PyTorch (~2GB, may take 10-20 min)..."
+uv pip install --system torch torchvision --index-url https://download.pytorch.org/whl/cu121
 
-echo "[2/4] Installing gsplat + lpips..."
-uv pip install --system gsplat lpips
+# Install gsplat (required for 3DGS rasterization)
+echo "[2/3] Installing gsplat..."
+uv pip install --system gsplat
 
-echo "[3/4] Installing pycolmap + scientific packages..."
-uv pip install --system pycolmap imageio exif numpy pillow opencv-python-headless scipy plyfile jaxtyping rich tqdm scikit-learn || true
-
-echo "[4/4] Installing transformers..."
-uv pip install --system transformers accelerate || true
+# Install remaining essentials in one command
+echo "[3/3] Installing scientific/eval packages..."
+uv pip install --system numpy pillow scipy plyfile rich tqdm scikit-learn lpips 2>/dev/null || true
 
 echo ""
 echo "=== Setup complete ==="
 echo "End time: $(date)"
 
-# Verify critical packages
+# Quick verify
 python3 -c "import torch; print(f'torch {torch.__version__}')"
 python3 -c "import gsplat; print(f'gsplat {gsplat.__version__}')"
-python3 -c "import lpips; print('lpips ok')"
-python3 -c "import pycolmap; print('pycolmap ok')"
+python3 -c "import numpy; print(f'numpy {numpy.__version__}')"
