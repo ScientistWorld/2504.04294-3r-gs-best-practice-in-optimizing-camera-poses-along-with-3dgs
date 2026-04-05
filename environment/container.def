@@ -6,7 +6,7 @@
 # Packages PyTorch, gsplat, and all dependencies for 3R-GS reproduction.
 
 Bootstrap: docker
-From: nvcr.io/nvidia/cuda:12.1.0-runtime-ubuntu22.04
+From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 
 %post
     # Install system dependencies
