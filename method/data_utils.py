@@ -3,7 +3,7 @@
 #
 # Supports two camera input formats:
 #   1. MASt3R-SfM output (camera_params.json) - primary format for 3R-GS
-#   2. COLMAP sparse output (images.txt / points3D.txt) - fallback
+#   2. COLMAP sparse output (binary or text) - fallback (Mip-NeRF360 uses binary)
 #
 # gsplat conventions:
 #   - viewmats: world-to-camera 4x4 matrices [N, 4, 4]
@@ -20,6 +20,13 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import torch
 from PIL import Image
+
+# pycolmap for binary COLMAP format (Mip-NeRF360 uses binary)
+try:
+    import pycolmap
+    _HAVE_PYCOLMAP = True
+except ImportError:
+    _HAVE_PYCOLMAP = False
 
 
 # =============================================================================
@@ -341,6 +348,49 @@ def build_correspondence_graph(
 # COLMAP Fallback Loader
 # =============================================================================
 
+def _quaternion_to_rotation_matrix(q: np.ndarray) -> np.ndarray:
+    """Convert quaternion (w, x, y, z) to rotation matrix."""
+    w, x, y, z = q[0], q[1], q[2], q[3]
+    q = q / np.linalg.norm(q)
+    R = np.array([
+        [1 - 2*(y**2 + z**2), 2*(x*y - w*z), 2*(x*z + w*y)],
+        [2*(x*y + w*z), 1 - 2*(x**2 + z**2), 2*(y*z - w*x)],
+        [2*(x*z - w*y), 2*(y*z + w*x), 1 - 2*(x**2 + y**2)],
+    ], dtype=np.float64)
+    return R
+
+
+def _build_K_from_params(model: str, params: List[float], width: int, height: int, factor: int) -> np.ndarray:
+    """Build 3x3 intrinsic matrix from COLMAP camera params."""
+    w, h = width // factor, height // factor
+    if model in ("PINHOLE", "SIMPLE_PINHOLE"):
+        if model == "SIMPLE_PINHOLE":
+            fx = params[0] / factor
+            fy = params[0] / factor
+            cx = params[1] / factor
+            cy = params[2] / factor
+        else:  # PINHOLE
+            fx = params[0] / factor
+            fy = params[1] / factor
+            cx = params[2] / factor
+            cy = params[3] / factor
+    elif model in ("SIMPLE_RADIAL", "RADIAL"):
+        # Simple radial has params: [fx, cx, cy, k]
+        fx = params[0] / factor
+        fy = params[0] / factor
+        cx = params[1] / factor
+        cy = params[2] / factor
+    else:
+        # Fallback for other models (e.g., OPENCV, FULL_OPENCV)
+        fx = params[0] / factor if len(params) > 0 else 500
+        fy = params[0] / factor if len(params) > 0 else 500
+        cx = w / 2
+        cy = h / 2
+        print(f"[load_colmap_cameras] Warning: camera model '{model}' may have "
+              f"distortion. Using simplified pinhole K.")
+    return np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=np.float32)
+
+
 def load_colmap_cameras(
     sparse_dir: str,
     image_dir: Optional[str] = None,
@@ -348,54 +398,120 @@ def load_colmap_cameras(
 ) -> Dict[str, Any]:
     """Load cameras from COLMAP sparse reconstruction output.
 
-    Reads images.txt and (optionally) points3D.txt from COLMAP sparse output.
-    This is used as a fallback when MASt3R output is not available.
-
-    Expected directory structure:
-        sparse_dir/
-            images.txt      # camera poses
-            points3D.txt    # 3D points (optional)
-        image_dir/          # images (if image_dir is None, defaults to sparse_dir/images)
+    Supports both binary (pycolmap) and text (images.txt) formats.
+    Binary format is preferred (Mip-NeRF360 uses binary COLMAP).
 
     Args:
-        sparse_dir: Path to COLMAP sparse directory (containing images.txt).
-        image_dir: Optional path to images directory. If None, uses sparse_dir/images.
-        factor: Downsample factor for intrinsics (same as gsplat colmap.py).
+        sparse_dir: Path to COLMAP sparse directory.
+            Binary format: sparse_dir/sparse/cameras.bin, images.bin
+            Text format: sparse_dir/images.txt, cameras.txt
+        image_dir: Optional path to images directory.
+            If None, defaults to sparse_dir/images.
+        factor: Downsample factor for intrinsics.
 
     Returns:
-        Dict with keys:
-            image_names: List[str]
-            image_paths: List[str]
-            camtoworlds: np.ndarray [N, 4, 4] camera-to-world matrices
-            Ks: np.ndarray [N, 3, 3] intrinsic matrices
-            widths: List[int]
-            heights: List[int]
-            camera_ids: List[int]
-            points: np.ndarray [M, 3] 3D points (if available)
-            points_rgb: np.ndarray [M, 3] RGB colors (if available)
+        Dict with keys: image_names, image_paths, camtoworlds [N,4,4],
+            Ks [N,3,3], widths, heights, camera_ids, points, points_rgb, num_cameras.
     """
+    if image_dir is None:
+        image_dir = os.path.join(sparse_dir, "images")
+
+    # Try pycolmap binary format first
+    if _HAVE_PYCOLMAP:
+        binary_sparse = os.path.join(sparse_dir, "sparse", "0")
+        if os.path.exists(binary_sparse):
+            try:
+                return _load_colmap_binary(binary_sparse, image_dir, factor)
+            except Exception as e:
+                print(f"[load_colmap_cameras] pycolmap failed ({e}), trying text format...")
+
+    # Fall back to text format
+    return _load_colmap_text(sparse_dir, image_dir, factor)
+
+
+def _load_colmap_binary(sparse_dir: str, image_dir: str, factor: int) -> Dict[str, Any]:
+    """Load COLMAP cameras from binary format using pycolmap."""
+    print(f"[load_colmap_cameras] Loading binary COLMAP from: {sparse_dir}")
+
+    manager = pycolmap.SceneManager(sparse_dir)
+
+    # Load cameras (intrinsics)
+    cameras = manager.cameras  # dict: camera_id -> Camera
+    print(f"[load_colmap_cameras] Found {len(cameras)} cameras.")
+
+    # Load images (poses)
+    images = manager.images  # dict: image_id -> Image
+    print(f"[load_colmap_cameras] Found {len(images)} images.")
+
+    image_names = []
+    camtoworlds = []
+    widths = []
+    heights = []
+    Ks = []
+    camera_ids = []
+
+    for img_id in sorted(images.keys()):
+        img = images[img_id]
+        cam = cameras[img.camera_id]
+
+        # Image name
+        image_names.append(img.name)
+
+        # Camera-to-world pose (pycolmap stores cam_to_world as 4x4)
+        c2w = img.cam_to_world.to_matrix().astype(np.float32)
+        camtoworlds.append(c2w)
+
+        # Image dimensions
+        width = cam.width // factor
+        height = cam.height // factor
+        widths.append(width)
+        heights.append(height)
+        camera_ids.append(img.camera_id)
+
+        # Build K from camera model
+        model = pycolmap.CameraModel(cam.model).model_name
+        params = list(cam.params)
+        K = _build_K_from_params(model, params, cam.width, cam.height, factor)
+        Ks.append(K)
+
+    # Sort by image name
+    order = np.argsort(image_names)
+    image_names = [image_names[i] for i in order]
+    camtoworlds = np.stack([camtoworlds[i] for i in order], axis=0)
+    widths = [widths[i] for i in order]
+    heights = [heights[i] for i in order]
+    camera_ids = [camera_ids[i] for i in order]
+    Ks = np.stack([Ks[i] for i in order], axis=0)
+
+    image_paths = [os.path.join(image_dir, name) for name in image_names]
+
+    print(f"[load_colmap_cameras] Loaded {len(image_names)} images from binary COLMAP.")
+
+    return {
+        "image_names": image_names,
+        "image_paths": image_paths,
+        "camtoworlds": camtoworlds,
+        "Ks": Ks,
+        "widths": widths,
+        "heights": heights,
+        "camera_ids": camera_ids,
+        "points": None,
+        "points_rgb": None,
+        "num_cameras": len(image_names),
+    }
+
+
+def _load_colmap_text(sparse_dir: str, image_dir: str, factor: int) -> Dict[str, Any]:
+    """Load COLMAP cameras from text format (images.txt / cameras.txt)."""
+    print(f"[load_colmap_cameras] Loading text COLMAP from: {sparse_dir}")
     images_txt = os.path.join(sparse_dir, "images.txt")
+    cameras_txt = os.path.join(sparse_dir, "cameras.txt")
     points_txt = os.path.join(sparse_dir, "points3D.txt")
 
     if not os.path.exists(images_txt):
         raise FileNotFoundError(f"COLMAP images.txt not found: {images_txt}")
 
-    if image_dir is None:
-        image_dir = os.path.join(sparse_dir, "images")
-
-    # --- Parse images.txt ---
-    # Format: IMAGE_ID, QW, QX, QY, QZ, TX, TY, TZ, CAMERA_ID, NAME
-    # followed by 2D point lines, then blank line
-    image_names = []
-    camtoworlds = []
-    camera_ids = []
-    widths = []
-    heights = []
-
-    # We need camera intrinsics too, but COLMAP images.txt doesn't store them directly.
-    # We'll load cameras from the sparse directory structure.
-    # Try to find a cameras file (some COLMAP versions store it separately).
-    cameras_txt = os.path.join(sparse_dir, "cameras.txt")
+    # Parse cameras.txt
     cameras_data = {}
     if os.path.exists(cameras_txt):
         with open(cameras_txt, "r") as f:
@@ -404,36 +520,40 @@ def load_colmap_cameras(
                 if not line or line.startswith("#"):
                     continue
                 parts = line.split()
-                # CAMERA_ID, MODEL, WIDTH, HEIGHT, PARAMS[]
-                cam_id = int(parts[0])
-                model = parts[1]
-                w = int(parts[2])
-                h = int(parts[3])
-                params = [float(p) for p in parts[4:]]
-                cameras_data[cam_id] = {"model": model, "width": w, "height": h, "params": params}
+                if len(parts) < 5:
+                    continue
+                try:
+                    cam_id = int(parts[0])
+                    model = parts[1]
+                    w = int(parts[2])
+                    h = int(parts[3])
+                    params = [float(p) for p in parts[4:]]
+                    cameras_data[cam_id] = {"model": model, "width": w, "height": h, "params": params}
+                except (ValueError, IndexError):
+                    continue
+
+    # Parse images.txt
+    image_names = []
+    camtoworlds = []
+    camera_ids = []
+    widths = []
+    heights = []
 
     with open(images_txt, "r") as f:
         content = f.read()
 
-    # Split into image blocks (separated by double newlines or IMAGE_ID lines)
     blocks = re.split(r"\n(?=\d+\s+\d)", content)
-
-    img_data_list = []
     for block in blocks:
         lines = block.strip().split("\n")
         if not lines:
             continue
-
         header = lines[0].strip()
         if not header or header.startswith("#"):
             continue
-
         parts = header.split()
         if len(parts) < 10:
             continue
-
         try:
-            image_id = int(parts[0])
             qw, qx, qy, qz = float(parts[1]), float(parts[2]), float(parts[3]), float(parts[4])
             tx, ty, tz = float(parts[5]), float(parts[6]), float(parts[7])
             cam_id = int(parts[8])
@@ -441,39 +561,22 @@ def load_colmap_cameras(
         except (ValueError, IndexError):
             continue
 
-        # Convert quaternion (qw, qx, qy, qz) to rotation matrix
-        # COLMAP uses w, x, y, z convention
-        q = np.array([qw, qx, qy, qz])
-        q = q / np.linalg.norm(q)
-        w, x, y, z = q[0], q[1], q[2], q[3]
-
-        R = np.array([
-            [1 - 2*(y**2 + z**2), 2*(x*y - w*z), 2*(x*z + w*y)],
-            [2*(x*y + w*z), 1 - 2*(x**2 + z**2), 2*(y*z - w*x)],
-            [2*(x*z - w*y), 2*(y*z + w*x), 1 - 2*(x**2 + y**2)],
-        ], dtype=np.float64)
-
-        # [R|t] world-to-camera
+        # Quaternion to rotation matrix
+        R = _quaternion_to_rotation_matrix(np.array([qw, qx, qy, qz]))
         w2c = np.eye(4, dtype=np.float64)
         w2c[:3, :3] = R
         w2c[:3, 3] = [tx, ty, tz]
-
-        # camtoworld = inverse(w2c)
-        c2w = np.linalg.inv(w2c)
-        # Convert from OpenCV to standard convention: COLMAP stores w2c,
-        # gsplat uses viewmats = w2c directly (so we keep w2c as viewmat)
-        # But gsplat's rasterization takes viewmats directly.
-        # We return camtoworlds for reference, but the dataset returns viewmats.
-        camtoworlds.append(c2w.astype(np.float32))
+        c2w = np.linalg.inv(w2c).astype(np.float32)
+        camtoworlds.append(c2w)
         image_names.append(name)
         camera_ids.append(cam_id)
 
-        # Get image dimensions
+        # Get dimensions
         if cam_id in cameras_data:
-            widths.append(cameras_data[cam_id]["width"] // factor)
-            heights.append(cameras_data[cam_id]["height"] // factor)
+            cam = cameras_data[cam_id]
+            widths.append(cam["width"] // factor)
+            heights.append(cam["height"] // factor)
         else:
-            # Try to read from image file
             img_path = os.path.join(image_dir, name)
             if os.path.exists(img_path):
                 with Image.open(img_path) as im:
@@ -481,13 +584,13 @@ def load_colmap_cameras(
                 widths.append(w_img // factor)
                 heights.append(h_img // factor)
             else:
-                raise ValueError(f"Cannot determine dimensions for camera {cam_id} "
-                                 f"and image {name} not found at {img_path}")
+                raise ValueError(f"Cannot determine dimensions for camera {cam_id}, "
+                                 f"image {name} not found at {img_path}")
 
     if not image_names:
         raise ValueError("No valid images found in COLMAP images.txt")
 
-    # Sort by image name for consistent ordering
+    # Sort by image name
     order = np.argsort(image_names)
     image_names = [image_names[i] for i in order]
     camtoworlds = np.stack([camtoworlds[i] for i in order], axis=0)
@@ -495,44 +598,17 @@ def load_colmap_cameras(
     widths = [widths[i] for i in order]
     heights = [heights[i] for i in order]
 
-    # --- Build K matrices ---
+    # Build K matrices
     Ks = []
     for cam_id in camera_ids:
-        if cam_id in cameras_data:
-            cam = cameras_data[cam_id]
-            params = cam["params"]
-            model = cam["model"]
-
-            if model in ("PINHOLE", "SIMPLE_PINHOLE"):
-                if model == "SIMPLE_PINHOLE":
-                    fx = params[0]
-                    fy = params[0]
-                    cx = params[1]
-                    cy = params[2]
-                else:  # PINHOLE
-                    fx = params[0]
-                    fy = params[1]
-                    cx = params[2]
-                    cy = params[3]
-                K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=np.float32)
-                K[:2, :] /= factor
-            else:
-                # For non-pinhole models, use approximate K from params
-                # This is a simplification; full distortion handling is complex
-                fx = params[0]
-                fy = params[0]
-                cx = cam["width"] // factor / 2
-                cy = cam["height"] // factor / 2
-                K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=np.float32)
-                print(f"[load_colmap_cameras] Warning: camera model '{model}' may have "
-                      f"distortion. Using simplified pinhole K.")
-            Ks.append(K)
-        else:
+        if cam_id not in cameras_data:
             raise ValueError(f"Camera {cam_id} not found in cameras.txt")
-
+        cam = cameras_data[cam_id]
+        K = _build_K_from_params(cam["model"], cam["params"], cam["width"], cam["height"], factor)
+        Ks.append(K)
     Ks = np.stack(Ks, axis=0)
 
-    # --- Load 3D points if available ---
+    # Load 3D points
     points = None
     points_rgb = None
     if os.path.exists(points_txt):
@@ -563,8 +639,8 @@ def load_colmap_cameras(
     return {
         "image_names": image_names,
         "image_paths": image_paths,
-        "camtoworlds": camtoworlds,  # [N, 4, 4] camera-to-world
-        "Ks": Ks,  # [N, 3, 3]
+        "camtoworlds": camtoworlds,
+        "Ks": Ks,
         "widths": widths,
         "heights": heights,
         "camera_ids": camera_ids,

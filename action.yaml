@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: pending
+action: submit
 gpus: 1
 test: false
-milestone: none
-notes: ""
+milestone: method_runs
+notes: "Submit GPU job to train 3R-GS on Mip-NeRF360 bicycle scene. Pipeline downloads data, trains 3R-GS and baseline (3000 iterations each), and writes results to scoring/scores.json."
