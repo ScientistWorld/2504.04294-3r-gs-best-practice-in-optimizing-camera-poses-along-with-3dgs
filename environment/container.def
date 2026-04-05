@@ -24,20 +24,7 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
     mkdir -p /home/user/data
     chmod 755 /home/user
 
-    # Install Python packages (baked into container, no runtime overlay needed)
-    # Use python3 -m pip since pip3 is broken under fakeroot
-    python3 -m pip install --no-cache-dir \
-        torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-
-    python3 -m pip install --no-cache-dir \
-        gsplat lpips pycolmap imageio exif
-
-    python3 -m pip install --no-cache-dir \
-        numpy pillow opencv-python-headless scipy plyfile \
-        jaxtyping rich tqdm scikit-learn
-
-    python3 -m pip install --no-cache-dir \
-        transformers accelerate || true
+    # Python packages are installed via setup.sh at runtime using the overlay
 
 %environment
     export HOME=/home/user
