@@ -5,8 +5,8 @@
 # GPU-enabled container for 3D Gaussian Splatting with camera pose optimization.
 # Packages PyTorch, gsplat, and all dependencies for 3R-GS reproduction.
 
-Bootstrap: docker
-From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
+Bootstrap: localimage
+From: /home/user/environment/container.sif
 
 %post
     # Install system dependencies
