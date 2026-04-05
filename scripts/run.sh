@@ -24,7 +24,7 @@ if [ ! -d "$DATA_DIR/bicycle" ]; then
     unzip -q /tmp/mipnerf360.zip -d "$DATA_DIR/"
     # Move contents up one level
     if [ -d "$DATA_DIR/360_v2" ]; then
-        cp -r "$DATA_DIR/360_v2/"* "$DATA_DIR/ 2>/dev/null || true
+        cp -r "$DATA_DIR/360_v2/"* "$DATA_DIR/" 2>/dev/null || true
         rm -rf "$DATA_DIR/360_v2"
     fi
     rm -f /tmp/mipnerf360.zip
