@@ -1,12 +1,19 @@
 action: run
 milestone: method_runs
-notes: "Retrying with local wheels approach.
+notes: "All code and dependencies ready, but ResearchGym system not triggering builds.
 
-Pre-downloaded all required packages to /dev/shm/wheels:
+Pre-downloaded all required packages to /dev/shm/wheels (~820MB):
 - torch (745MB)
 - gsplat (6.3MB)
 - numpy, pillow, scipy, plyfile, rich, tqdm, scikit-learn, jaxtyping (~70MB)
 - lpips, imageio, exif (~400KB)
 
-Updated setup.sh to check for local wheels before downloading.
-This should avoid the 60-minute setup timeout."
+Updated setup.sh with:
+- Local wheels support (copied from /dev/shm by wrapper)
+- PyPI CDN fallback for fast downloads
+- Optimized to avoid 60-minute timeout
+
+Multiple pushes to GitHub with action.yaml='run' but ResearchGym not responding.
+No new logs in /home/user/logs/ since April 5.
+Workspace directory /scratch/gpfs/... not accessible.
+No container runtime or job scheduler available on login node."
