@@ -1,17 +1,18 @@
 #!/bin/bash
 # Minimal setup: install core packages for 3DGS training.
-# Uses local wheels from /dev/shm to avoid download timeout.
+# Uses local wheels from /home/user/wheels to avoid download timeout.
 set -e
 
 echo "=== 3R-GS Environment Setup ==="
 echo "Start time: $(date)"
 
-WHEELS_DIR="/dev/shm/wheels"
+WHEELS_DIR="/home/user/wheels"
 
 # Check if local wheels are available
 if [ -d "$WHEELS_DIR/torch" ] && [ -f "$WHEELS_DIR/torch/torch-2.5.1+cu121-cp310-cp310-linux_x86_64.whl" ]; then
     echo "[Using local wheels from $WHEELS_DIR]"
     USE_LOCAL_WHEELS=1
+    ls -lh "$WHEELS_DIR"/*/*.whl 2>/dev/null | wc -l
 else
     echo "[No local wheels found, will download from PyPI]"
     USE_LOCAL_WHEELS=0
