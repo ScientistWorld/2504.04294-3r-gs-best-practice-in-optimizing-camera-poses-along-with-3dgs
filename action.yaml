@@ -1,5 +1,12 @@
-action: submit
-gpus: 1
-test: false
+action: run
 milestone: method_runs
-notes: "Retry build with minimal setup.sh (core packages only)."
+notes: "Retrying with local wheels approach.
+
+Pre-downloaded all required packages to /dev/shm/wheels:
+- torch (745MB)
+- gsplat (6.3MB)
+- numpy, pillow, scipy, plyfile, rich, tqdm, scikit-learn, jaxtyping (~70MB)
+- lpips, imageio, exif (~400KB)
+
+Updated setup.sh to check for local wheels before downloading.
+This should avoid the 60-minute setup timeout."
