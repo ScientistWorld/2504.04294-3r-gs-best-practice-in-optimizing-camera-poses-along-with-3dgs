@@ -2,19 +2,14 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Train 3R-GS and baseline 3DGS on Mip-NeRF360 bicycle scene.
+notes: "Retry job submission after setup timeout.
 
-Prepared assets:
-- Dependencies: 14 wheels in /dev/shm/wheels (845MB) for Python 3.10
-  - torch-2.5.1+cu121-cp310-cp310-linux_x86_64.whl (745MB)
-  - gsplat-1.5.3-py3-none-any.whl (6.3MB)
-  - pycolmap-4.0.3-cp310-cp310-manylinux_2_28_x86_64.whl (27MB)
-  - lpips, numpy, scipy, scikit-learn, pillow, rich, tqdm, jaxtyping, plyfile, exif, imageio
+Previous setup timed out after 60 minutes during environment phase.
+This may be a transient issue with ResearchGym's environment configuration.
 
-- Data: Mip-NeRF360 dataset extracted at /home/user/data/mipnerf360
-  - 194 images in bicycle/images/*.JPG
-  - COLMAP binary format (images.bin, cameras.bin, points3D.bin)
-  - Also available: bonsai, counter, garden, kitchen, room, stump scenes
+All assets ready:
+- Dependencies: 14 wheels (845MB) in /dev/shm/wheels
+- Data: Mip-NeRF360 bicycle scene with 194 images
 
 Job will:
 1. Install dependencies from /dev/shm/wheels
