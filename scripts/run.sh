@@ -22,7 +22,7 @@ if [ ! -d "$SCENE_DIR" ]; then
 fi
 
 echo "Scene directory: $SCENE_DIR"
-echo "Images: $(ls $SCENE_DIR/images/*.jpg 2>/dev/null | wc -l)"
+echo "Images: $(ls $SCENE_DIR/images/*.{jpg,JPG,png,PNG} 2>/dev/null | wc -l)"
 echo "Sparse reconstruction: $SCENE_DIR/sparse/0/"
 
 # ============================================================
