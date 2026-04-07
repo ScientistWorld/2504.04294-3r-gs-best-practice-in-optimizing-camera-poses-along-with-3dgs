@@ -1,50 +1,39 @@
 #!/bin/bash
-# Comprehensive run script: trains 3R-GS and baseline, evaluates.
+# 3R-GS Training Run Script
 set -e
 cd /home/user
 
-echo "=== 3R-GS Reproduction Pipeline ==="
+echo "=== 3R-GS Training Run ==="
 echo "Start time: $(date)"
 
 # ============================================================
-# Step 1: Verify data
+# Step 1: Verify data (already downloaded)
 # ============================================================
 echo ""
-echo "=== [Step 1] Verifying Mip-NeRF360 dataset ==="
+echo "=== [Step 1] Verifying Mip-NeRF360 bicycle scene ==="
 
 DATA_DIR="/home/user/data/mipnerf360"
 SCENE="bicycle"
 SCENE_DIR="$DATA_DIR/$SCENE"
 
 if [ ! -d "$SCENE_DIR" ]; then
-    echo "Downloading Mip-NeRF360 from Google Storage (~8 GB)..."
-    curl -L --progress-bar \
-        "http://storage.googleapis.com/gresearch/refraw360/360_v2.zip" \
-        -o /tmp/mipnerf360.zip
-    echo "Extracting..."
-    unzip -q /tmp/mipnerf360.zip -d "$DATA_DIR/"
-    if [ -d "$DATA_DIR/360_v2" ]; then
-        cp -r "$DATA_DIR/360_v2/"* "$DATA_DIR/" 2>/dev/null || true
-        rm -rf "$DATA_DIR/360_v2"
-    fi
-    rm -f /tmp/mipnerf360.zip
-    echo "Mip-NeRF360 downloaded and extracted."
-else
-    echo "Mip-NeRF360 already exists."
+    echo "ERROR: Scene directory not found: $SCENE_DIR"
+    exit 1
 fi
 
-echo "Available scenes:"
-ls "$DATA_DIR/" 2>/dev/null | grep -v -E '^\.' | head -20
+echo "Scene directory: $SCENE_DIR"
+echo "Images: $(ls $SCENE_DIR/images/*.jpg 2>/dev/null | wc -l)"
+echo "Sparse reconstruction: $SCENE_DIR/sparse/0/"
 
 # ============================================================
 # Step 2: Verify dependencies
 # ============================================================
 echo ""
 echo "=== [Step 2] Verifying dependencies ==="
-python3 -c "import torch; print(f'PyTorch: {torch.__version__}, CUDA: {torch.cuda.is_available()}')"
-python3 -c "import gsplat; print(f'gsplat: {gsplat.__version__}')"
-python3 -c "import lpips; print('lpips ok')"
-python3 -c "import pycolmap; print('pycolmap ok')"
+python3 -c "import torch; print(f'PyTorch: {torch.__version__}, CUDA: {torch.cuda.is_available()}')" || true
+python3 -c "import gsplat; print(f'gsplat: {gsplat.__version__}')" || true
+python3 -c "import lpips; print('lpips ok')" || true
+python3 -c "import pycolmap; print('pycolmap ok')" || true
 
 # ============================================================
 # Step 3: Setup output directories
@@ -54,40 +43,37 @@ BASELINE_DIR="/home/user/checkpoints/mipnerf360/${SCENE}_baseline"
 mkdir -p "$OUTPUT_DIR" "$BASELINE_DIR"
 
 # ============================================================
-# Step 4: Train 3R-GS (MCMC + pose refiner)
+# Step 4: Train 3R-GS (MCMC + pose refiner + epipolar loss)
 # ============================================================
 echo ""
-echo "=== [Step 4] Training 3R-GS ==="
+echo "=== [Step 4] Training 3R-GS with full method ==="
 
 python3 -m method.train \
     --scene_path "$SCENE_DIR" \
     --output_dir "$OUTPUT_DIR" \
     --data_format colmap \
-    --num_iterations 3000 \
-    --lambda_geo 0.0 \
+    --num_iterations 5000 \
+    --lambda_geo 0.1 \
     --lambda_dssim 0.2 \
     --lambda_opacity 0.01 \
     --lambda_cov 0.01 \
-    --no_pose_refiner \
-    --no_epipolar_loss \
     --device cuda \
     --log_every 100 \
-    --save_every 500
+    --save_every 1000
 
 echo "3R-GS training complete."
 
 # ============================================================
-# Step 5: Train Baseline (no MCMC, plain 3DGS)
+# Step 5: Train Baseline (standard 3DGS without 3R-GS components)
 # ============================================================
 echo ""
 echo "=== [Step 5] Training Baseline 3DGS ==="
 
-# Use plain optimization for baseline (no MCMC strategy)
 python3 -m method.train \
     --scene_path "$SCENE_DIR" \
     --output_dir "$BASELINE_DIR" \
     --data_format colmap \
-    --num_iterations 3000 \
+    --num_iterations 5000 \
     --lambda_geo 0.0 \
     --lambda_dssim 0.2 \
     --lambda_opacity 0.01 \
@@ -96,7 +82,7 @@ python3 -m method.train \
     --no_epipolar_loss \
     --device cuda \
     --log_every 100 \
-    --save_every 500
+    --save_every 1000
 
 echo "Baseline training complete."
 

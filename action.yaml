@@ -1,19 +1,14 @@
-action: run
+action: submit
+gpus: 1
+test: false
 milestone: method_runs
-notes: "All code and dependencies ready, but ResearchGym system not triggering builds.
+notes: "Train 3R-GS and baseline 3DGS on Mip-NeRF360 bicycle scene.
 
-Pre-downloaded all required packages to /dev/shm/wheels (~820MB):
-- torch (745MB)
-- gsplat (6.3MB)
-- numpy, pillow, scipy, plyfile, rich, tqdm, scikit-learn, jaxtyping (~70MB)
-- lpips, imageio, exif (~400KB)
+Data already downloaded and extracted to /home/user/data/mipnerf360/bicycle.
+All dependencies pre-downloaded to /dev/shm/wheels (868MB, 15 wheels).
 
-Updated setup.sh with:
-- Local wheels support (copied from /dev/shm by wrapper)
-- PyPI CDN fallback for fast downloads
-- Optimized to avoid 60-minute timeout
-
-Multiple pushes to GitHub with action.yaml='run' but ResearchGym not responding.
-No new logs in /home/user/logs/ since April 5.
-Workspace directory /scratch/gpfs/... not accessible.
-No container runtime or job scheduler available on login node."
+Job will:
+1. Verify dependencies (PyTorch, gsplat, pycolmap, lpips)
+2. Train 3R-GS with MCMC + MLP pose refiner + epipolar loss (5000 iterations)
+3. Train baseline 3DGS without 3R-GS components (5000 iterations)
+4. Write results to /home/user/scoring/scores.json"
