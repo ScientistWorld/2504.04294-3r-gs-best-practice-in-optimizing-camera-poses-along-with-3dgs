@@ -4,11 +4,20 @@ test: false
 milestone: method_runs
 notes: "Train 3R-GS and baseline 3DGS on Mip-NeRF360 bicycle scene.
 
-Data already downloaded and extracted to /home/user/data/mipnerf360/bicycle.
-All dependencies pre-downloaded to /dev/shm/wheels (868MB, 15 wheels).
+Prepared assets:
+- Dependencies: 14 wheels in /dev/shm/wheels (845MB) for Python 3.10
+  - torch-2.5.1+cu121-cp310-cp310-linux_x86_64.whl (745MB)
+  - gsplat-1.5.3-py3-none-any.whl (6.3MB)
+  - pycolmap-4.0.3-cp310-cp310-manylinux_2_28_x86_64.whl (27MB)
+  - lpips, numpy, scipy, scikit-learn, pillow, rich, tqdm, jaxtyping, plyfile, exif, imageio
+
+- Data: Mip-NeRF360 dataset extracted at /home/user/data/mipnerf360
+  - 194 images in bicycle/images/*.JPG
+  - COLMAP binary format (images.bin, cameras.bin, points3D.bin)
+  - Also available: bonsai, counter, garden, kitchen, room, stump scenes
 
 Job will:
-1. Verify dependencies (PyTorch, gsplat, pycolmap, lpips)
+1. Install dependencies from /dev/shm/wheels
 2. Train 3R-GS with MCMC + MLP pose refiner + epipolar loss (5000 iterations)
 3. Train baseline 3DGS without 3R-GS components (5000 iterations)
 4. Write results to /home/user/scoring/scores.json"
