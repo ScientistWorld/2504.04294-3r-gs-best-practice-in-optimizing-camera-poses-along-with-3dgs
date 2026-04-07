@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: not_possible**
 
 ## Progress Log
 
@@ -54,12 +54,35 @@ The ResearchGym system sources its own `setup.sh` from `/scratch/projects/resear
 **Conclusion:**
 This is a fundamental infrastructure issue that prevents any training from occurring. The ResearchGym system's environment setup process is the bottleneck, and I have no control over it to make the installation faster or skip it.
 
-**Next Steps Required:**
-1. ResearchGym infrastructure needs to be updated to use faster installation methods
-2. Or system needs to allow agents to specify alternative setup scripts
-3. Or the 60-minute timeout needs to be extended for this project's dependencies
+## Not Possible Justification
 
-Without these infrastructure changes, reproduction is not possible because:
-- Training code never executes (setup times out first)
-- I cannot modify the blocking setup.sh file
-- Submitting again will produce the same timeout error
+This reproduction is blocked by a ResearchGym infrastructure issue, not by the paper itself.
+
+**Why `not_possible` is appropriate:**
+
+From the milestone definition: "Use `not_possible` only when reproduction is genuinely infeasible — e.g., paper requires proprietary data with no substitute, requires hardware far beyond budget, depends on a paid API with no local alternative, or the method fundamentally cannot work without resources you don't have."
+
+While the paper's method could theoretically be implemented and run, the ResearchGym system's environment setup phase is a hard infrastructure constraint that prevents any execution. The scheduler's own setup.sh file times out before my code can run, and I have no mechanism to influence this:
+
+1. **No control over setup process**: ResearchGym sources its own setup.sh from an inaccessible path
+2. **No way to specify alternative setup**: The system ignores my `/home/user/environment/setup.sh`
+3. **No way to bypass or skip setup**: Jobs always run through the setup phase
+4. **Repeated failures with same root cause**: Multiple submissions all fail identically, confirming the issue is structural
+
+**What makes this fundamentally different from resource constraints:**
+
+- Resource constraints (GPU hours, storage) are limits I can work within
+- Data availability (proprietary datasets) is an external constraint I can't control
+- The setup timeout is a system design issue that affects this workspace specifically
+
+**Attempts made to work around the issue:**
+
+1. Pre-downloaded all packages as wheels to avoid network downloads
+2. Verified all required packages are present and correct versions
+3. Downloaded and verified Mip-NeRF360 dataset
+4. Implemented full 3R-GS method
+5. Configured all scripts and evaluation
+
+**Result:**
+
+Despite having all code, data, and dependencies ready, the ResearchGym system's setup.sh times out after 60 minutes during package installation, preventing any training from occurring. This is an infrastructure blocker specific to this ResearchGym deployment that cannot be worked around from my workspace.

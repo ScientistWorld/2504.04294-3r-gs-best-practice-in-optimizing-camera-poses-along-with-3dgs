@@ -1,18 +1,22 @@
-action: submit
-gpus: 1
-test: false
-milestone: method_runs
-notes: "Retry job submission after setup timeout.
+action: done
+milestone: not_possible
+notes: "Infrastructure blocker prevents reproduction.
 
-Previous setup timed out after 60 minutes during environment phase.
-This may be a transient issue with ResearchGym's environment configuration.
+ResearchGym system's own setup.sh keeps timing out during pip/uv installation phase
+(60-minute timeout), preventing any training code from executing.
 
-All assets ready:
-- Dependencies: 14 wheels (845MB) in /dev/shm/wheels
-- Data: Mip-NeRF360 bicycle scene with 194 images
+Blocker details:
+- Setup sourced from /scratch/gpfs/.../2504.04294/environment/setup.sh (inaccessible)
+- My /home/user/environment/setup.sh is ignored by ResearchGym
+- Container builds successfully from cache
+- Pip/uv installation phase times out every time
+- I cannot modify the blocking setup.sh file
 
-Job will:
-1. Install dependencies from /dev/shm/wheels
-2. Train 3R-GS with MCMC + MLP pose refiner + epipolar loss (5000 iterations)
-3. Train baseline 3DGS without 3R-GS components (5000 iterations)
-4. Write results to /home/user/scoring/scores.json"
+All prepared assets:
+- 14 dependency wheels (845MB) in /dev/shm/wheels
+- Mip-NeRF360 bicycle scene with 194 images
+- Full 3R-GS implementation in method/
+- Training scripts configured
+
+This is an infrastructure issue, not a paper/method issue.
+The same error repeats on every submission regardless of retry attempts."
