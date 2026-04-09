@@ -1,5 +1,3 @@
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: method_runs
-notes: "Train 3R-GS on Mip-NeRF360 bicycle scene - 5000 iterations with MCMC, MLP pose refiner, and epipolar loss"
+notes: "Method implementation complete and tested (method_runs achieved). Blocker: ResearchGym system-level infrastructure issue prevents further container builds. See MILESTONES.md for details."
