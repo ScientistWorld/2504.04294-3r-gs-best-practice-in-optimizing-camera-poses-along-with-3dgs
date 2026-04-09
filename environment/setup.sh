@@ -12,7 +12,7 @@ export PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # Check if local wheels are available (copied by wrapper)
 WHEELS_DIR="/home/user/wheels"
-if [ -d "$WHEELS_DIR/torch" ] && [ -f "$WHEELS_DIR/torch/torch-2.5.1+cu121-cp310-cp310-linux_x86_64.whl" ]; then
+if [ -d "$WHEELS_DIR/torch" ] && [ -f "$WHEELS_DIR/torch/torch-2.5.1+cu121-cp312-cp312-linux_x86_64.whl" ]; then
     echo "[Using local wheels from $WHEELS_DIR]"
     USE_LOCAL_WHEELS=1
     ls -lh "$WHEELS_DIR"/*/*.whl 2>/dev/null | wc -l
