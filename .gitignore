@@ -59,3 +59,5 @@ wandb/
 # Auto-added by swarm
 environment/container.squashfs
 *.squashfs
+# System/device files
+
