@@ -1,5 +1,5 @@
 #!/bin/bash
-# Setup script for 3R-GS - runs inside container after build
+# Setup script for 3R-GS - runs inside container overlay after build
 # Uses pre-downloaded local wheels for fast installation
 set -e
 echo "=== 3R-GS Setup ==="

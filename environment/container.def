@@ -4,6 +4,35 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 %post
     apt-get update && apt-get install -y python3-pip && apt-get clean
 
+    # Install Python packages from workspace wheels
+    # PyTorch from local wheels
+    if [ -d /home/user/wheels/torch ]; then
+        for whl in /home/user/wheels/torch/*.whl; do
+            python3 -m pip install --no-deps "$whl" 2>&1 | tail -2 || true
+        done
+    fi
+
+    # gsplat from local wheel
+    if [ -d /home/user/wheels/gsplat ]; then
+        python3 -m pip install --no-deps /home/user/wheels/gsplat/*.whl 2>&1 | tail -2 || true
+    fi
+
+    # Scientific packages
+    for pkg in numpy opencv_python_headless pillow plyfile rich scikit_learn scipy tqdm jaxtyping; do
+        whl=$(ls /home/user/wheels/sci/*${pkg}*.whl 2>/dev/null | head -1)
+        if [ -n "$whl" ]; then
+            python3 -m pip install --no-deps "$whl" 2>&1 | tail -1 || true
+        fi
+    done
+
+    # pycolmap and LPIPS
+    for pkg in pycolmap lpips exif imageio; do
+        whl=$(ls /home/user/wheels/colmap/*${pkg}*.whl 2>/dev/null | head -1)
+        if [ -n "$whl" ]; then
+            python3 -m pip install --no-deps "$whl" 2>&1 | tail -1 || true
+        fi
+    done
+
 %environment
     export HOME=/home/user
     export PYTHONUNBUFFERED=1
