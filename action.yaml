@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "First GPU training run - 3R-GS with MCMC + MLP pose refiner + epipolar loss on Mip-NeRF360 bicycle. Will run 5000 iterations to verify the pipeline works end-to-end."
+notes: "3R-GS training on Mip-NeRF360 bicycle scene. Fixed MCMC setup (initialize_state, single-param-group optimizers, num_gaussians tracking). 3000 iterations, full pipeline including evaluation."

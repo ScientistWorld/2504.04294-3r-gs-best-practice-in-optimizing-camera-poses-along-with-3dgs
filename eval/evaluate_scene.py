@@ -105,31 +105,43 @@ def load_checkpoint(
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, Any]]:
     """Load a Gaussian Splatting checkpoint.
 
+    Supports two checkpoint formats:
+      1. gsplat format with "splats" key (splats['means'], splats['colors'], etc.)
+      2. 3R-GS format with direct keys (means, colors, quats, scales, opacities)
+
     Args:
         checkpoint_path: Path to the .pt checkpoint file.
         device: Device to load tensors to. Default: 'cuda'.
 
     Returns:
         Tuple of (splats_dict, checkpoint_metadata).
-            splats_dict contains keys: means, scales, quats, opacities, sh0, shN, ...
-            checkpoint_metadata contains: step, and any other top-level checkpoint keys.
+            splats_dict contains keys: means, scales, quats, opacities, colors/sh0/shN
+            checkpoint_metadata contains: iter_idx, and any other top-level checkpoint keys.
     """
     if not os.path.exists(checkpoint_path):
         raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
 
     print(f"Loading checkpoint from: {checkpoint_path}")
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
 
-    if "splats" not in checkpoint:
-        raise ValueError(
-            f"Checkpoint does not contain 'splats' key. "
-            f"Available keys: {list(checkpoint.keys())}"
-        )
+    # Support both "splats" wrapper format and direct format
+    if "splats" in checkpoint:
+        # gsplat format
+        splats = checkpoint["splats"]
+        metadata = {k: v for k, v in checkpoint.items() if k != "splats"}
+    else:
+        # 3R-GS / direct format: top-level keys are the splats
+        splats = {
+            "means": checkpoint["means"],
+            "colors": checkpoint["colors"],
+            "quats": checkpoint["quats"],
+            "scales": checkpoint["scales"],
+            "opacities": checkpoint["opacities"],
+        }
+        metadata = {k: v for k, v in checkpoint.items()
+                    if k not in ("means", "colors", "quats", "scales", "opacities")}
 
-    splats = checkpoint["splats"]
-    metadata = {k: v for k, v in checkpoint.items() if k != "splats"}
-
-    print(f"  Step: {metadata.get('step', 'unknown')}")
+    print(f"  Step: {metadata.get('iter_idx', metadata.get('step', 'unknown'))}")
     print(f"  Number of Gaussians: {len(splats['means'])}")
 
     return splats, metadata

@@ -677,9 +677,19 @@ class GaussianTrainer:
         """Setup the MCMC 3DGS optimization strategy."""
         args = self.args
 
-        self.mcmc_strategy = MCMCStrategy()
+        # Pass MCMC-specific parameters to the strategy
+        self.mcmc_strategy = MCMCStrategy(
+            cap_max=args.cap_max,
+            refine_start_iter=args.refine_start_iter,
+            refine_stop_iter=args.refine_stop_iter,
+            refine_every=args.refine_every,
+            min_opacity=args.min_opacity,
+        )
 
-        # Store MCMC parameters
+        # Initialize MCMC running state (binomial table, etc.)
+        self.mcmc_state = self.mcmc_strategy.initialize_state()
+
+        # Store parameters for use in training step
         self.refine_start_iter = args.refine_start_iter
         self.refine_stop_iter = args.refine_stop_iter
         self.refine_every = args.refine_every
@@ -689,19 +699,29 @@ class GaussianTrainer:
         print(f"[MCMC] refine_start={args.refine_start_iter}, "
               f"refine_stop={args.refine_stop_iter}, "
               f"every={args.refine_every}, "
-              f"min_opacity={args.min_opacity}")
+              f"min_opacity={args.min_opacity}, cap_max={args.cap_max}")
 
     def _setup_optimizers(self):
         """Setup optimizers for Gaussians and pose refiner."""
         args = self.args
 
-        # Gaussian optimizer
+        # Gaussian optimizer (multi-group Adam for gradient descent)
         self.gaussian_optimizer = torch.optim.Adam([
             {"params": [self.means], "lr": args.lr_means},
             {"params": [self.scales], "lr": args.lr_scales},
             {"params": [self.opacities], "lr": args.lr_opacity},
             {"params": [self.colors], "lr": args.lr_colors},
         ])
+
+        # Separate single-param-group optimizers for MCMC strategy
+        # (MCMCStrategy requires each optimizer to have exactly one param_group)
+        self._mcmc_optimizers = {
+            "means": torch.optim.Adam([{"params": [self.means], "lr": args.lr_means}]),
+            "scales": torch.optim.Adam([{"params": [self.scales], "lr": args.lr_scales}]),
+            "opacities": torch.optim.Adam([{"params": [self.opacities], "lr": args.lr_opacity}]),
+            "colors": torch.optim.Adam([{"params": [self.colors], "lr": args.lr_colors}]),
+            "quats": torch.optim.Adam([{"params": [self.quats], "lr": args.lr_colors}]),
+        }
 
         # Pose refiner optimizer
         if self.pose_refiner is not None:
@@ -967,18 +987,13 @@ class GaussianTrainer:
                 "opacities": self.opacities,
             }
 
-            state = {
-                "means": self.means,
-                "scales": self.scales,
-                "opacities": self.opacities,
-                "colors": self.colors,
-                "quats": self.quats,
-            }
-
             # MCMC refinement step
             # The MCMC strategy refines Gaussians (densification/pruning) at intervals.
             # We call it after the optimizer step to apply MCMC proposals.
-            # gsplat's step_post_backward expects params and optimizers as DICTs.
+            # gsplat's step_post_backward modifies params dict in-place (via relocate/sample_add).
+            # Since params_dict entries are references to nn.Parameter objects (self.means, etc.),
+            # the class attributes are updated in-place by MCMC operations.
+            # NOTE: MCMC strategy requires each optimizer to have exactly one param_group.
             try:
                 params_dict = {
                     "means": self.means,
@@ -987,61 +1002,23 @@ class GaussianTrainer:
                     "colors": self.colors,
                     "quats": self.quats,
                 }
-                optimizers_dict = {
-                    "means": self.gaussian_optimizer,
-                    "scales": self.gaussian_optimizer,
-                    "opacities": self.gaussian_optimizer,
-                    "colors": self.gaussian_optimizer,
-                    "quats": self.gaussian_optimizer,
-                }
+                optimizers_dict = self._mcmc_optimizers  # single-param-group optimizers
+
                 self.mcmc_strategy.step_post_backward(
                     params=params_dict,
                     optimizers=optimizers_dict,
-                    state=state,
+                    state=self.mcmc_state,
                     step=self.iter_idx,
                     info=info,
                     lr=self.args.lr_means,
-                    min_opacity=self.min_opacity,
-                    cap_max=self.cap_max,
                 )
-            except TypeError:
-                # Fallback for different gsplat API versions
-                try:
-                    params_dict = {
-                        "means": self.means,
-                        "scales": self.scales,
-                        "opacities": self.opacities,
-                        "colors": self.colors,
-                        "quats": self.quats,
-                    }
-                    optimizers_dict = {
-                        "means": self.gaussian_optimizer,
-                        "scales": self.gaussian_optimizer,
-                        "opacities": self.gaussian_optimizer,
-                        "colors": self.gaussian_optimizer,
-                        "quats": self.gaussian_optimizer,
-                    }
-                    self.mcmc_strategy.step_post_backward(
-                        params=params_dict,
-                        optimizers=optimizers_dict,
-                        state=state,
-                        step=self.iter_idx,
-                        info=info,
-                        lr=self.args.lr_means,
-                    )
-                except Exception:
-                    # If MCMC strategy fails, continue without it
-                    pass
-
-            # Sync parameters from MCMC state back to model
-            with torch.no_grad():
-                self.means.copy_(state["means"])
-                self.scales.copy_(state["scales"])
-                self.opacities.copy_(state["opacities"])
-                self.colors.copy_(state["colors"])
-                self.quats.copy_(state["quats"])
-
-            metrics["mcmc_applied"] = 1.0
+            except (TypeError, KeyError) as e:
+                # If MCMC strategy fails, continue without it
+                pass
+            else:
+                # MCMC operations may have changed the number of Gaussians
+                self.num_gaussians = self.means.shape[0]
+                metrics["mcmc_applied"] = 1.0
         else:
             metrics["mcmc_applied"] = 0.0
 
