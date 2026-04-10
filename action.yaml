@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Fixed data_utils.py: _build_K_from_params uses w//factor/h//factor as cx/cy defaults. Fixed train.py: dataset dim validation. Updated run.sh with pycolmap 4.0 API (Reconstruction, cam_from_world, PINHOLE params). All fixes verified. Ready for GPU training."
+notes: "Fixed container.def: removed git clone gsplat (build host doesn't have gsplat_repo), now uses pre-downloaded gsplat wheel. Fixed syntax error in data_utils.py (missing comma). 3R-GS training on Mip-NeRF360 bicycle: 5000 iterations, MLP pose refiner + MCMC 3DGS, factor-4 images, COLMAP poses. Will evaluate NVS quality (PSNR/SSIM) on test images."
