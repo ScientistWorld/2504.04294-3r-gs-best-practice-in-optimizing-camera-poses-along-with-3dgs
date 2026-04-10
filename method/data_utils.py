@@ -421,13 +421,20 @@ def load_colmap_cameras(
         image_dir = os.path.join(sparse_dir, "images")
 
     # Try pycolmap binary format first
+    # Mip-NeRF360 structure: sparse_dir = ".../sparse/0" contains cameras.bin, images.bin, points3D.bin
     if _HAVE_PYCOLMAP:
-        binary_sparse = os.path.join(sparse_dir, "sparse", "0")
-        if os.path.exists(binary_sparse):
+        if os.path.exists(os.path.join(sparse_dir, "cameras.bin")):
             try:
-                return _load_colmap_binary(binary_sparse, image_dir, factor)
+                return _load_colmap_binary(sparse_dir, image_dir, factor)
             except Exception as e:
                 print(f"[load_colmap_cameras] pycolmap failed ({e}), trying text format...")
+        elif os.path.exists(os.path.join(sparse_dir, "images.txt")):
+            return _load_colmap_text(sparse_dir, image_dir, factor)
+        else:
+            raise FileNotFoundError(
+                f"No COLMAP data found in {sparse_dir}: "
+                f"neither binary (.bin files) nor text format detected."
+            )
 
     # Fall back to text format
     return _load_colmap_text(sparse_dir, image_dir, factor)
