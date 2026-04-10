@@ -4,6 +4,16 @@
 
 ## Progress Log
 
+### [2026-04-10 23:xx] - core_claim (in progress)
+- Audited existing implementation: all Python files pass syntax checks
+- All shell scripts pass bash syntax checks
+- reference.json validated: 4 experiments, 12 methods
+- Fixed run.sh scores.json metric names (psnr→avg_psnr, ssim→avg_ssim for validator compatibility)
+- Container.def: PyPI-only installation (torch, gsplat, pycolmap, lpips)
+- All deliverables present: briefing (4 files), method (4 files), eval (3 files), scoring (8 files)
+- Data verified: Mip-NeRF360 bicycle (194 images, binary COLMAP)
+- Submitted GPU job: 3R-GS training on bicycle, 5000 iterations, MLP refiner + MCMC
+
 ### [2026-04-10 19:25] - core_claim (in progress)
 - Fixed container.def: removed wheels dependency, uses pure PyPI installation (torch, gsplat, pycolmap, lpips, etc.)
 - Simplified setup.sh for PyPI-only environment
