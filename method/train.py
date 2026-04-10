@@ -33,12 +33,8 @@ except ImportError:
     raise ImportError("gsplat is required. Install with: pip install gsplat")
 
 # Local imports
-from method.data_utils import SceneDataset
-from method.epipolar_loss import (
-    CorrespondenceDict,
-    build_correspondence_graph,
-    epipolar_loss,
-)
+from method.data_utils import SceneDataset, build_correspondence_graph
+from method.epipolar_loss import CorrespondenceDict, epipolar_loss
 from method.pose_refiner import PoseRefiner
 
 
