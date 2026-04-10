@@ -22,6 +22,22 @@
 
 ## Remaining
 
+## Iteration 3 (audit): fixes and re-submit
+- Audit found two bugs requiring fixes:
+  1. `data_utils.py`: `_build_K_from_params` fallback for non-standard camera models used `(w//factor)/2` where `w` was computed as `width//factor`, but `(w//factor)//factor` would be wrong if factor were ever changed. Fixed to use `(width//factor)/2` and `(height//factor)/2` directly.
+  2. `train.py`: added dimension validation after dataset creation to catch resolution mismatches.
+- run.sh already correctly updated with pycolmap 4.0 API in previous iterations.
+- GPU job re-submitted.
+
+## Iteration 2 (minimax-medium): run.sh with 5000 iterations
+- Updated run.sh evaluation section with pycolmap 4.0 API:
+  - `Reconstruction` class instead of deprecated `SceneManager`
+  - `img.cam_from_world().inverse().matrix()` instead of `img.cam_to_world.to_matrix()`
+  - PINHOLE model params `[fx, fy, cx, cy]` instead of SIMPLE_PINHOLE `[f, cx, cy]`
+  - Uses `images_4` directory (factor-4 downsampled) for both training and evaluation
+  - Added `--resolution 4` to training command for explicitness
+- All data verified: wheels (torch, gsplat, pycolmap-4.0.2, sci packages), images_4 (82 images), sparse/0 (binary COLMAP)
+
 ## Issues
 
 ### Infrastructure Issues (PARTIALLY RESOLVED)

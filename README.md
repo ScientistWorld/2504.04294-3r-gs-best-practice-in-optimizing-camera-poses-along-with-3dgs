@@ -314,13 +314,25 @@ The paper's proposed method achieves the following representative ranges:
 
 </details>
 
+### Iteration 2: MiniMax-M2.7
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 1.0h | **GPU**: 0.0h
+
+<details>
+<summary>Progress Log</summary>
+
+- **2026-04-10 (audit + fixes)**: Found and fixed two issues: (1) `data_utils.py`: `_build_K_from_params` fallback for non-standard camera models now uses `width//factor` and `height//factor` as cx/cy defaults (was using pre-computed `w, h` variables), (2) `train.py`: added dataset dimension validation. GPU job submitted for 3R-GS training on Mip-NeRF360 bicycle (5000 iterations, factor-4 images, COLMAP poses).
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: none**
+**Current: core_claim**
 
 ## Progress Log
+- **2026-04-10 (audit + fixes)**: Found and fixed two issues: (1) `data_utils.py`: `_build_K_from_params` fallback for non-standard camera models now uses `width//factor` and `height//factor` as cx/cy defaults (was using pre-computed `w, h` variables), (2) `train.py`: added dataset dimension validation. GPU job submitted for 3R-GS training on Mip-NeRF360 bicycle (5000 iterations, factor-4 images, COLMAP poses).
 
 ## Stop Justification

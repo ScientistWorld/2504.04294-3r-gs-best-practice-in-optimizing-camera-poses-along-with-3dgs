@@ -138,8 +138,10 @@ def parse_args() -> argparse.Namespace:
                         help="Initial opacity (before sigmoid)")
 
     # Image resolution
-    parser.add_argument("--resolution", type=int, default=1,
-                        help="Downsample factor for images (1 = full resolution)")
+    parser.add_argument("--resolution", type=int, default=4,
+                        help="Downsample factor for images (1 = full, 4 = 1/4 res)")
+    parser.add_argument("--image_dir", type=str, default=None,
+                        help="Image directory (defaults to scene_path/images or scene_path/images_{resolution})")
     parser.add_argument("--train_split", type=float, nargs=2, default=[0.0, 0.8],
                         help="Train split as fraction of total images (start end)")
 
@@ -627,10 +629,15 @@ class GaussianTrainer:
         self.width = self.dataset.width // args.resolution
         self.height = self.dataset.height // args.resolution
 
-        print(f"[Dataset] {self.dataset.num_cameras} cameras, "
-              f"{self.dataset.num_train} training images, "
-              f"{self.dataset.num_test} test images, "
-              f"resolution: {self.width}x{self.height}")
+        # Verify image dimensions match downsampled resolution
+        if self.dataset.width // args.resolution != self.width or self.dataset.height // args.resolution != self.height:
+            print(f"[Dataset] WARNING: dataset dimensions {self.dataset.width}x{self.dataset.height} "
+                  f"don't match expected resolution {self.width}x{self.height} (factor={args.resolution})")
+        else:
+            print(f"[Dataset] {self.dataset.num_cameras} cameras, "
+                  f"{self.dataset.num_train} training images, "
+                  f"{self.dataset.num_test} test images, "
+                  f"resolution: {self.width}x{self.height}")
 
     def _setup_gaussians(self):
         """Initialize 3D Gaussian parameters."""

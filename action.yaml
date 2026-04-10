@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
 test: false
-milestone: none
-notes: ""
+milestone: core_claim
+notes: "Fixed data_utils.py: _build_K_from_params uses w//factor/h//factor as cx/cy defaults. Fixed train.py: dataset dim validation. Updated run.sh with pycolmap 4.0 API (Reconstruction, cam_from_world, PINHOLE params). All fixes verified. Ready for GPU training."

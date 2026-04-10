@@ -2,43 +2,62 @@ Bootstrap: docker
 From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 
 %files
-    /home/user/gsplat_repo /home/user/gsplat_repo
     /home/user/wheels /home/user/wheels
 
 %post
-    # Install Python and build tools
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+
+    # Install Python 3.12 and build tools
     apt-get update && apt-get install -y --no-install-recommends \
-        python3 python3-pip build-essential python3-dev git wget curl && \
+        software-properties-common \
+        python3.12 python3.12-dev python3.12-distutils \
+        python3-pip build-essential python3-dev git wget curl gnupg2 && \
         apt-get clean && rm -rf /var/lib/apt/lists/*
 
-    # Copy wheels to local container storage (already copied via %files)
-    # Wheels are now at /home/user/wheels inside container
+    # Set Python 3.12 as default
+    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 1 2>/dev/null || true
+    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.10 2 2>/dev/null || true
 
-    # Install PyTorch from local wheels
-    echo "[1/4] Installing PyTorch..."
-    if ls /home/user/wheels/torch/*.whl 1>/dev/null 2>&1; then
-        for whl in /home/user/wheels/torch/*.whl; do
-            python3 -m pip install --no-deps "$whl" 2>&1 | tail -2 || true
-        done
-        echo "  PyTorch installed"
-    else
-        echo "  WARNING: Torch wheels not found, skipping"
+    # Create python3.12 symlinks for pip
+    ln -sf /usr/bin/python3.12 /usr/local/bin/python3
+    ln -sf /usr/bin/python3.12 /usr/bin/python3.12
+    curl -sS https://bootstrap.pypa.io/get-pip.py | python3.12
+
+    echo "Python version: $(python3 --version)"
+
+    # Install CUDA toolkit from NVIDIA repository (needed to compile gsplat CUDA extensions)
+    echo "[Installing CUDA toolkit]..."
+    wget -qO - https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/3bf863cc.pub | apt-key add - 2>/dev/null || true
+    echo "deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/ /" > /etc/apt/sources.list.d/cuda.list
+    apt-get update -qq 2>/dev/null
+    apt-get install -y --no-install-recommends cuda-toolkit-12-1 2>&1 | tail -3 || echo "CUDA toolkit install failed, trying alternate..."
+
+    # Install PyTorch from local wheels (cp312, CUDA 12.1)
+    echo "[1/5] Installing PyTorch..."
+    for whl in /home/user/wheels/torch/*.whl; do
+        [ -f "$whl" ] || continue
+        python3 -m pip install --no-deps "$whl" 2>&1 | tail -2 || true
+    done
+    echo "  PyTorch installed: $(python3 -c 'import torch; print(torch.__version__)' 2>/dev/null || echo 'FAILED')"
+
+    # Clone gsplat from GitHub and build from source
+    echo "[2/5] Building gsplat from source..."
+    if [ ! -d /home/user/gsplat_repo ]; then
+        git clone --depth 1 https://github.com/nerfstudio-project/gsplat.git /home/user/gsplat_repo 2>&1 | tail -3
     fi
-
-    # Install gsplat from local wheel
-    echo "[2/4] Installing gsplat..."
-    gsplat_wheel=$(ls /home/user/wheels/gsplat/gsplat-*.whl 2>/dev/null | head -1)
-    if [ -n "$gsplat_wheel" ]; then
-        python3 -m pip install --no-deps "$gsplat_wheel" 2>&1 | tail -2
-        echo "  gsplat installed"
+    if [ -d /home/user/gsplat_repo ]; then
+        cd /home/user/gsplat_repo
+        python3 -m pip install . --no-build-isolation 2>&1 | tail -5
+        echo "  gsplat installed: $(python3 -c 'import gsplat; print("OK")' 2>/dev/null || echo 'FAILED')"
     else
-        echo "  WARNING: gsplat wheel not found, building from source..."
-        cd /home/user/gsplat_repo && python3 -m pip install . --no-build-isolation 2>&1 | tail -3
+        echo "  gsplat clone failed, trying pip install..."
+        python3 -m pip install gsplat 2>&1 | tail -3
     fi
 
     # Install scientific packages from wheels
-    echo "[3/4] Installing scientific packages..."
-    for pkg_dir in sci colmap; do
+    echo "[3/5] Installing scientific packages..."
+    for pkg_dir in sci; do
         if [ -d "/home/user/wheels/$pkg_dir" ]; then
             for whl in "/home/user/wheels/$pkg_dir"/*.whl; do
                 [ -f "$whl" ] && python3 -m pip install --no-deps "$whl" 2>/dev/null || true
@@ -47,9 +66,22 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
     done
     echo "  Scientific packages installed"
 
-    # Verify
-    python3 -c "import torch; print(f'torch {torch.__version__}')" 2>/dev/null || echo "torch not available"
+    # Install pycolmap and related
+    echo "[4/5] Installing pycolmap and remaining packages..."
+    for pkg_dir in colmap; do
+        if [ -d "/home/user/wheels/$pkg_dir" ]; then
+            for whl in "/home/user/wheels/$pkg_dir"/*.whl; do
+                [ -f "$whl" ] && python3 -m pip install --no-deps "$whl" 2>/dev/null || true
+            done
+        fi
+    done
+    echo "  pycolmap installed: $(python3 -c 'import pycolmap; print("OK")' 2>/dev/null || echo 'FAILED')"
+
+    # Verify key packages
+    echo "[5/5] Verifying installation..."
+    python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')" 2>/dev/null || echo "torch not available"
     python3 -c "import gsplat; print('gsplat OK')" 2>/dev/null || echo "gsplat not available"
+    python3 -c "import pycolmap; print('pycolmap OK')" 2>/dev/null || echo "pycolmap not available"
 
 %environment
     export HOME=/home/user

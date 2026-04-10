@@ -361,8 +361,12 @@ def _quaternion_to_rotation_matrix(q: np.ndarray) -> np.ndarray:
 
 
 def _build_K_from_params(model: str, params: List[float], width: int, height: int, factor: int) -> np.ndarray:
-    """Build 3x3 intrinsic matrix from COLMAP camera params."""
-    w, h = width // factor, height // factor
+    """Build 3x3 intrinsic matrix from COLMAP camera params.
+
+    When factor > 1 and images were pre-downsampled, the COLMAP sparse
+    still stores full-resolution dimensions. We divide by factor to get
+    the intrinsics for the downsampled images.
+    """
     if model in ("PINHOLE", "SIMPLE_PINHOLE"):
         if model == "SIMPLE_PINHOLE":
             fx = params[0] / factor
@@ -384,8 +388,8 @@ def _build_K_from_params(model: str, params: List[float], width: int, height: in
         # Fallback for other models (e.g., OPENCV, FULL_OPENCV)
         fx = params[0] / factor if len(params) > 0 else 500
         fy = params[0] / factor if len(params) > 0 else 500
-        cx = w / 2
-        cy = h / 2
+        cx = (width // factor) / 2
+        cy = (height // factor) / 2
         print(f"[load_colmap_cameras] Warning: camera model '{model}' may have "
               f"distortion. Using simplified pinhole K.")
     return np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=np.float32)
@@ -430,17 +434,18 @@ def load_colmap_cameras(
 
 
 def _load_colmap_binary(sparse_dir: str, image_dir: str, factor: int) -> Dict[str, Any]:
-    """Load COLMAP cameras from binary format using pycolmap."""
+    """Load COLMAP cameras from binary format using pycolmap 4.0+ API."""
     print(f"[load_colmap_cameras] Loading binary COLMAP from: {sparse_dir}")
 
-    manager = pycolmap.SceneManager(sparse_dir)
+    # pycolmap 4.0+ uses Reconstruction class instead of SceneManager
+    recon = pycolmap.Reconstruction(sparse_dir)
 
     # Load cameras (intrinsics)
-    cameras = manager.cameras  # dict: camera_id -> Camera
+    cameras = recon.cameras  # dict: camera_id -> Camera
     print(f"[load_colmap_cameras] Found {len(cameras)} cameras.")
 
     # Load images (poses)
-    images = manager.images  # dict: image_id -> Image
+    images = recon.images  # dict: image_id -> Image
     print(f"[load_colmap_cameras] Found {len(images)} images.")
 
     image_names = []
@@ -457,11 +462,14 @@ def _load_colmap_binary(sparse_dir: str, image_dir: str, factor: int) -> Dict[st
         # Image name
         image_names.append(img.name)
 
-        # Camera-to-world pose (pycolmap stores cam_to_world as 4x4)
-        c2w = img.cam_to_world.to_matrix().astype(np.float32)
+        # Camera-to-world pose: img.cam_from_world() returns Rigid3d
+        # Rigid3d.matrix() gives 3x4 matrix; pad to 4x4
+        c2w_34 = img.cam_from_world().inverse().matrix().astype(np.float32)
+        c2w = np.eye(4, dtype=np.float32)
+        c2w[:3, :] = c2w_34
         camtoworlds.append(c2w)
 
-        # Image dimensions
+        # Image dimensions (downsampled)
         width = cam.width // factor
         height = cam.height // factor
         widths.append(width)
@@ -469,9 +477,11 @@ def _load_colmap_binary(sparse_dir: str, image_dir: str, factor: int) -> Dict[st
         camera_ids.append(img.camera_id)
 
         # Build K from camera model
-        model = pycolmap.CameraModel(cam.model).model_name
+        # pycolmap 4.0+: CameraModelId is an enum, get name via .name property
+        model_id = int(cam.model)
+        model_name = pycolmap.CameraModelId(model_id).name
         params = list(cam.params)
-        K = _build_K_from_params(model, params, cam.width, cam.height, factor)
+        K = _build_K_from_params(model_name, params, cam.width, cam.height, factor)
         Ks.append(K)
 
     # Sort by image name
@@ -757,7 +767,15 @@ class SceneDataset(torch.utils.data.Dataset):
             sparse_dir = os.path.join(scene_dir, "sparse", "0")
             if not os.path.exists(sparse_dir):
                 sparse_dir = os.path.join(scene_dir, "sparse")
-            image_dir = os.path.join(scene_dir, "images")
+            # Auto-detect image directory based on factor
+            if factor > 1:
+                guessed_image_dir = os.path.join(scene_dir, f"images_{factor}")
+                if os.path.exists(guessed_image_dir):
+                    image_dir = guessed_image_dir
+                else:
+                    image_dir = os.path.join(scene_dir, "images")
+            else:
+                image_dir = os.path.join(scene_dir, "images")
             if not os.path.exists(image_dir):
                 image_dir = None
 
