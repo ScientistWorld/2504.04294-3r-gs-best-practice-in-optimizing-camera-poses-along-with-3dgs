@@ -22,7 +22,7 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
     # Create python3.12 symlinks for pip
     ln -sf /usr/bin/python3.12 /usr/local/bin/python3
     ln -sf /usr/bin/python3.12 /usr/bin/python3.12
-    curl -sS https://bootstrap.pypa.io/get-pip.py | python3.12
+    curl -sS https://bootstrap.pip.pypa.io/pip/python3.12/get-pip.py | python3.12 2>/dev/null || true
 
     echo "Python version: $(python3 --version)"
 
@@ -31,32 +31,32 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
     wget -qO - https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/3bf863cc.pub | apt-key add - 2>/dev/null || true
     echo "deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/ /" > /etc/apt/sources.list.d/cuda.list
     apt-get update -qq 2>/dev/null
-    apt-get install -y --no-install-recommends cuda-toolkit-12-1 2>&1 | tail -3 || echo "CUDA toolkit install failed, trying alternate..."
+    apt-get install -y --no-install-recommends cuda-toolkit-12-1 2>&1 | tail -3 || echo "CUDA toolkit install failed (non-fatal)"
 
     # Install PyTorch from local wheels (cp312, CUDA 12.1)
-    echo "[1/5] Installing PyTorch..."
+    echo "[1/6] Installing PyTorch..."
     for whl in /home/user/wheels/torch/*.whl; do
         [ -f "$whl" ] || continue
         python3 -m pip install --no-deps "$whl" 2>&1 | tail -2 || true
     done
-    echo "  PyTorch installed: $(python3 -c 'import torch; print(torch.__version__)' 2>/dev/null || echo 'FAILED')"
+    echo "  PyTorch: $(python3 -c 'import torch; print(torch.__version__)' 2>/dev/null || echo 'FAILED')"
 
-    # Clone gsplat from GitHub and build from source
-    echo "[2/5] Building gsplat from source..."
-    if [ ! -d /home/user/gsplat_repo ]; then
-        git clone --depth 1 https://github.com/nerfstudio-project/gsplat.git /home/user/gsplat_repo 2>&1 | tail -3
+    # Install gsplat from local wheel (source wheel with CUDA kernels, compiled at install time)
+    echo "[2/6] Installing gsplat from wheel..."
+    if [ -f "/home/user/wheels/gsplat/gsplat-1.5.3-py3-none-any.whl" ]; then
+        python3 -m pip install "/home/user/wheels/gsplat/gsplat-1.5.3-py3-none-any.whl" 2>&1 | tail -5 || echo "  gsplat wheel install failed (trying alternate)"
+        echo "  gsplat: $(python3 -c 'import gsplat; print("OK")' 2>/dev/null || echo 'FAILED')"
     fi
-    if [ -d /home/user/gsplat_repo ]; then
-        cd /home/user/gsplat_repo
-        python3 -m pip install . --no-build-isolation 2>&1 | tail -5
-        echo "  gsplat installed: $(python3 -c 'import gsplat; print("OK")' 2>/dev/null || echo 'FAILED')"
-    else
-        echo "  gsplat clone failed, trying pip install..."
-        python3 -m pip install gsplat 2>&1 | tail -3
+
+    # If gsplat still not installed, try pip install from PyPI
+    if ! python3 -c 'import gsplat' 2>/dev/null; then
+        echo "  gsplat not available, trying pip install..."
+        python3 -m pip install gsplat 2>&1 | tail -3 || true
+        echo "  gsplat: $(python3 -c 'import gsplat; print("OK")' 2>/dev/null || echo 'FAILED')"
     fi
 
     # Install scientific packages from wheels
-    echo "[3/5] Installing scientific packages..."
+    echo "[3/6] Installing scientific packages..."
     for pkg_dir in sci; do
         if [ -d "/home/user/wheels/$pkg_dir" ]; then
             for whl in "/home/user/wheels/$pkg_dir"/*.whl; do
@@ -66,26 +66,29 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
     done
     echo "  Scientific packages installed"
 
-    # Install pycolmap and related
-    echo "[4/5] Installing pycolmap and remaining packages..."
-    for pkg_dir in colmap; do
-        if [ -d "/home/user/wheels/$pkg_dir" ]; then
-            for whl in "/home/user/wheels/$pkg_dir"/*.whl; do
-                [ -f "$whl" ] && python3 -m pip install --no-deps "$whl" 2>/dev/null || true
-            done
-        fi
-    done
-    echo "  pycolmap installed: $(python3 -c 'import pycolmap; print("OK")' 2>/dev/null || echo 'FAILED')"
+    # Install pycolmap and related from wheels
+    echo "[4/6] Installing pycolmap..."
+    if [ -f "/home/user/wheels/colmap/pycolmap-4.0.2-cp312-cp312-manylinux_2_28_x86_64.whl" ]; then
+        python3 -m pip install --no-deps "/home/user/wheels/colmap/pycolmap-4.0.2-cp312-cp312-manylinux_2_28_x86_64.whl" 2>&1 | tail -1 || true
+    fi
+    echo "  pycolmap: $(python3 -c 'import pycolmap; print("OK")' 2>/dev/null || echo 'FAILED')"
+
+    # Install lpips from wheel
+    echo "[5/6] Installing lpips..."
+    if [ -f "/home/user/wheels/lpips/lpips-0.1.4-py3-none-any.whl" ]; then
+        python3 -m pip install --no-deps "/home/user/wheels/lpips/lpips-0.1.4-py3-none-any.whl" 2>&1 | tail -1 || true
+    fi
+    echo "  lpips: $(python3 -c 'import lpips; print("OK")' 2>/dev/null || echo 'FAILED')"
 
     # Verify key packages
-    echo "[5/5] Verifying installation..."
+    echo "[6/6] Verification..."
     python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')" 2>/dev/null || echo "torch not available"
     python3 -c "import gsplat; print('gsplat OK')" 2>/dev/null || echo "gsplat not available"
     python3 -c "import pycolmap; print('pycolmap OK')" 2>/dev/null || echo "pycolmap not available"
+    python3 -c "import lpips; print('lpips OK')" 2>/dev/null || echo "lpips not available"
 
 %environment
     export HOME=/home/user
     export PYTHONUNBUFFERED=1
     export PATH=/usr/local/cuda/bin:$PATH
     export LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH
-    export PYTHONPATH=/home/user/gsplat_repo:$PYTHONPATH

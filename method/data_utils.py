@@ -870,7 +870,7 @@ class SceneDataset(torch.utils.data.Dataset):
         sample = {
             "viewmat": self.viewmats[orig_idx].float(),
             "K": self.Ks[orig_idx].float(),
-            "image": torch.from_numpy(image).float(),  # [H, W, 3]
+            "image": torch.from_numpy(image).float(),
             "image_idx": orig_idx,
             "width": self.width,
             "height": self.height,
