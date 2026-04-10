@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Fixed container.def: removed python3 python3-dev from apt-get (CUDA image already has them). Only keeping python3-pip. Previous build got BASE SIF CACHE HIT so image was extracted correctly - just apt conflicts."
+notes: "Training 3R-GS (MCMC+MLP+epipolar) on Mip-NeRF360 bicycle scene, 3000 iterations. Container includes all wheels + gsplat installation. Goal: core_claim milestone - demonstrate method produces reasonable NVS quality."
