@@ -4,55 +4,48 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 %post
     set -e
     export DEBIAN_FRONTEND=noninteractive
+    export PIP_NO_CACHE_DIR=1
+    export PIP_DISABLE_PIP_VERSION_CHECK=1
 
     # Install Python 3.12 and build tools
     apt-get update && apt-get install -y --no-install-recommends \
         software-properties-common \
-        python3.12 python3.12-dev python3.12-distutils \
-        python3-pip build-essential python3-dev git wget curl gnupg2 && \
+        python3.12 python3.12-dev python3-pip build-essential python3-dev \
+        wget curl gnupg2 && \
         apt-get clean && rm -rf /var/lib/apt/lists/*
 
-    # Set Python 3.12 as default
-    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 1 2>/dev/null || true
-    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.10 2 2>/dev/null || true
-
-    # Create python3.12 symlinks for pip
+    # Ensure Python 3.12 is the default
     ln -sf /usr/bin/python3.12 /usr/local/bin/python3
-    ln -sf /usr/bin/python3.12 /usr/bin/python3.12
-    curl -sS https://bootstrap.pip.pypa.io/pip/python3.12/get-pip.py | python3.12 2>/dev/null || true
 
     echo "Python version: $(python3 --version)"
 
-    # Install PyTorch from PyPI (CUDA 12.1 + cp312)
-    echo "[1/5] Installing PyTorch..."
-    python3 -m pip install --no-cache-dir torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu121 2>&1 | tail -3
-    echo "  PyTorch: $(python3 -c 'import torch; print(torch.__version__ + ", cuda=" + str(torch.cuda.is_available()))' 2>/dev/null || echo 'FAILED')"
+    # Install PyTorch from PyPI (CUDA 12.1)
+    echo "[1/6] Installing PyTorch..."
+    python3 -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121 2>&1 | tail -5
 
-    # Install gsplat from PyPI (pre-compiled CUDA wheels available for cu121)
-    echo "[2/5] Installing gsplat..."
-    python3 -m pip install --no-cache-dir gsplat 2>&1 | tail -3
-    echo "  gsplat: $(python3 -c 'import gsplat; print("OK")' 2>/dev/null || echo 'FAILED')"
+    # Install gsplat from PyPI
+    echo "[2/6] Installing gsplat..."
+    python3 -m pip install gsplat 2>&1 | tail -5
 
-    # Install scientific stack
-    echo "[3/5] Installing scientific packages..."
-    python3 -m pip install --no-cache-dir numpy scipy scikit-image 2>&1 | tail -2
+    # Install pycolmap
+    echo "[3/6] Installing pycolmap..."
+    python3 -m pip install pycolmap 2>&1 | tail -5
 
-    # Install pycolmap from PyPI
-    echo "[4/5] Installing pycolmap..."
-    python3 -m pip install --no-cache-dir pycolmap 2>&1 | tail -3
-    echo "  pycolmap: $(python3 -c 'import pycolmap; print("OK")' 2>/dev/null || echo 'FAILED')"
+    # Install lpips
+    echo "[4/6] Installing lpips..."
+    python3 -m pip install lpips 2>&1 | tail -5
 
-    # Install lpips from PyPI
-    echo "[5/5] Installing lpips..."
-    python3 -m pip install --no-cache-dir lpips 2>&1 | tail -2
-    echo "  lpips: $(python3 -c 'import lpips; print("OK")' 2>/dev/null || echo 'FAILED')"
+    # Install remaining dependencies
+    echo "[5/6] Installing remaining packages..."
+    python3 -m pip install numpy scipy scikit-image Pillow imageio 2>&1 | tail -3
 
-    # Verify key packages
-    echo "[Verification]"
-    python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')" 2>/dev/null || echo "torch not available"
-    python3 -c "import gsplat; print('gsplat OK')" 2>/dev/null || echo "gsplat not available"
-    python3 -c "import pycolmap; print('pycolmap OK')" 2>/dev/null || echo "pycolmap not available"
-    python3 -c "import lpips; print('lpips OK')" 2>/dev/null || echo "lpips not available"
+    # Verify all packages
+    echo "[6/6] Verification..."
+    python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
+    python3 -c "import gsplat; print('gsplat OK')"
+    python3 -c "import pycolmap; print('pycolmap OK')"
+    python3 -c "import lpips; print('lpips OK')"
+    python3 -c "import numpy, scipy, skimage, PIL; print('science OK')"
 
 %environment
     export HOME=/home/user
