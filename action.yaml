@@ -1,8 +1,5 @@
-# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Fixed container.def: removed git clone gsplat (build host doesn't have gsplat_repo), now uses pre-downloaded gsplat wheel. Fixed syntax error in data_utils.py (missing comma). 3R-GS training on Mip-NeRF360 bicycle: 5000 iterations, MLP pose refiner + MCMC 3DGS, factor-4 images, COLMAP poses. Will evaluate NVS quality (PSNR/SSIM) on test images."
+notes: "Fixed container.def: CUDA image lacks Python, install python3 python3-pip python3-dev via apt-get first. Then pip install torch, gsplat, pycolmap, lpips, etc. from PyPI. 3R-GS training on Mip-NeRF360 bicycle, 5000 iterations, MLP refiner + MCMC 3DGS."
