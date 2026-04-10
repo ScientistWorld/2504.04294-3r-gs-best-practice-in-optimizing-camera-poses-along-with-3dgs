@@ -261,7 +261,7 @@ for i, test_idx in enumerate(test_indices):
     ssim = compute_ssim(rendered, gt_resized)
     psnr_values.append(psnr)
     ssim_values.append(ssim)
-    print(f"  [{i+1}] {img_name}: PSNR={psnr:.2f}, SSIM={ssim:.4f}")
+    print(f"  [{i+1}] {img_name}: avg_psnr={psnr:.2f}, avg_ssim={ssim:.4f}")
 
 avg_psnr = float(np.mean(psnr_values)) if psnr_values else 0.0
 avg_ssim = float(np.mean(ssim_values)) if ssim_values else 0.0
@@ -283,21 +283,21 @@ scores = {
         "nvs_bicycle_reproduced": {
             "description": "Novel view synthesis on Mip-NeRF360 bicycle scene - 3R-GS reproduction",
             "weight": 1.0,
-            "primary_metric": "psnr",
+            "primary_metric": "avg_psnr",
             "metrics": {
-                "psnr": {"higher_is_better": True, "coefficient": 1.0},
-                "ssim": {"higher_is_better": True, "coefficient": 0.5},
+                "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
+                "avg_ssim": {"higher_is_better": true, "coefficient": 0.5}
             },
             "results": {
                 "3rgs_reproduced": {
                     "type": "proposed",
-                    "psnr": round(avg_psnr, 2),
-                    "ssim": round(avg_ssim, 4),
+                    "avg_psnr": round(avg_psnr, 2),
+                    "avg_ssim": round(avg_ssim, 4),
                     "num_gaussians": int(splats['means'].shape[0]),
                     "iterations": int(ckpt.get('iter_idx', 0)),
                     "test_images_evaluated": len(psnr_values),
                     "psnr_std": round(std_psnr, 2),
-                    "ssim_std": round(std_ssim, 4),
+                    "ssim_std": round(std_ssim, 4)
                 }
             }
         }
@@ -309,7 +309,7 @@ os.makedirs("/home/user/scoring", exist_ok=True)
 with open(scores_path, 'w') as f:
     json.dump(scores, f, indent=2)
 print(f"Scores written to {scores_path}")
-print(f"Final: PSNR={avg_psnr:.2f}, SSIM={avg_ssim:.4f}")
+print(f"Final: avg_psnr={avg_psnr:.2f}, avg_ssim={avg_ssim:.4f}")
 
 print("")
 print("=== Pipeline complete ===")
