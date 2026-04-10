@@ -8,71 +8,16 @@ echo "=== 3R-GS Training and Evaluation ==="
 echo "Start time: $(date)"
 
 # ============================================================
-# Step 1: Setup - Install packages from local wheels
+# Step 1: Verify imports (everything pre-installed in container)
 # ============================================================
 echo ""
-echo "=== [Step 1] Setting up Python packages ==="
-
-WHEELS_DIR="/home/user/wheels"
-if [ ! -d "$WHEELS_DIR" ]; then
-    echo "ERROR: Wheels directory not found: $WHEELS_DIR"
-    exit 1
-fi
-
-# Install PyTorch from local wheels
-echo "[1/4] Installing PyTorch..."
-if ls "$WHEELS_DIR/torch/"*.whl 1>/dev/null 2>&1; then
-    for whl in "$WHEELS_DIR/torch/"*.whl; do
-        python3 -m pip install --no-deps "$whl" 2>&1 | tail -2
-    done
-    echo "  PyTorch installed successfully"
-else
-    echo "ERROR: PyTorch wheels not found"
-    exit 1
-fi
-
-# Install gsplat from local wheels
-echo "[2/4] Installing gsplat..."
-if ls "$WHEELS_DIR/gsplat/"*.whl 1>/dev/null 2>&1; then
-    python3 -m pip install --no-deps "$WHEELS_DIR/gsplat/"*.whl 2>&1 | tail -2
-    echo "  gsplat installed successfully"
-else
-    echo "ERROR: gsplat wheel not found"
-    exit 1
-fi
-
-# Install scientific packages
-echo "[3/4] Installing scientific packages..."
-for pkg in numpy opencv_python_headless pillow plyfile rich scikit_learn scipy tqdm jaxtyping; do
-    whl=$(ls "$WHEELS_DIR/sci/"*"${pkg}"*.whl 2>/dev/null | head -1)
-    if [ -n "$whl" ]; then
-        python3 -m pip install --no-deps "$whl" 2>&1 | tail -1
-    fi
-done
-
-# Install pycolmap and other packages
-echo "[4/4] Installing pycolmap and LPIPS..."
-for pkg in pycolmap lpips exif imageio; do
-    whl=$(ls "$WHEELS_DIR/colmap/"*"${pkg}"*.whl 2>/dev/null | head -1)
-    if [ -n "$whl" ]; then
-        python3 -m pip install --no-deps "$whl" 2>&1 | tail -1
-    fi
-done
-for whl in "$WHEELS_DIR/colmap/"*.whl; do
-    [ -f "$whl" ] || continue
-    python3 -m pip install --no-deps "$whl" 2>&1 | tail -1 || true
-done
-
-# Verify critical imports
-echo ""
-echo "Verifying imports..."
+echo "=== [Step 1] Verifying imports ==="
 python3 -c "
 import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')
 import numpy as np; print(f'numpy {np.__version__}')
-import PIL; print(f'Pillow {PIL.__version__}')
+from PIL import Image; print('Pillow OK')
 " 2>&1
 
-echo ""
 python3 -c "
 import sys; sys.path.insert(0, '/home/user/gsplat_repo')
 from gsplat import rasterization, MCMCStrategy
@@ -215,16 +160,7 @@ def compute_ssim(img1, img2):
 psnr_values = []
 ssim_values = []
 
-# Use first training image as representative
-# For a quick eval, just render training views and measure
-# Get camera parameters from checkpoint args
-args_dict = ckpt.get('args', {})
-resolution = 1
-width = 1944 // resolution
-height = 1216 // resolution
-
-# Use the viewmats and Ks from dataset
-# Load them from a saved state
+# Load viewmats and Ks from dataset state
 import os
 dataset_state_path = Path(output_dir) / "dataset_state.pt"
 if dataset_state_path.exists():
@@ -255,7 +191,6 @@ quats = splats['quats'].to(device)
 scales = torch.exp(splats['scales'].to(device))
 opacities = torch.sigmoid(splats['opacities'].to(device))
 viewmats_gpu = viewmats.to(device)
-Ks_gpu = Ks.to(device)
 bg_color = torch.zeros(3, device=device, dtype=torch.float32)
 
 # Render and evaluate on test images

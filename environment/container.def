@@ -1,37 +1,20 @@
 Bootstrap: docker
-From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
+From: nvidia/cuda:12.1.0-devel-ubuntu22.04
 
 %post
     apt-get update && apt-get install -y python3-pip && apt-get clean
 
-    # Install Python packages from workspace wheels
-    # PyTorch from local wheels
-    if [ -d /home/user/wheels/torch ]; then
-        for whl in /home/user/wheels/torch/*.whl; do
-            python3 -m pip install --no-deps "$whl" 2>&1 | tail -2 || true
-        done
-    fi
+    # Install PyTorch from PyPI (CUDA 12.1, Python 3.10)
+    python3 -m pip install torch==2.2.0 torchvision==0.17.0 --index-url https://download.pytorch.org/whl/cu121 2>&1 | tail -5
 
-    # gsplat from local wheel
-    if [ -d /home/user/wheels/gsplat ]; then
-        python3 -m pip install --no-deps /home/user/wheels/gsplat/*.whl 2>&1 | tail -2 || true
-    fi
+    # Install gsplat from PyPI
+    python3 -m pip install gsplat 2>&1 | tail -5
 
-    # Scientific packages
-    for pkg in numpy opencv_python_headless pillow plyfile rich scikit_learn scipy tqdm jaxtyping; do
-        whl=$(ls /home/user/wheels/sci/*${pkg}*.whl 2>/dev/null | head -1)
-        if [ -n "$whl" ]; then
-            python3 -m pip install --no-deps "$whl" 2>&1 | tail -1 || true
-        fi
-    done
+    # Install other dependencies
+    python3 -m pip install numpy opencv-python-headless pillow plyfile rich scikit-learn scipy tqdm jaxtyping pycolmap lpips exif imageio 2>&1 | tail -10
 
-    # pycolmap and LPIPS
-    for pkg in pycolmap lpips exif imageio; do
-        whl=$(ls /home/user/wheels/colmap/*${pkg}*.whl 2>/dev/null | head -1)
-        if [ -n "$whl" ]; then
-            python3 -m pip install --no-deps "$whl" 2>&1 | tail -1 || true
-        fi
-    done
+%files
+    gsplat_repo /home/user/gsplat_repo
 
 %environment
     export HOME=/home/user
