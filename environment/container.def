@@ -4,18 +4,18 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 %post
     apt-get update && apt-get install -y python3-pip build-essential python3-dev git && apt-get clean
 
+    # Clone gsplat from GitHub (needed for building CUDA extensions)
+    git clone --depth 1 https://github.com/gy2006/gsplat.git /home/user/gsplat_repo
+
     # Install PyTorch (CPU+CUDA 12.1, Python 3.10)
     python3 -m pip install torch==2.2.0 --index-url https://download.pytorch.org/whl/cu121
     python3 -m pip install torchvision==0.17.0 --index-url https://download.pytorch.org/whl/cu121
 
-    # Build gsplat from source (gsplat_repo is bundled via %files below)
+    # Build gsplat from source
     cd /home/user/gsplat_repo && python3 -m pip install . --no-build-isolation
 
     # Install other dependencies
     python3 -m pip install numpy opencv-python-headless pillow plyfile rich scikit-learn scipy tqdm jaxtyping pycolmap lpips exif imageio
-
-%files
-    gsplat_repo /home/user/gsplat_repo
 
 %environment
     export HOME=/home/user
