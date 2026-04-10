@@ -26,12 +26,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-# gsplat imports — use local gsplat_repo
-import sys
-_GSPLAT_PATH = "/home/user/gsplat_repo"
-if _GSPLAT_PATH not in sys.path:
-    sys.path.insert(0, _GSPLAT_PATH)
-
+# gsplat imports — use pip-installed gsplat (installed via container setup)
 try:
     from gsplat import rasterization, MCMCStrategy
 except ImportError:

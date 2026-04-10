@@ -13,9 +13,6 @@ echo "Start: $(date)"
 echo ""
 echo "=== [Step 1] Verifying environment ==="
 python3 -c "
-import sys
-sys.path.insert(0, '/home/user/.local/lib/python3.12/site-packages')
-sys.path.insert(0, '/home/user/gsplat_repo')
 import torch
 print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')
 if torch.cuda.is_available():
@@ -101,9 +98,8 @@ echo "=== [Step 5] Evaluating NVS quality ==="
 
 python3 << 'EOPY'
 import sys
-sys.path.insert(0, '/home/user/.local/lib/python3.12/site-packages')
-sys.path.insert(0, '/home/user/gsplat_repo')
 sys.path.insert(0, '/home/user')
+
 
 import torch
 import numpy as np
