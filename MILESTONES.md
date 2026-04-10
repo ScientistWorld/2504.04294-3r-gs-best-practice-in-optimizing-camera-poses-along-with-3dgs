@@ -4,7 +4,13 @@
 
 ## Progress Log
 
-### [2026-04-10 18:xx] - core_claim (in progress)
+### [2026-04-10 19:25] - core_claim (in progress)
+- Fixed container.def: removed wheels dependency, uses pure PyPI installation (torch, gsplat, pycolmap, lpips, etc.)
+- Simplified setup.sh for PyPI-only environment
+- Audit of train.py: MCMC sync logic, optimizer setup, rendering, pose refiner all correctly implemented
+- Re-submitting GPU job with corrected container.def
+
+### [2026-04-10 18:xx] - core_claim (from prior iterations)
 - Fixed critical bugs in `method/train.py`:
   1. **MCMC optimizer desync (CRITICAL)**: After MCMC `sample_add` densification, gsplat creates NEW `nn.Parameter` objects for all Gaussians and updates MCMC optimizers, but the trainer's class attributes (`self.means`, etc.) and the Gaussian optimizer still referenced OLD Parameters. NEW Gaussians were never trained. Fix: after each MCMC step, sync class attributes to new Parameters and rebuild both Gaussian and MCMC optimizers.
   2. **Off-by-one MCMC boundaries**: Changed `>=`/`<=` to `>`/`<` to match gsplat's strict inequality checks in `MCMCStrategy.step_post_backward`.
