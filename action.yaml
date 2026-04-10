@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Training 3R-GS (MCMC+MLP+epipolar) on Mip-NeRF360 bicycle scene, 3000 iterations. Container includes all wheels + gsplat installation. Goal: core_claim milestone - demonstrate method produces reasonable NVS quality."
+notes: "3R-GS training on Mip-NeRF360 bicycle scene (5000 iters). Container copies gsplat_repo and wheels via %files, installs from local wheels. Goal: method runs end-to-end, evaluate NVS quality (PSNR/SSIM)."

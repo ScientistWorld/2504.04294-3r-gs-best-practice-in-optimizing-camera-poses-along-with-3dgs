@@ -1,24 +1,59 @@
 Bootstrap: docker
 From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 
+%files
+    /home/user/gsplat_repo /home/user/gsplat_repo
+    /home/user/wheels /home/user/wheels
+
 %post
-    apt-get update && apt-get install -y python3-pip build-essential python3-dev git && apt-get clean
+    # Install Python and build tools
+    apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-pip build-essential python3-dev git wget curl && \
+        apt-get clean && rm -rf /var/lib/apt/lists/*
 
-    # Clone gsplat from GitHub (needed for building CUDA extensions)
-    git clone --depth 1 https://github.com/gy2006/gsplat.git /home/user/gsplat_repo
+    # Copy wheels to local container storage (already copied via %files)
+    # Wheels are now at /home/user/wheels inside container
 
-    # Install PyTorch (CPU+CUDA 12.1, Python 3.10)
-    python3 -m pip install torch==2.2.0 --index-url https://download.pytorch.org/whl/cu121
-    python3 -m pip install torchvision==0.17.0 --index-url https://download.pytorch.org/whl/cu121
+    # Install PyTorch from local wheels
+    echo "[1/4] Installing PyTorch..."
+    if ls /home/user/wheels/torch/*.whl 1>/dev/null 2>&1; then
+        for whl in /home/user/wheels/torch/*.whl; do
+            python3 -m pip install --no-deps "$whl" 2>&1 | tail -2 || true
+        done
+        echo "  PyTorch installed"
+    else
+        echo "  WARNING: Torch wheels not found, skipping"
+    fi
 
-    # Build gsplat from source
-    cd /home/user/gsplat_repo && python3 -m pip install . --no-build-isolation
+    # Install gsplat from local wheel
+    echo "[2/4] Installing gsplat..."
+    gsplat_wheel=$(ls /home/user/wheels/gsplat/gsplat-*.whl 2>/dev/null | head -1)
+    if [ -n "$gsplat_wheel" ]; then
+        python3 -m pip install --no-deps "$gsplat_wheel" 2>&1 | tail -2
+        echo "  gsplat installed"
+    else
+        echo "  WARNING: gsplat wheel not found, building from source..."
+        cd /home/user/gsplat_repo && python3 -m pip install . --no-build-isolation 2>&1 | tail -3
+    fi
 
-    # Install other dependencies
-    python3 -m pip install numpy opencv-python-headless pillow plyfile rich scikit-learn scipy tqdm jaxtyping pycolmap lpips exif imageio
+    # Install scientific packages from wheels
+    echo "[3/4] Installing scientific packages..."
+    for pkg_dir in sci colmap; do
+        if [ -d "/home/user/wheels/$pkg_dir" ]; then
+            for whl in "/home/user/wheels/$pkg_dir"/*.whl; do
+                [ -f "$whl" ] && python3 -m pip install --no-deps "$whl" 2>/dev/null || true
+            done
+        fi
+    done
+    echo "  Scientific packages installed"
+
+    # Verify
+    python3 -c "import torch; print(f'torch {torch.__version__}')" 2>/dev/null || echo "torch not available"
+    python3 -c "import gsplat; print('gsplat OK')" 2>/dev/null || echo "gsplat not available"
 
 %environment
     export HOME=/home/user
     export PYTHONUNBUFFERED=1
     export PATH=/usr/local/cuda/bin:$PATH
     export LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH
+    export PYTHONPATH=/home/user/gsplat_repo:$PYTHONPATH

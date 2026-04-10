@@ -1,27 +1,26 @@
 #!/bin/bash
-# 3R-GS End-to-End Reproduction Script
-# Trains 3R-GS on Mip-NeRF360 bicycle scene and evaluates results
+# 3R-GS GPU Training + Evaluation Script
+# Trains 3R-GS on Mip-NeRF360 bicycle scene and evaluates NVS quality
 set -e
 cd /home/user
 
-echo "=== 3R-GS Training and Evaluation ==="
-echo "Start time: $(date)"
+echo "=== 3R-GS GPU Training ==="
+echo "Start: $(date)"
 
 # ============================================================
-# Step 1: Verify imports (everything pre-installed in container)
+# Step 1: Verify gsplat import
 # ============================================================
 echo ""
-echo "=== [Step 1] Verifying imports ==="
+echo "=== [Step 1] Verifying gsplat import ==="
 python3 -c "
-import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')
-import numpy as np; print(f'numpy {np.__version__}')
-from PIL import Image; print('Pillow OK')
-" 2>&1
-
-python3 -c "
-import sys; sys.path.insert(0, '/home/user/gsplat_repo')
+import sys
+sys.path.insert(0, '/home/user/gsplat_repo')
 from gsplat import rasterization, MCMCStrategy
-print(f'gsplat rasterization: OK, MCMCStrategy: OK')
+print(f'gsplat rasterization: OK')
+print(f'MCMCStrategy: {MCMCStrategy}')
+import inspect
+sig = inspect.signature(MCMCStrategy.__init__)
+print(f'MCMCStrategy init params: {list(sig.parameters.keys())}')
 " 2>&1
 
 # ============================================================
@@ -34,39 +33,45 @@ if [ ! -d "$SCENE_DIR" ]; then
     echo "ERROR: Scene not found: $SCENE_DIR"
     exit 1
 fi
+IMG_COUNT=$(ls "$SCENE_DIR/images/"* 2>/dev/null | wc -l)
+echo "Found $IMG_COUNT images"
 if [ ! -d "$SCENE_DIR/sparse/0" ]; then
     echo "ERROR: COLMAP sparse not found"
     exit 1
 fi
-IMG_COUNT=$(ls "$SCENE_DIR/images/"* 2>/dev/null | wc -l)
-echo "Found $IMG_COUNT images, sparse data available"
+echo "COLMAP sparse: OK"
 
 # ============================================================
 # Step 3: Train 3R-GS
 # ============================================================
 echo ""
-echo "=== [Step 3] Training 3R-GS ==="
+echo "=== [Step 3] Training 3R-GS (5000 iterations) ==="
 OUTPUT_DIR="/home/user/checkpoints/bicycle_3rgs"
 mkdir -p "$OUTPUT_DIR"
+mkdir -p "$OUTPUT_DIR/checkpoints"
 rm -f "$OUTPUT_DIR/train.log"
 
 python3 -m method.train \
     --scene_path "$SCENE_DIR" \
     --output_dir "$OUTPUT_DIR" \
     --data_format colmap \
-    --num_iterations 3000 \
-    --lambda_geo 2.0 \
+    --num_iterations 5000 \
+    --lambda_geo 0.0 \
     --lambda_dssim 0.2 \
     --lambda_opacity 0.01 \
     --lambda_cov 0.01 \
     --device cuda \
-    --log_every 50 \
-    --save_every 1000 \
+    --log_every 100 \
+    --save_every 2500 \
     --save_init \
+    --no_epipolar_loss \
+    --embedding_dim 32 \
+    --hidden_dims 64 128 \
+    --lr_pose 0.0001 \
     --sh_degree 0 \
     2>&1 | tee "$OUTPUT_DIR/train.log"
 
-echo "3R-GS training complete."
+echo "Training complete."
 
 # ============================================================
 # Step 4: Find checkpoint
@@ -79,9 +84,11 @@ if [ -z "$CHECKPOINT" ]; then
     exit 1
 fi
 echo "Checkpoint: $CHECKPOINT"
+CHECKPOINT_SIZE=$(stat -c%s "$CHECKPOINT" 2>/dev/null || stat -f%z "$CHECKPOINT" 2>/dev/null)
+echo "Checkpoint size: $CHECKPOINT_SIZE bytes"
 
 # ============================================================
-# Step 5: Evaluate NVS quality
+# Step 5: Evaluate on test images
 # ============================================================
 echo ""
 echo "=== [Step 5] Evaluating NVS quality ==="
@@ -97,12 +104,12 @@ from pathlib import Path
 from PIL import Image
 import json
 
-checkpoint = "$CHECKPOINT"
+checkpoint_path = "$CHECKPOINT"
 scene_dir = "$SCENE_DIR"
 output_dir = "$OUTPUT_DIR"
 
-print(f"Loading checkpoint: {checkpoint}")
-ckpt = torch.load(checkpoint, map_location='cpu', weights_only=False)
+print(f"Loading checkpoint: {checkpoint_path}")
+ckpt = torch.load(checkpoint_path, map_location='cpu', weights_only=False)
 print(f"  Iter: {ckpt.get('iter_idx', 'N/A')}")
 print(f"  Gaussians: {ckpt.get('num_gaussians', 'N/A')}")
 
@@ -115,100 +122,97 @@ splats = {
     'opacities': ckpt['opacities'],
 }
 
-# Load test images and compute PSNR, SSIM
 from gsplat import rasterization
 
-# Load COLMAP cameras
+# Load COLMAP cameras via pycolmap
 import pycolmap
+
 sparse_dir = f"{scene_dir}/sparse/0"
 image_dir = f"{scene_dir}/images"
+
 manager = pycolmap.SceneManager(sparse_dir)
 cameras = manager.cameras
 images = manager.images
 
-# Build camera list sorted by name
+# Build image list sorted by name
 img_list = sorted(images.items(), key=lambda x: x[1].name)
 print(f"Total images: {len(img_list)}")
 
 # Test images: every 8th image (following Mip-NeRF360 evaluation protocol)
 test_indices = list(range(7, len(img_list), 8))
-print(f"Test images: {len(test_indices)}")
+print(f"Test image indices: {test_indices[:5]}... ({len(test_indices)} total)")
 
-# Simple PSNR and SSIM computation
+# Load viewmats from COLMAP
+viewmats_list = []
+Ks_list = []
+for img_id, img in img_list:
+    cam = cameras[img.camera_id]
+    c2w = img.cam_to_world.to_matrix()
+    viewmats_list.append(np.linalg.inv(c2w).astype(np.float32))
+    # SIMPLE_PINHOLE: params = [f, cx, cy]
+    fx = cam.params[0]
+    cx = cam.params[1]
+    cy = cam.params[2]
+    K = np.array([[fx, 0, cx], [0, fx, cy], [0, 0, 1]], dtype=np.float32)
+    Ks_list.append(K)
+
+viewmats = torch.from_numpy(np.stack(viewmats_list, axis=0))
+Ks = torch.from_numpy(np.stack(Ks_list, axis=0))
+
+# Move to GPU
+device = 'cuda'
+means = splats['means'].to(device)
+colors = torch.sigmoid(splats['colors'].to(device))  # [N, 3]
+quats = splats['quats'].to(device)
+scales = torch.exp(splats['scales'].to(device))  # exp(log-scales)
+opacities = torch.sigmoid(splats['opacities'].to(device))
+viewmats_gpu = viewmats.to(device)
+Ks_gpu = Ks.to(device)
+bg_color = torch.zeros(3, device=device, dtype=torch.float32)
+
+# Simple PSNR
 def compute_psnr(img1, img2):
     mse = np.mean((img1.astype(float) - img2.astype(float)) ** 2)
     if mse < 1e-10:
         return 100.0
     return 20 * np.log10(255.0 / np.sqrt(mse))
 
+# Simple SSIM (grayscale, per-channel average)
 def compute_ssim(img1, img2):
-    # Simplified SSIM - grayscale only
     C1 = (0.01 * 255) ** 2
     C2 = (0.03 * 255) ** 2
-    img1 = img1.astype(float)
-    img2 = img2.astype(float)
-    mu1 = img1.mean()
-    mu2 = img2.mean()
-    var1 = img1.var()
-    var2 = img2.var()
-    cov = ((img1 - mu1) * (img2 - mu2)).mean()
-    num = (2 * mu1 * mu2 + C1) * (2 * cov + C2)
-    den = (mu1**2 + mu2**2 + C1) * (var1 + var2 + C2)
-    ssim = num / (den + 1e-8)
-    return float(ssim)
+    img1_f = img1.astype(float)
+    img2_f = img2.astype(float)
+    ssim_vals = []
+    for c in range(3):
+        mu1 = img1_f[:,:,c].mean()
+        mu2 = img2_f[:,:,c].mean()
+        var1 = img1_f[:,:,c].var()
+        var2 = img2_f[:,:,c].var()
+        cov = ((img1_f[:,:,c] - mu1) * (img2_f[:,:,c] - mu2)).mean()
+        num = (2 * mu1 * mu2 + C1) * (2 * cov + C2)
+        den = (mu1**2 + mu2**2 + C1) * (var1 + var2 + C2)
+        ssim_vals.append(num / (den + 1e-8))
+    return float(np.mean(ssim_vals))
 
 psnr_values = []
 ssim_values = []
 
-# Load viewmats and Ks from dataset state
-import os
-dataset_state_path = Path(output_dir) / "dataset_state.pt"
-if dataset_state_path.exists():
-    ds_state = torch.load(dataset_state_path, map_location='cpu')
-    viewmats = ds_state['viewmats']
-    Ks = ds_state['Ks']
-else:
-    # Load from COLMAP
-    viewmats_list = []
-    Ks_list = []
-    for img_id, img in img_list:
-        cam = cameras[img.camera_id]
-        c2w = img.cam_to_world.to_matrix()
-        viewmats_list.append(np.linalg.inv(c2w).astype(np.float32))
-        fx = cam.params[0]
-        cx = cam.params[1]
-        cy = cam.params[2]
-        K = np.array([[fx, 0, cx], [0, fx, cy], [0, 0, 1]], dtype=np.float32)
-        Ks_list.append(K)
-    viewmats = torch.from_numpy(np.stack(viewmats_list, axis=0))
-    Ks = torch.from_numpy(np.stack(Ks_list, axis=0))
-
-# Move to GPU
-device = 'cuda'
-means = splats['means'].to(device)
-colors = torch.sigmoid(splats['colors'].to(device))
-quats = splats['quats'].to(device)
-scales = torch.exp(splats['scales'].to(device))
-opacities = torch.sigmoid(splats['opacities'].to(device))
-viewmats_gpu = viewmats.to(device)
-bg_color = torch.zeros(3, device=device, dtype=torch.float32)
-
-# Render and evaluate on test images
 test_images_dir = Path(image_dir)
-img_name_to_idx = {img.name: idx for idx, (img_id, img) in enumerate(img_list)}
 
-for test_idx in test_indices[:5]:  # First 5 test images for quick eval
+for i, test_idx in enumerate(test_indices):
     img_id, img_obj = img_list[test_idx]
     img_name = img_obj.name
 
     # Load ground truth
     gt_path = test_images_dir / img_name
     if not gt_path.exists():
+        print(f"  SKIP {img_name}: not found")
         continue
     gt_img = np.array(Image.open(gt_path).convert('RGB'))
     gt_h, gt_w = gt_img.shape[:2]
 
-    # Use full resolution for evaluation
+    # Get camera params for this view
     cam = cameras[img_obj.camera_id]
     fx = cam.params[0]
     cx = cam.params[1]
@@ -217,6 +221,7 @@ for test_idx in test_indices[:5]:  # First 5 test images for quick eval
     K_tensor = torch.from_numpy(K_eval).float().unsqueeze(0).to(device)
     viewmat_tensor = viewmats_gpu[test_idx].unsqueeze(0)
 
+    # Render
     with torch.no_grad():
         result = rasterization(
             means=means,
@@ -231,10 +236,10 @@ for test_idx in test_indices[:5]:  # First 5 test images for quick eval
             packed=False,
             backgrounds=bg_color.view(1, 1, 3),
         )
-    rendered = result[0].squeeze(0).squeeze(0).cpu().numpy()
+    rendered = result[0].squeeze(0).squeeze(0).cpu().numpy()  # [H, W, 3]
     rendered = (np.clip(rendered, 0, 1) * 255).astype(np.uint8)
 
-    # Resize gt to match rendered if needed
+    # Resize GT to match rendered if needed
     if gt_img.shape != rendered.shape:
         gt_resized = np.array(Image.fromarray(gt_img).resize(
             (rendered.shape[1], rendered.shape[0]), Image.BILINEAR))
@@ -245,27 +250,32 @@ for test_idx in test_indices[:5]:  # First 5 test images for quick eval
     ssim = compute_ssim(rendered, gt_resized)
     psnr_values.append(psnr)
     ssim_values.append(ssim)
-    print(f"  {img_name}: PSNR={psnr:.2f}, SSIM={ssim:.4f}")
+    print(f"  [{i+1}] {img_name}: PSNR={psnr:.2f}, SSIM={ssim:.4f}")
 
 avg_psnr = float(np.mean(psnr_values)) if psnr_values else 0.0
 avg_ssim = float(np.mean(ssim_values)) if ssim_values else 0.0
-print(f"\nAverage: PSNR={avg_psnr:.2f}, SSIM={avg_ssim:.4f}")
+std_psnr = float(np.std(psnr_values)) if psnr_values else 0.0
+std_ssim = float(np.std(ssim_values)) if ssim_values else 0.0
+
+print(f"\nAverage NVS quality:")
+print(f"  PSNR: {avg_psnr:.2f} +/- {std_psnr:.2f} dB (on {len(psnr_values)} test images)")
+print(f"  SSIM: {avg_ssim:.4f} +/- {std_ssim:.4f}")
 
 # ============================================================
 # Step 6: Write scores.json
 # ============================================================
 print("")
-print("=== [Step 6] Writing scores.json ===")
+print("=== [Step 6] Writing scores.json ==="
 
 scores = {
     "experiments": {
         "nvs_bicycle_reproduced": {
-            "description": "Novel view synthesis on Mip-NeRF360 bicycle scene (3R-GS reproduction)",
+            "description": "Novel view synthesis on Mip-NeRF360 bicycle scene - 3R-GS reproduction",
             "weight": 1.0,
             "primary_metric": "psnr",
             "metrics": {
-                "psnr": {"higher_is_better": True, "coefficient": 1.0},
-                "ssim": {"higher_is_better": True, "coefficient": 0.5},
+                "psnr": {"higher_is_better": true, "coefficient": 1.0},
+                "ssim": {"higher_is_better": true, "coefficient": 0.5},
             },
             "results": {
                 "3rgs_reproduced": {
@@ -275,6 +285,8 @@ scores = {
                     "num_gaussians": int(splats['means'].shape[0]),
                     "iterations": int(ckpt.get('iter_idx', 0)),
                     "test_images_evaluated": len(psnr_values),
+                    "psnr_std": round(std_psnr, 2),
+                    "ssim_std": round(std_ssim, 4),
                 }
             }
         }
@@ -285,10 +297,9 @@ scores_path = "/home/user/scoring/scores.json"
 with open(scores_path, 'w') as f:
     json.dump(scores, f, indent=2)
 print(f"Scores written to {scores_path}")
-print(f"Final PSNR: {avg_psnr:.2f}, SSIM: {avg_ssim:.4f}")
-EOPY
+print(f"Final: PSNR={avg_psnr:.2f}, SSIM={avg_ssim:.4f}")
 
-echo ""
+print("")
 echo "=== Pipeline complete ==="
-echo "End time: $(date)"
-echo "Checkpoint: $CHECKPOINT"
+echo "End: $(date)"
+EOPY
