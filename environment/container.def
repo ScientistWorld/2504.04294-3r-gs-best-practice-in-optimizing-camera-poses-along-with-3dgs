@@ -1,7 +1,8 @@
-Bootstrap: tarball
-From: ubuntu-base.tar
+Bootstrap: localimage
+From: container.sif
 
 %post
+    # Install basic packages needed
     apt-get update && apt-get install -y python3 python3-pip && apt-get clean
 
 %environment
