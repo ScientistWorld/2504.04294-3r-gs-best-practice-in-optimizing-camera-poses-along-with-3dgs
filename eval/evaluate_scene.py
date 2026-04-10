@@ -72,10 +72,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-# Add parent directories to path for imports
-_FILE_DIR = Path(__file__).parent
-sys.path.insert(0, str(_FILE_DIR.parent / "gsplat_repo" / "examples"))
-sys.path.insert(0, str(_FILE_DIR.parent / "gsplat_repo"))
+# Add gsplat to path
+import sys
+_GSPLAT_PATH = "/home/user/gsplat_repo"
+if _GSPLAT_PATH not in sys.path:
+    sys.path.insert(0, _GSPLAT_PATH)
 
 try:
     import imageio.v2 as imageio
