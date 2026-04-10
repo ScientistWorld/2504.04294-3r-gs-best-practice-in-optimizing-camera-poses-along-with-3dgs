@@ -4,12 +4,15 @@
 
 ## Progress Log
 
-### [2026-04-10 17:xx] - core_claim (in progress)
-- Fixed critical bugs preventing GPU job from running:
-  1. `environment/container.def`: removed `git clone` for gsplat (build host doesn't have gsplat_repo directory). Now uses pre-downloaded gsplat wheel for installation.
-  2. `method/data_utils.py:873`: fixed missing comma syntax error in sample dict
-  3. Removed all `gsplat_repo` sys.path references from train.py, run.sh, evaluate_scene.py (gsplat is now pip-installed in container)
-- GPU job submitting: 3R-GS training on Mip-NeRF360 bicycle scene, 5000 iterations, MLP pose refiner + MCMC 3DGS
+### [2026-04-10 18:xx] - core_claim (in progress)
+- Fixed critical bugs in `method/train.py`:
+  1. **MCMC optimizer desync (CRITICAL)**: After MCMC `sample_add` densification, gsplat creates NEW `nn.Parameter` objects for all Gaussians and updates MCMC optimizers, but the trainer's class attributes (`self.means`, etc.) and the Gaussian optimizer still referenced OLD Parameters. NEW Gaussians were never trained. Fix: after each MCMC step, sync class attributes to new Parameters and rebuild both Gaussian and MCMC optimizers.
+  2. **Off-by-one MCMC boundaries**: Changed `>=`/`<=` to `>`/`<` to match gsplat's strict inequality checks in `MCMCStrategy.step_post_backward`.
+  3. **Missing quaternion optimizer**: Added quaternions to the combined Gaussian optimizer (was only in MCMC optimizers, not in the main optimizer).
+- Previous fixes (from prior sessions):
+  1. `environment/container.def`: copies gsplat_repo via %files, builds gsplat from source with CUDA toolkit (fixes pure Python wheel issue)
+  2. `method/data_utils.py`: fixed missing comma syntax error
+- GPU job: 3R-GS training on Mip-NeRF360 bicycle scene, 5000 iterations, MLP pose refiner + MCMC 3DGS
 
 ### [2026-04-10 14:08] - core_claim (from prior iterations)
 - Full 3R-GS implementation complete:
