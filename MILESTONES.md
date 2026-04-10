@@ -5,29 +5,18 @@
 ## Progress Log
 
 ### [2026-04-11 00:xx] - core_claim (in progress)
-- Job ID 374dd814-ca9 FAILED: ImportError - train.py imported `build_correspondence_graph` from `epipolar_loss` but it's actually in `data_utils`
-- Fixed train.py imports: moved `build_correspondence_graph` to `from method.data_utils`
-- Re-submitted GPU job with corrected imports
+- Job 374dd814-ca9 FAILED: ImportError - train.py imported `build_correspondence_graph` from `epipolar_loss` but it's in `data_utils`. Fixed imports.
+- Job 1ac3f294-f8c FAILED: FileNotFoundError - `load_colmap_cameras` looked for binary at `sparse_dir/sparse/0` but Mip-NeRF360 data IS at `sparse_dir` (which IS sparse/0). Fixed: check `sparse_dir/cameras.bin` directly.
+- Re-submitted GPU job with both fixes
 
 ### [2026-04-10 18:xx] - core_claim (from prior iterations)
 - Fixed critical bugs in `method/train.py`:
-  1. **MCMC optimizer desync (CRITICAL)**: After MCMC `sample_add` densification, gsplat creates NEW `nn.Parameter` objects for all Gaussians and updates MCMC optimizers, but the trainer's class attributes (`self.means`, etc.) and the Gaussian optimizer still referenced OLD Parameters. NEW Gaussians were never trained. Fix: after each MCMC step, sync class attributes to new Parameters and rebuild both Gaussian and MCMC optimizers.
-  2. **Off-by-one MCMC boundaries**: Changed `>=`/`<=` to `>`/`<` to match gsplat's strict inequality checks in `MCMCStrategy.step_post_backward`.
-  3. **Missing quaternion optimizer**: Added quaternions to the combined Gaussian optimizer (was only in MCMC optimizers, not in the main optimizer).
-- Previous fixes (from prior sessions):
-  1. `environment/container.def`: copies gsplat_repo via %files, builds gsplat from source with CUDA toolkit (fixes pure Python wheel issue)
-  2. `method/data_utils.py`: fixed missing comma syntax error
-- GPU job: 3R-GS training on Mip-NeRF360 bicycle scene, 5000 iterations, MLP pose refiner + MCMC 3DGS
-
-### [2026-04-10 14:08] - core_claim (from prior iterations)
-- Full 3R-GS implementation complete:
-  - `method/data_utils.py`: SceneDataset with MASt3R and COLMAP format support
-  - `method/pose_refiner.py`: MLP-based pose refiner with 6D rotation
-  - `method/epipolar_loss.py`: Rendering-free epipolar distance loss
-  - `method/train.py`: GaussianTrainer with full 3DGS-MCMC + MLP + epipolar
-  - `eval/metrics.py`: PSNR, SSIM, LPIPS metrics
-  - `eval/pose_metrics.py`: ATE, rotation error
-  - All scripts: evaluate.sh, download.sh, reproduce.sh, method.sh, baseline.sh
-- Paper analysis complete, briefing files written
-- Environment setup with container.def + setup.sh
-- Deviation: Using COLMAP poses (not MASt3R-SfM) due to MASt3R model unavailability
+  1. **MCMC optimizer desync (CRITICAL)**: After MCMC `sample_add` densification, gsplat creates NEW `nn.Parameter` objects. Fix: sync class attributes and rebuild optimizers after MCMC step.
+  2. **Off-by-one MCMC boundaries**: Changed `>=`/`<=` to `>`/`<` for MCMC boundary checks.
+  3. **Missing quaternion optimizer**: Added quaternions to Gaussian optimizer.
+- `environment/container.def`: CUDA image needs python3 python3-pip python3-dev via apt-get.
+- Full 3R-GS implementation: data_utils, pose_refiner, epipolar_loss, train.py
+- eval/: metrics.py, pose_metrics.py, evaluate_scene.py
+- All scripts: evaluate.sh, download.sh, reproduce.sh, method.sh, baseline.sh, run.sh
+- Paper analysis and briefing files complete
+- Deviation: Using COLMAP poses (not MASt3R-SfM)
