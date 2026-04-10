@@ -1,159 +1,103 @@
 {
   "experiments": {
     "nvs_full_video": {
-      "description": "Novel view synthesis on full video sequences (Tanks and Temples, Mip-NeRF360, DTU). Table 1 from the paper. Primary comparison: 3DGS (baseline) vs 3R-GS (proposed) using identical MASt3R-SfM poses.",
+      "description": "Novel view synthesis on full video sequences (Tanks and Temples, Mip-NeRF360, DTU). Table 1 from the paper. Primary comparison: 3DGS (baseline) vs 3R-GS (proposed). Metrics are averaged across all 12 scenes.",
       "weight": 0.50,
-      "primary_metric": "psnr",
+      "primary_metric": "avg_psnr",
       "metrics": {
-        "psnr": {"higher_is_better": true, "coefficient": 1.0},
-        "ssim": {"higher_is_better": true, "coefficient": 0.5},
-        "lpips": {"higher_is_better": false, "coefficient": 0.5}
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5},
+        "avg_lpips": {"higher_is_better": false, "coefficient": 0.5}
       },
       "results": {
         "3dgs_mast3r": {
           "type": "baseline",
-          "truck_psnr": 20.91, "truck_ssim": 0.723, "truck_lpips": 0.181,
-          "ignatius_psnr": 18.96, "ignatius_ssim": 0.665, "ignatius_lpips": 0.249,
-          "caterpillar_psnr": 19.29, "caterpillar_ssim": 0.539, "caterpillar_lpips": 0.349,
-          "meetingroom_psnr": 22.78, "meetingroom_ssim": 0.784, "meetingroom_lpips": 0.239,
-          "garden_psnr": 24.85, "garden_ssim": 0.729, "garden_lpips": 0.126,
-          "counter_psnr": 27.57, "counter_ssim": 0.862, "counter_lpips": 0.209,
-          "bicycle_psnr": 17.52, "bicycle_ssim": 0.303, "bicycle_lpips": 0.567,
-          "room_psnr": 30.66, "room_ssim": 0.899, "room_lpips": 0.204,
-          "scan69_psnr": 26.37, "scan69_ssim": 0.865, "scan69_lpips": 0.134,
-          "scan83_psnr": 28.36, "scan83_ssim": 0.882, "scan83_lpips": 0.172,
-          "scan106_psnr": 32.74, "scan106_ssim": 0.923, "scan106_lpips": 0.109,
-          "scan110_psnr": 31.46, "scan110_ssim": 0.905, "scan110_lpips": 0.142,
           "avg_psnr": 25.12, "avg_ssim": 0.774, "avg_lpips": 0.226
         },
         "3rgs": {
           "type": "proposed",
-          "truck_psnr": 24.82, "truck_ssim": 0.860, "truck_lpips": 0.121,
-          "ignatius_psnr": 21.93, "ignatius_ssim": 0.778, "ignatius_lpips": 0.198,
-          "caterpillar_psnr": 23.37, "caterpillar_ssim": 0.773, "caterpillar_lpips": 0.235,
-          "meetingroom_psnr": 25.93, "meetingroom_ssim": 0.867, "meetingroom_lpips": 0.177,
-          "garden_psnr": 26.44, "garden_ssim": 0.82, "garden_lpips": 0.131,
-          "counter_psnr": 28.80, "counter_ssim": 0.897, "counter_lpips": 0.157,
-          "bicycle_psnr": 24.89, "bicycle_ssim": 0.727, "bicycle_lpips": 0.252,
-          "room_psnr": 31.82, "room_ssim": 0.924, "room_lpips": 0.154,
-          "scan69_psnr": 26.62, "scan69_ssim": 0.868, "scan69_lpips": 0.112,
-          "scan83_psnr": 28.44, "scan83_ssim": 0.881, "scan83_lpips": 0.117,
-          "scan106_psnr": 34.35, "scan106_ssim": 0.936, "scan106_lpips": 0.066,
-          "scan110_psnr": 32.63, "scan110_ssim": 0.931, "scan110_lpips": 0.074,
           "avg_psnr": 27.50, "avg_ssim": 0.845, "avg_lpips": 0.151
         }
       }
     },
     "pose_full_video": {
-      "description": "Camera pose registration on full video sequences. Table 2 from the paper. Rotation error (degrees) and ATE (meters).",
+      "description": "Camera pose registration on full video sequences. Table 2 from the paper. Rotation error (degrees) and ATE (meters), averaged across all 12 scenes.",
       "weight": 0.25,
-      "primary_metric": "rotation_error",
+      "primary_metric": "avg_rot_error",
       "metrics": {
-        "rotation_error": {"higher_is_better": false, "coefficient": 1.0},
-        "ate_m": {"higher_is_better": false, "coefficient": 0.5}
+        "avg_rot_error": {"higher_is_better": false, "coefficient": 1.0},
+        "avg_ate_m": {"higher_is_better": false, "coefficient": 0.5}
       },
       "results": {
         "3dgs_mast3r": {
           "type": "baseline",
-          "truck_rot": 0.83, "truck_ate": 0.027,
-          "ignatius_rot": 0.23, "ignatius_ate": 0.016,
-          "caterpillar_rot": 1.41, "caterpillar_ate": 0.402,
-          "meetingroom_rot": 0.75, "meetingroom_ate": 0.052,
-          "garden_rot": 0.19, "garden_ate": 0.003,
-          "counter_rot": 0.25, "counter_ate": 0.011,
-          "bicycle_rot": 1.07, "bicycle_ate": 0.034,
-          "room_rot": 0.27, "room_ate": 0.016,
-          "scan69_rot": 0.23, "scan69_ate": 0.006,
-          "scan83_rot": 0.26, "scan83_ate": 0.007,
-          "scan106_rot": 0.13, "scan106_ate": 0.004,
-          "scan110_rot": 0.48, "scan110_ate": 0.007,
-          "avg_rot": 0.51, "avg_ate": 0.049
+          "avg_rot_error": 0.51, "avg_ate_m": 0.049
         },
         "3rgs": {
           "type": "proposed",
-          "truck_rot": 0.16, "truck_ate": 0.011,
-          "ignatius_rot": 0.06, "ignatius_ate": 0.005,
-          "caterpillar_rot": 0.32, "caterpillar_ate": 0.020,
-          "meetingroom_rot": 0.24, "meetingroom_ate": 0.023,
-          "garden_rot": 0.03, "garden_ate": 0.002,
-          "counter_rot": 0.05, "counter_ate": 0.003,
-          "bicycle_rot": 0.09, "bicycle_ate": 0.013,
-          "room_rot": 0.13, "room_ate": 0.012,
-          "scan69_rot": 0.10, "scan69_ate": 0.003,
-          "scan83_rot": 0.19, "scan83_ate": 0.005,
-          "scan106_rot": 0.11, "scan106_ate": 0.003,
-          "scan110_rot": 0.13, "scan110_ate": 0.004,
-          "avg_rot": 0.14, "avg_ate": 0.009
+          "avg_rot_error": 0.14, "avg_ate_m": 0.009
         }
       }
     },
     "ablation_components": {
-      "description": "Ablation study on Tanks and Temples. Table 6 from the paper. Shows the contribution of each component: 3DGS, +MCMC, +MLP refiner, +epipolar loss.",
+      "description": "Ablation study on Tanks and Temples. Table 6 from the paper. Shows contribution of each component: 3DGS baseline, +MCMC, +MLP refiner, +epipolar loss. Results are averaged across scenes.",
       "weight": 0.15,
-      "primary_metric": "psnr",
+      "primary_metric": "avg_psnr",
       "metrics": {
-        "psnr": {"higher_is_better": true, "coefficient": 1.0},
-        "ssim": {"higher_is_better": true, "coefficient": 0.5},
-        "lpips": {"higher_is_better": false, "coefficient": 0.5},
-        "rotation_error": {"higher_is_better": false, "coefficient": 0.5},
-        "ate_m": {"higher_is_better": false, "coefficient": 0.3}
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5},
+        "avg_lpips": {"higher_is_better": false, "coefficient": 0.5},
+        "avg_rot_error": {"higher_is_better": false, "coefficient": 0.5},
+        "avg_ate_m": {"higher_is_better": false, "coefficient": 0.3}
       },
       "results": {
         "3dgs_only": {
           "type": "baseline",
-          "psnr": 20.49, "ssim": 0.678, "lpips": 0.255, "rotation_error": 0.805, "ate_m": 0.124
+          "avg_psnr": 20.49, "avg_ssim": 0.678, "avg_lpips": 0.255,
+          "avg_rot_error": 0.805, "avg_ate_m": 0.124
         },
         "3dgs_plus_mcmc": {
-          "type": "ablation",
-          "psnr": 21.94, "ssim": 0.724, "lpips": 0.222, "rotation_error": 0.783, "ate_m": 0.032
+          "type": "proposed",
+          "avg_psnr": 21.94, "avg_ssim": 0.724, "avg_lpips": 0.222,
+          "avg_rot_error": 0.783, "avg_ate_m": 0.032
         },
         "3dgs_plus_mcmc_mlp": {
-          "type": "ablation",
-          "psnr": 23.61, "ssim": 0.803, "lpips": 0.193, "rotation_error": 0.353, "ate_m": 0.025
+          "type": "proposed",
+          "avg_psnr": 23.61, "avg_ssim": 0.803, "avg_lpips": 0.193,
+          "avg_rot_error": 0.353, "avg_ate_m": 0.025
         },
         "3rgs_full": {
           "type": "proposed",
-          "psnr": 24.02, "ssim": 0.820, "lpips": 0.183, "rotation_error": 0.195, "ate_m": 0.015
+          "avg_psnr": 24.02, "avg_ssim": 0.820, "avg_lpips": 0.183,
+          "avg_rot_error": 0.195, "avg_ate_m": 0.015
         }
       }
     },
     "nvs_short_clips": {
-      "description": "Novel view synthesis on short video clips (Tanks and Temples subset). Table 3 from the paper. Comparison with BARF, SC-NeRF, Nope-NeRF, and CF-3DGS.",
+      "description": "Novel view synthesis on short video clips (Tanks and Temples subset). Table 3 from the paper. Comparison with BARF, SC-NeRF, Nope-NeRF, and CF-3DGS. Results are averaged across 4 scenes.",
       "weight": 0.10,
-      "primary_metric": "psnr",
+      "primary_metric": "avg_psnr",
       "metrics": {
-        "psnr": {"higher_is_better": true, "coefficient": 1.0},
-        "ssim": {"higher_is_better": true, "coefficient": 0.5},
-        "lpips": {"higher_is_better": false, "coefficient": 0.5}
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5},
+        "avg_lpips": {"higher_is_better": false, "coefficient": 0.5}
       },
       "results": {
         "barf": {
           "type": "baseline",
-          "barn_psnr": 25.28, "barn_ssim": 0.64, "barn_lpips": 0.48,
-          "museum_psnr": 23.58, "museum_ssim": 0.61, "museum_lpips": 0.55,
-          "ballroom_psnr": 20.66, "ballroom_ssim": 0.50, "ballroom_lpips": 0.60,
-          "ignatius_psnr": 21.78, "ignatius_ssim": 0.47, "ignatius_lpips": 0.60
+          "avg_psnr": 22.83, "avg_ssim": 0.555, "avg_lpips": 0.538
         },
         "nope_nerf": {
           "type": "baseline",
-          "barn_psnr": 26.35, "barn_ssim": 0.69, "barn_lpips": 0.44,
-          "museum_psnr": 26.77, "museum_ssim": 0.76, "museum_lpips": 0.35,
-          "ballroom_psnr": 25.33, "ballroom_ssim": 0.72, "ballroom_lpips": 0.38,
-          "ignatius_psnr": 23.96, "ignatius_ssim": 0.61, "ignatius_lpips": 0.47
+          "avg_psnr": 25.60, "avg_ssim": 0.695, "avg_lpips": 0.410
         },
         "cf_3dgs": {
           "type": "baseline",
-          "barn_psnr": 31.23, "barn_ssim": 0.93, "barn_lpips": 0.11,
-          "museum_psnr": 29.91, "museum_ssim": 0.91, "museum_lpips": 0.11,
-          "ballroom_psnr": 32.47, "ballroom_ssim": 0.96, "ballroom_lpips": 0.07,
-          "ignatius_psnr": 28.43, "ignatius_ssim": 0.90, "ignatius_lpips": 0.09
+          "avg_psnr": 30.51, "avg_ssim": 0.925, "avg_lpips": 0.095
         },
         "3rgs": {
           "type": "proposed",
-          "barn_psnr": 36.95, "barn_ssim": 0.97, "barn_lpips": 0.01,
-          "museum_psnr": 35.78, "museum_ssim": 0.97, "museum_lpips": 0.01,
-          "ballroom_psnr": 34.56, "ballroom_ssim": 0.97, "ballroom_lpips": 0.01,
-          "ignatius_psnr": 31.16, "ignatius_ssim": 0.93, "ignatius_lpips": 0.03
+          "avg_psnr": 34.61, "avg_ssim": 0.960, "avg_lpips": 0.015
         }
       }
     }
