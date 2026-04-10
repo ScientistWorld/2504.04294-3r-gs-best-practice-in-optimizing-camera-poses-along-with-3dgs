@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "3R-GS training on Mip-NeRF360 bicycle scene. Fixed MCMC setup (initialize_state, single-param-group optimizers, num_gaussians tracking). 3000 iterations, full pipeline including evaluation."
+notes: "Fixed container.def: removed python3 python3-dev from apt-get (CUDA image already has them). Only keeping python3-pip. Previous build got BASE SIF CACHE HIT so image was extracted correctly - just apt conflicts."
