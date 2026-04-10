@@ -1,5 +1,8 @@
-action: submit
+# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
+# Do NOT sleep, poll, or wait for jobs. The system reads this file
+# only after your turn ends. Sleeping blocks the entire pipeline.
+action: pending
 gpus: 1
 test: false
-milestone: method_runs
-notes: "3R-GS training on Mip-NeRF360 bicycle scene (5000 iters). Container copies gsplat_repo and wheels via %files, installs from local wheels. Goal: method runs end-to-end, evaluate NVS quality (PSNR/SSIM)."
+milestone: none
+notes: ""
