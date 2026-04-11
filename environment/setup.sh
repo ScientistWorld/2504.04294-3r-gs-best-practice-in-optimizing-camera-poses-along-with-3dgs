@@ -1,15 +1,29 @@
 #!/bin/bash
-# Setup script for 3R-GS - runs inside container overlay after build
-# All packages are pre-installed in container.def via PyPI
-set -e
-echo "=== 3R-GS Setup Verification ==="
+# Python package installation for the 3R-GS environment.
+set -euo pipefail
 
+echo "=== 3R-GS setup ==="
 echo "Python version: $(python3 --version)"
 
-python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')" 2>/dev/null || echo "torch not available"
-python3 -c "import gsplat; print('gsplat OK')" 2>/dev/null || echo "gsplat not available"
-python3 -c "import pycolmap; print('pycolmap OK')" 2>/dev/null || echo "pycolmap not available"
-python3 -c "import lpips; print('lpips OK')" 2>/dev/null || echo "lpips not available"
-python3 -c "import numpy; print(f'numpy {numpy.__version__}')" 2>/dev/null || echo "numpy not available"
+uv pip install --system \
+    torch==2.5.1 \
+    torchvision==0.20.1 \
+    --index-url https://download.pytorch.org/whl/cu121
 
-echo "=== Setup verification complete ==="
+uv pip install --system \
+    gsplat \
+    pycolmap \
+    lpips \
+    numpy \
+    scipy \
+    scikit-image \
+    Pillow \
+    imageio
+
+python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
+python3 -c "import gsplat; print('gsplat OK')"
+python3 -c "import pycolmap; print('pycolmap OK')"
+python3 -c "import lpips; print('lpips OK')"
+python3 -c "import numpy, scipy, skimage, PIL; print('science OK')"
+
+echo "=== Setup complete ==="

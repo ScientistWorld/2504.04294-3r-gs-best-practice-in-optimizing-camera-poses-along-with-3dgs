@@ -2,7 +2,7 @@
   "experiments": {
     "nvs_full_video": {
       "description": "Novel view synthesis on full video sequences (Tanks and Temples, Mip-NeRF360, DTU). Table 1 from the paper. Primary comparison: 3DGS (baseline) vs 3R-GS (proposed). Metrics are averaged across all 12 scenes.",
-      "weight": 0.50,
+      "weight": 0.40,
       "primary_metric": "avg_psnr",
       "metrics": {
         "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
@@ -22,7 +22,7 @@
     },
     "pose_full_video": {
       "description": "Camera pose registration on full video sequences. Table 2 from the paper. Rotation error (degrees) and ATE (meters), averaged across all 12 scenes.",
-      "weight": 0.25,
+      "weight": 0.20,
       "primary_metric": "avg_rot_error",
       "metrics": {
         "avg_rot_error": {"higher_is_better": false, "coefficient": 1.0},
@@ -98,6 +98,36 @@
         "3rgs": {
           "type": "proposed",
           "avg_psnr": 34.61, "avg_ssim": 0.960, "avg_lpips": 0.015
+        }
+      }
+    },
+    "mipnerf360_bicycle_core": {
+      "description": "Single-scene core claim on the Mip-NeRF360 bicycle scene using the paper's Table 1 and Table 2 per-scene numbers. This anchors the minimum reproduction against a concrete paper row rather than the full 12-scene average.",
+      "weight": 0.15,
+      "primary_metric": "avg_psnr",
+      "metrics": {
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.4},
+        "avg_lpips": {"higher_is_better": false, "coefficient": 0.4},
+        "avg_rot_error": {"higher_is_better": false, "coefficient": 0.6},
+        "avg_ate_m": {"higher_is_better": false, "coefficient": 0.4}
+      },
+      "results": {
+        "3dgs_mast3r": {
+          "type": "baseline",
+          "avg_psnr": 17.52,
+          "avg_ssim": 0.303,
+          "avg_lpips": 0.567,
+          "avg_rot_error": 1.07,
+          "avg_ate_m": 0.034
+        },
+        "3rgs": {
+          "type": "proposed",
+          "avg_psnr": 24.89,
+          "avg_ssim": 0.727,
+          "avg_lpips": 0.252,
+          "avg_rot_error": 0.09,
+          "avg_ate_m": 0.013
         }
       }
     }

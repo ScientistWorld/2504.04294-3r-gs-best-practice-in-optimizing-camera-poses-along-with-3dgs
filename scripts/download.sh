@@ -1,19 +1,28 @@
 #!/bin/bash
-# Estimated download size: 0 GB additional if /home/user/data/mipnerf360 already exists.
-# Disk usage added by prepared exports: roughly 10-50 MB per scene plus an images symlink.
+# Estimated download size: 12.6 GB if the Mip-NeRF360 archive must be fetched.
+# Disk usage after extraction: roughly 35-40 GB for the full dataset plus 10-50 MB per prepared scene.
 
 set -euo pipefail
 
 cd /home/user
 
 SCENE_NAME="${1:-bicycle}"
-SOURCE_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
+DATA_ROOT="/home/user/data/mipnerf360"
+SOURCE_SCENE="${DATA_ROOT}/${SCENE_NAME}"
 PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
+ARCHIVE_PATH="${DATA_ROOT}/360_v2.zip"
+ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
+
+mkdir -p "$DATA_ROOT"
 
 if [ ! -d "$SOURCE_SCENE" ]; then
-    echo "Source scene not found: $SOURCE_SCENE"
-    echo "This workspace currently expects Mip-NeRF360 to already be available under /home/user/data/mipnerf360."
-    exit 1
+    if [ ! -f "$ARCHIVE_PATH" ]; then
+        echo "Downloading Mip-NeRF360 archive to $ARCHIVE_PATH"
+        wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
+    fi
+
+    echo "Extracting Mip-NeRF360 archive into $DATA_ROOT"
+    unzip -n "$ARCHIVE_PATH" -d "$DATA_ROOT"
 fi
 
 mkdir -p /home/user/data/3rgs_prepared

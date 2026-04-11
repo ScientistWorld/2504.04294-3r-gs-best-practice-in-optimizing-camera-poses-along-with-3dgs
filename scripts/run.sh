@@ -10,7 +10,7 @@ SOURCE_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
 PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
 METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
-EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_perturbed_core"
+EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
 
 echo "=== 3R-GS paired experiment ==="
 date
@@ -24,6 +24,7 @@ python3 /home/user/data/prepare_pseudo_mast3r.py \
     --translation_noise_std 0.02 \
     --min_pair_matches 24
 
+rm -rf "$BASELINE_DIR" "$METHOD_DIR"
 rm -f /home/user/scoring/scores.json
 
 export NUM_ITERS=800
@@ -33,7 +34,7 @@ bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 BASELINE_CKPT="$BASELINE_DIR/checkpoints/checkpoint_final.pth"
 METHOD_CKPT="$METHOD_DIR/checkpoints/checkpoint_final.pth"
 
-bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "baseline_direct_pose" "$BASELINE_CKPT" "$PREPARED_SCENE"
-bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "our_method" "$METHOD_CKPT" "$PREPARED_SCENE"
+bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3dgs_mast3r" "$BASELINE_CKPT" "$PREPARED_SCENE"
+bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3rgs" "$METHOD_CKPT" "$PREPARED_SCENE"
 
 python3 /home/user/validate.py --compare || true

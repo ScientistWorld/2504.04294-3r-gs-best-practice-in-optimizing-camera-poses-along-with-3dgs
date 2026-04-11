@@ -341,15 +341,11 @@ def epipolar_loss(
         dists = _symmetric_distances_batch(points_n, points_m, F_nm)  # (C,)
 
         # --- Compute weighted loss for this pair ---
-        # Weight by confidence: higher confidence = more penalty for error.
-        # Normalize confidences so they sum to the number of correspondences
-        # (preserving the paper's "1/|M|" normalization with conf as multiplier).
-        conf_sum = confs.sum() + 1e-8
-        conf_normalized = confs / conf_sum
-        weighted_dists = conf_normalized * dists  # (C,)
-
-        # Pair loss = sum of weighted distances.
-        # Normalize by number of correspondences (paper's 1/|M| factor).
+        # Follow the paper's structure directly:
+        #   (1 / |M|) * sum(conf * d)
+        # Confidence is a multiplier for each match rather than a normalized
+        # attention distribution over the pair.
+        weighted_dists = confs * dists  # (C,)
         pair_loss = weighted_dists.sum() / float(len(matches))
         pair_losses.append(pair_loss)
         num_pairs += 1
@@ -392,8 +388,10 @@ def _symmetric_distances_batch(
     denom_m = torch.norm(lines_m[:, :2], dim=1) + 1e-8
     denom_n = torch.norm(lines_n[:, :2], dim=1) + 1e-8
 
-    dist_m = torch.abs(torch.sum(lines_m * points_n, dim=1)) / denom_m
-    dist_n = torch.abs(torch.sum(lines_n * points_m, dim=1)) / denom_n
+    # The line induced by x_n lives in image m, so evaluate it at x_m.
+    # The line induced by x_m lives in image n, so evaluate it at x_n.
+    dist_m = torch.abs(torch.sum(lines_m * points_m, dim=1)) / denom_m
+    dist_n = torch.abs(torch.sum(lines_n * points_n, dim=1)) / denom_n
 
     return dist_m + dist_n
 

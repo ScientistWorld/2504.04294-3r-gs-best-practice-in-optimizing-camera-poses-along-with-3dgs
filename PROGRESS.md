@@ -21,10 +21,17 @@
 - Evaluation now has a real scene-level entry point that writes the required score schema:
   - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
   - [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh)
+- The epipolar loss now matches the intended symmetric geometry more closely:
+  - symmetric distances are evaluated on the correct opposite-image points
+  - match confidences act as direct multipliers instead of being renormalized away
 - The job entrypoint now runs a paired experiment:
   - baseline direct-pose training
   - 3R-GS training
   - evaluation into `scoring/scores.json`
+- The scoring package is now benchmark-ready for the minimum scene-level claim:
+  - reference now includes a paper-grounded `mipnerf360_bicycle_core` experiment
+  - scoring docs are filled for the bicycle core benchmark
+  - environment packaging now follows the intended split between `container.def` and `setup.sh`
 
 ## Results Achieved
 
@@ -38,7 +45,7 @@
 
 - Run the paired baseline-vs-3R-GS job and inspect whether the method improves PSNR and pose error on the prepared `bicycle` scene.
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
-- Fill wrap-up scoring documents (`TARGETS.md`, `CONSTRAINTS.md`, `DIRECTION.md`, `EXPERIMENTS.md`) after at least one credible scored result exists.
+- Confirm the updated packaging works on a real scheduled run after the environment-script changes.
 
 ## Issues Encountered
 
@@ -47,6 +54,7 @@
   - `scripts/evaluate.sh` wrote placeholder JSON instead of real scores
   - `scripts/run.sh` disabled epipolar loss and used ad hoc inline evaluation
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
+- The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
 
 ## Deviations from Paper
 
@@ -55,3 +63,4 @@
   - COLMAP point tracks stand in for pairwise correspondences
   - ground-truth poses come from the original COLMAP reconstruction
 - This is a data/input substitution, not an algorithm substitution. The submitted method still runs the paper’s three-part optimization recipe; only the source of the imperfect initialization and correspondences differs.
+- The minimum benchmark is now tied to the paper’s single-scene bicycle numbers instead of the paper’s 12-scene averages. This is intentional: the current reproduction target is a concrete core-claim check, not a claim of reproducing the full aggregate tables yet.

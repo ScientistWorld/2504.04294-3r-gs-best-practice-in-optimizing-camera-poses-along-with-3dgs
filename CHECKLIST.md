@@ -12,9 +12,9 @@ Check off items as you complete them. Order doesn't matter.
 - [x] `scoring/reference.json` — paper's reported numbers
 - [ ] Workspace validated via `python validate.py`
 - [ ] `scoring/scores.json` — reproduced numbers
-- [ ] `scoring/TARGETS.md`
-- [ ] `scoring/CONSTRAINTS.md`
-- [ ] `scoring/DIRECTION.md`
+- [x] `scoring/TARGETS.md`
+- [x] `scoring/CONSTRAINTS.md`
+- [x] `scoring/DIRECTION.md`
 
 ## Code
 - [x] Evaluation code in `eval/`

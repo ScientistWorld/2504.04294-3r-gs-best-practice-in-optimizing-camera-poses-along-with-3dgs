@@ -133,10 +133,10 @@ def main():
 
     pose_metrics = compute_pose_metrics(pred_camtoworlds, gt_camtoworlds, scale_aligned=True)
     result = {
-        "psnr": float(np.mean(psnr_values)),
-        "ssim": float(np.mean(ssim_values)),
-        "rotation_error_deg": float(pose_metrics["rotation_error_avg"]),
-        "ate_rmse": float(pose_metrics["ate_rmse"]),
+        "avg_psnr": float(np.mean(psnr_values)),
+        "avg_ssim": float(np.mean(ssim_values)),
+        "avg_rot_error": float(pose_metrics["rotation_error_avg"]),
+        "avg_ate_m": float(pose_metrics["ate_rmse"]),
         "num_gaussians": int(checkpoint_meta.get("num_gaussians", len(splats["means"]))),
     }
 
