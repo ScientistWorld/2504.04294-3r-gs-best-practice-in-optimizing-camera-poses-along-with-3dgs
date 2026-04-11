@@ -54,4 +54,9 @@
 - The scheduler rejected the next submission before launch because `setup.sh` hit the 20-minute timeout.
 - Reduced environment setup work by switching the heavy installs to the existing local wheel caches in `/home/user/wheels` and removing the unnecessary `scikit-image` dependency, since [`eval/metrics.py`](/home/user/eval/metrics.py) already provides an in-repo PyTorch SSIM implementation.
 
+### [2026-04-11 04:39] - method_runs
+- The subsequent environment failure identified the concrete remaining bug: the container runtime is Python 3.10.12, but [`environment/setup.sh`](/home/user/environment/setup.sh) still referenced `cp312` wheel filenames directly.
+- Downloaded matching `cp310` wheels for `torch`, `torchvision`, `pycolmap`, `numpy`, `scipy`, and `Pillow` into `/home/user/wheels`.
+- Hardened the setup script to derive the active ABI tag at runtime and select the corresponding local wheel files with a fail-fast check, so the next submission no longer depends on the login-node Python version matching the container Python version.
+
 ## Stop Justification

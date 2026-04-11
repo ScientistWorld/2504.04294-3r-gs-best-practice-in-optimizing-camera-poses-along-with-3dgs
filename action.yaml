@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry after fixing the setup timeout: install heavy deps from local wheel caches, then run the audited paired 1500-iteration bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."
+notes: "Retry after fixing setup.sh ABI mismatch: install heavy deps from local cp310 wheel caches, then run the audited paired 1500-iteration bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."
