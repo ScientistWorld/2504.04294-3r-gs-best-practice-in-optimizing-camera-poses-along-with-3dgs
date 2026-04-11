@@ -34,6 +34,7 @@ def compute_camera_ate(
     poses_pred: Union[torch.Tensor, np.ndarray],
     poses_gt: Union[torch.Tensor, np.ndarray],
     scale_aligned: bool = True,
+    pose_convention: str = "auto",
 ) -> Tuple[float, np.ndarray]:
     """Compute Absolute Trajectory Error (ATE) RMSE in meters.
 
@@ -52,6 +53,11 @@ def compute_camera_ate(
         scale_aligned: If True, compute similarity transform (with scale) for alignment.
             If False, compute Euclidean/Rigid alignment (rotation + translation only).
             Default: True. Set to False for scenes where scale is known.
+        pose_convention: Pose convention for both inputs. Supported values:
+            ``"c2w"`` for camera-to-world, ``"w2c"`` for world-to-camera,
+            and ``"auto"``. ``"auto"`` defaults to camera-to-world because the
+            prepared benchmark scenes store camera centers directly in the
+            translation column.
 
     Returns:
         Tuple of (ate_rmse, per_frame_errors):
@@ -77,8 +83,8 @@ def compute_camera_ate(
 
     # Extract positions from 4x4 matrices
     # Handle both camera-to-world and world-to-camera conventions
-    pos_pred = extract_positions(poses_pred)
-    pos_gt = extract_positions(poses_gt)
+    pos_pred = extract_positions(poses_pred, pose_convention=pose_convention)
+    pos_gt = extract_positions(poses_gt, pose_convention=pose_convention)
 
     # Align predicted positions to ground truth
     pos_pred_aligned = align_positions_procrustes(pos_pred, pos_gt, scale=scale_aligned)
@@ -155,14 +161,15 @@ def compute_rotation_error(
     return avg_error, per_frame_errors
 
 
-def extract_positions(poses: np.ndarray) -> np.ndarray:
+def extract_positions(poses: np.ndarray, pose_convention: str = "auto") -> np.ndarray:
     """Extract camera positions from 4x4 pose matrices.
 
-    Handles both camera-to-world (position = -R^T @ t) and
-    world-to-camera (position = last column) conventions.
+    Handles both camera-to-world (position = translation column) and
+    world-to-camera (position = -R^T @ t) conventions.
 
     Args:
         poses: Pose matrices, shape [N, 4, 4].
+        pose_convention: One of ``"c2w"``, ``"w2c"``, or ``"auto"``.
 
     Returns:
         Camera positions, shape [N, 3].
@@ -174,31 +181,18 @@ def extract_positions(poses: np.ndarray) -> np.ndarray:
     if single:
         poses = poses[np.newaxis, ...]
 
+    if pose_convention not in {"auto", "c2w", "w2c"}:
+        raise ValueError(f"Unknown pose convention: {pose_convention}")
+
+    convention = "c2w" if pose_convention == "auto" else pose_convention
     positions = np.zeros((poses.shape[0], 3))
     for i in range(poses.shape[0]):
-        # Extract rotation and translation from 4x4 matrix
         R_mat = poses[i, :3, :3]
         t = poses[i, :3, 3]
-
-        # Determine convention by checking rotation matrix determinant
-        # camera-to-world: det(R) = +1, position is in translation
-        # world-to-camera: also det(R) = +1
-        # We check if the translation is in the last column (world-to-camera)
-        # or if we need to compute -R^T @ t (camera-to-world)
-
-        # For a properly conditioned 4x4:
-        # World-to-camera: [[R | t], [0 1]] where t is cam position in world
-        # Camera-to-world: [[R | t], [0 1]] where t = -R @ cam_pos
-
-        # Since we can't always tell, we use a heuristic:
-        # The translation column typically has larger values for camera-to-world
-        # (representing camera center in world coords directly)
-        # For safety, we assume world-to-camera convention (COLMAP standard)
-        # which directly gives position from the translation column
-
-        # Actually, for COLMAP output: w2c = [R | t] where t = -R @ cam_center
-        # So cam_center = -R^T @ t
-        positions[i] = -R_mat.T @ t
+        if convention == "c2w":
+            positions[i] = t
+        else:
+            positions[i] = -R_mat.T @ t
 
     if single:
         positions = positions[0]
@@ -280,6 +274,7 @@ def align_poses_procrustes(
     poses_pred: Union[torch.Tensor, np.ndarray],
     poses_gt: Union[torch.Tensor, np.ndarray],
     method: str = "similarity",
+    pose_convention: str = "auto",
 ) -> np.ndarray:
     """Align predicted poses to ground truth using Procrustes analysis.
 
@@ -313,8 +308,8 @@ def align_poses_procrustes(
     assert poses_pred.shape == (poses_pred.shape[0], 4, 4)
 
     # Extract positions
-    pos_pred = extract_positions(poses_pred)
-    pos_gt = extract_positions(poses_gt)
+    pos_pred = extract_positions(poses_pred, pose_convention=pose_convention)
+    pos_gt = extract_positions(poses_gt, pose_convention=pose_convention)
 
     # Align positions
     pos_aligned = align_positions_procrustes(pos_pred, pos_gt, scale=(method == "similarity"))
@@ -370,6 +365,7 @@ def compute_pose_metrics(
     poses_pred: Union[torch.Tensor, np.ndarray],
     poses_gt: Union[torch.Tensor, np.ndarray],
     scale_aligned: bool = True,
+    pose_convention: str = "auto",
 ) -> Dict[str, float]:
     """Compute all pose accuracy metrics.
 
@@ -408,7 +404,12 @@ def compute_pose_metrics(
         poses_gt_np = poses_gt
 
     # ATE
-    ate_rmse, ate_per_frame = compute_camera_ate(poses_pred, poses_gt, scale_aligned=scale_aligned)
+    ate_rmse, ate_per_frame = compute_camera_ate(
+        poses_pred,
+        poses_gt,
+        scale_aligned=scale_aligned,
+        pose_convention=pose_convention,
+    )
 
     # Rotation error
     rot_err_avg, rot_per_frame = compute_rotation_error(poses_pred, poses_gt)

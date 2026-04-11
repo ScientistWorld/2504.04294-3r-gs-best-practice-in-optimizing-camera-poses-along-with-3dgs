@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "GPU test-node paired bicycle benchmark after official-repo audit, SH-aware evaluation fix, and pose-module alignment with the released camera optimizer; rerun the 600-iteration baseline-vs-3R-GS job to produce scoring/scores.json."
+notes: "GPU test-node paired bicycle benchmark after audit fixes: corrected c2w pose scoring, method-independent pose-artifact loading, fail-fast MCMC behavior, and fully local-wheel setup to clear the prior environment timeout. Target is the first real scoring/scores.json."

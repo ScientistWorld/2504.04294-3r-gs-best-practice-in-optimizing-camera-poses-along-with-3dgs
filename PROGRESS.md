@@ -24,6 +24,7 @@
   - [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh)
   - scene evaluation now also reports LPIPS in addition to PSNR, SSIM, and pose metrics
   - evaluation now performs test-time pose refinement on held-out views, instead of rendering them directly from the saved training-time pose estimates
+  - evaluation can now read predicted training poses either from checkpoint metadata or from sidecar `.npy` artifacts, so scoring is not tied to one checkpoint schema
 - The epipolar loss now matches the intended symmetric geometry more closely:
   - symmetric distances are evaluated on the correct opposite-image points
   - match confidences act as direct multipliers instead of being renormalized away
@@ -89,6 +90,10 @@
 - The setup path was also hardened for repeat submissions:
   - `uv` now keeps a persistent cache under `/home/user/tmp/uv-cache` instead of deleting it after each environment build
   - local wheel discovery now explicitly includes `/home/user/wheels/torch`
+- A follow-up audit fixed two additional integrity risks before the next submission:
+  - the prepared benchmark stores camera-to-world poses, so pose evaluation now computes ATE with the correct convention instead of forcing a world-to-camera extraction formula
+  - the trainer no longer swallows `MCMCStrategy.step_post_backward()` failures, which prevents a broken MCMC path from silently degrading into plain 3DGS while still looking like a method run
+- The environment setup path is now fully local-wheel based, including a vendored `packaging-24.2` wheel under `/home/user/wheels/sci`, so the next scheduler retry tests the repaired environment instead of re-downloading the CUDA runtime stack.
 
 ## What Remains
 
@@ -106,6 +111,8 @@
 - Confirm the honest held-out-pose initialization still allows the paired bicycle benchmark to complete and produce a non-empty `scoring/scores.json`.
 - Confirm the SH-aware evaluation fix lets the paired bicycle benchmark train and evaluate end-to-end instead of failing after checkpoint load.
 - Check whether the pose-module alignment improves early optimization stability enough for the 600-iteration paired run to finish on the GPU test node.
+- Confirm the fully local-wheel setup path clears the prior 20-minute environment timeout on the scheduler.
+- Produce the first non-empty `scoring/scores.json`; without that evidence, `core_claim` still cannot be restored honestly.
 
 ## Issues Encountered
 
@@ -118,6 +125,8 @@
 - The next environment retry exposed the real remaining packaging bug: the container uses Python 3.10, while [`environment/setup.sh`](/home/user/environment/setup.sh) had been hardcoded to `cp312` wheel filenames. The wheel cache now includes matching `cp310` builds for `torch`, `torchvision`, `pycolmap`, `numpy`, `scipy`, and `Pillow`, and the setup script now resolves ABI-specific wheel paths dynamically from the runtime interpreter tag before installing.
 - One more environment retry showed that the setup sandbox does not reliably expose every untracked local wheel even when they exist in the workspace. [`environment/setup.sh`](/home/user/environment/setup.sh) now only hard-requires the large cached CUDA `torch` and `torchvision` wheels locally, while the smaller packages (`gsplat`, `lpips`, `pycolmap`, `numpy`, `scipy`, `Pillow`, `imageio`) are installed by pinned version so they can resolve either from local `--find-links` caches or directly from the package index.
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.
+- The latest audit found one more evaluator bug: [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) always extracted camera centers as if inputs were world-to-camera matrices, but the prepared benchmark stores camera-to-world poses. The evaluator now passes the correct convention explicitly for the benchmark path.
+- The same audit found a silent integrity risk in [`method/train.py`](/home/user/method/train.py): MCMC refinement errors were being caught and ignored. That fallback has been removed so a failed MCMC step now aborts the run instead of falsifying a successful 3R-GS execution.
 - The next environment retry showed the remaining blocker is the scheduler wrapper's shared `uv` cache quota rather than package selection. [`environment/setup.sh`](/home/user/environment/setup.sh) now passes `UV_CACHE_DIR=/tmp/uv-cache` and `TMPDIR=/tmp/uv-cache/tmp` inline on the `uv pip install` command itself so extraction happens in node-local temporary storage instead of `/scratch/.../shared/uv_cache`.
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
 - The first real compute run reached method code execution, but the worker node died during baseline startup on the GPU test resource before the first training iteration was logged. The next submission reduces startup pressure by honoring `--init_num_gaussians`, forcing `num_workers=0`, and dropping the initial checkpoint save from the wrappers.

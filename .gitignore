@@ -37,6 +37,7 @@ __pycache__/
 # Auto-added by swarm
 .python_packages/
 .cache/
+.wget-hsts
 .codex/
 codex/
 claude_code/
@@ -60,4 +61,4 @@ wandb/
 environment/container.squashfs
 *.squashfs
 # System/device files
-
+method/official_3rgs/

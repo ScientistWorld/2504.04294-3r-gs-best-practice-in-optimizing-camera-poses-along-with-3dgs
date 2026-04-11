@@ -1058,62 +1058,58 @@ class GaussianTrainer:
             # to these new Parameters and rebuilds the MCMC optimizers accordingly.
             # However, the trainer's class attributes (self.means, etc.) and the Gaussian
             # optimizer still reference the OLD Parameters. We must sync them after MCMC.
-            try:
-                params_dict = {
-                    "means": self.means,
-                    "scales": self.scales,
-                    "opacities": self.opacities,
-                    "colors": self.colors,
-                    "quats": self.quats,
-                }
-                optimizers_dict = self._mcmc_optimizers  # single-param-group optimizers
+            params_dict = {
+                "means": self.means,
+                "scales": self.scales,
+                "opacities": self.opacities,
+                "colors": self.colors,
+                "quats": self.quats,
+            }
+            optimizers_dict = self._mcmc_optimizers  # single-param-group optimizers
 
-                self.mcmc_strategy.step_post_backward(
-                    params=params_dict,
-                    optimizers=optimizers_dict,
-                    state=self.mcmc_state,
-                    step=self.iter_idx,
-                    info=info,
-                    lr=self.args.lr_means,
-                )
-            except (TypeError, KeyError) as e:
-                # If MCMC strategy fails, continue without it
-                pass
-            else:
-                # Sync trainer's class attributes to the NEW Parameters created by MCMC.
-                # This is critical: after sample_add, params_dict entries are new Parameters
-                # with potentially different sizes (densification added new Gaussians).
-                old_num_gaussians = self.means.shape[0]
-                self.means = params_dict["means"]
-                self.scales = params_dict["scales"]
-                self.opacities = params_dict["opacities"]
-                self.colors = params_dict["colors"]
-                self.quats = params_dict["quats"]
+            self.mcmc_strategy.step_post_backward(
+                params=params_dict,
+                optimizers=optimizers_dict,
+                state=self.mcmc_state,
+                step=self.iter_idx,
+                info=info,
+                lr=self.args.lr_means,
+            )
 
-                # Rebuild Gaussian optimizer with the new Parameters.
-                # The old optimizer references stale Parameter objects.
-                self.gaussian_optimizer = torch.optim.Adam([
-                    {"params": [self.means], "lr": self.args.lr_means},
-                    {"params": [self.scales], "lr": self.args.lr_scales},
-                    {"params": [self.opacities], "lr": self.args.lr_opacity},
-                    {"params": [self.colors], "lr": self.args.lr_colors},
-                    {"params": [self.quats], "lr": self.args.lr_colors},
-                ])
+            # Sync trainer's class attributes to the NEW Parameters created by MCMC.
+            # This is critical: after sample_add, params_dict entries are new Parameters
+            # with potentially different sizes (densification added new Gaussians).
+            old_num_gaussians = self.means.shape[0]
+            self.means = params_dict["means"]
+            self.scales = params_dict["scales"]
+            self.opacities = params_dict["opacities"]
+            self.colors = params_dict["colors"]
+            self.quats = params_dict["quats"]
 
-                # Rebuild MCMC single-param-group optimizers with the new Parameters.
-                # (step_post_backward already updated the old optimizers but they may be stale)
-                self._mcmc_optimizers = {
-                    "means": torch.optim.Adam([{"params": [self.means], "lr": self.args.lr_means}]),
-                    "scales": torch.optim.Adam([{"params": [self.scales], "lr": self.args.lr_scales}]),
-                    "opacities": torch.optim.Adam([{"params": [self.opacities], "lr": self.args.lr_opacity}]),
-                    "colors": torch.optim.Adam([{"params": [self.colors], "lr": self.args.lr_colors}]),
-                    "quats": torch.optim.Adam([{"params": [self.quats], "lr": self.args.lr_colors}]),
-                }
+            # Rebuild Gaussian optimizer with the new Parameters.
+            # The old optimizer references stale Parameter objects.
+            self.gaussian_optimizer = torch.optim.Adam([
+                {"params": [self.means], "lr": self.args.lr_means},
+                {"params": [self.scales], "lr": self.args.lr_scales},
+                {"params": [self.opacities], "lr": self.args.lr_opacity},
+                {"params": [self.colors], "lr": self.args.lr_colors},
+                {"params": [self.quats], "lr": self.args.lr_colors},
+            ])
 
-                self.num_gaussians = self.means.shape[0]
-                if self.num_gaussians != old_num_gaussians:
-                    print(f"[MCMC] Densified: {old_num_gaussians} -> {self.num_gaussians} Gaussians")
-                metrics["mcmc_applied"] = 1.0
+            # Rebuild MCMC single-param-group optimizers with the new Parameters.
+            # (step_post_backward already updated the old optimizers but they may be stale)
+            self._mcmc_optimizers = {
+                "means": torch.optim.Adam([{"params": [self.means], "lr": self.args.lr_means}]),
+                "scales": torch.optim.Adam([{"params": [self.scales], "lr": self.args.lr_scales}]),
+                "opacities": torch.optim.Adam([{"params": [self.opacities], "lr": self.args.lr_opacity}]),
+                "colors": torch.optim.Adam([{"params": [self.colors], "lr": self.args.lr_colors}]),
+                "quats": torch.optim.Adam([{"params": [self.quats], "lr": self.args.lr_colors}]),
+            }
+
+            self.num_gaussians = self.means.shape[0]
+            if self.num_gaussians != old_num_gaussians:
+                print(f"[MCMC] Densified: {old_num_gaussians} -> {self.num_gaussians} Gaussians")
+            metrics["mcmc_applied"] = 1.0
         else:
             metrics["mcmc_applied"] = 0.0
 
@@ -1211,10 +1207,18 @@ class GaussianTrainer:
         ckpt["optimized_camtoworlds"] = torch.linalg.inv(optimized_viewmats)
 
         torch.save(ckpt, ckpt_path)
+        np.save(
+            self.checkpoint_dir / f"checkpoint_{tag}_optimized_camtoworlds.npy",
+            ckpt["optimized_camtoworlds"].numpy(),
+        )
 
         # Also save as the "latest" checkpoint
         latest_path = self.checkpoint_dir / "checkpoint_latest.pth"
         torch.save(ckpt, latest_path)
+        np.save(
+            self.checkpoint_dir / "checkpoint_latest_optimized_camtoworlds.npy",
+            ckpt["optimized_camtoworlds"].numpy(),
+        )
 
         return ckpt_path
 

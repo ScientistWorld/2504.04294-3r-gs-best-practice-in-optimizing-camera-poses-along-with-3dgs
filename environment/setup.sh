@@ -33,44 +33,51 @@ done
 
 TORCH_WHEEL_PATH="/home/user/wheels/torch/torch-2.5.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
 TORCHVISION_WHEEL_PATH="/home/user/wheels/torch/torchvision-0.20.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
-TORCH_WHEEL_URL="https://download.pytorch.org/whl/cu121/torch-2.5.1%2Bcu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
-TORCHVISION_WHEEL_URL="https://download.pytorch.org/whl/cu121/torchvision-0.20.1%2Bcu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
+PYCOLMAP_WHEEL_PATH="/home/user/wheels/colmap/pycolmap-4.0.3-${PYTAG}-${PYTAG}-manylinux_2_28_x86_64.whl"
+NUMPY_WHEEL_PATH="/home/user/wheels/sci/numpy-2.1.3-${PYTAG}-${PYTAG}-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+SCIPY_WHEEL_PATH="/home/user/wheels/sci/scipy-1.14.1-${PYTAG}-${PYTAG}-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+PILLOW_WHEEL_PATH="/home/user/wheels/sci/pillow-11.0.0-${PYTAG}-${PYTAG}-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+IMAGEIO_WHEEL_PATH="/home/user/wheels/colmap/imageio-2.37.3-py3-none-any.whl"
+LPIPS_WHEEL_PATH="/home/user/wheels/lpips/lpips-0.1.4-py3-none-any.whl"
+GSPLAT_WHEEL_PATH="/home/user/wheels/gsplat/gsplat-1.5.3-py3-none-any.whl"
+PACKAGING_WHEEL_PATH="/home/user/wheels/sci/packaging-24.2-py3-none-any.whl"
 
-if [ -f "$TORCH_WHEEL_PATH" ]; then
-    TORCH_SPEC="$TORCH_WHEEL_PATH"
-    echo "Using local torch wheel: $TORCH_WHEEL_PATH"
-else
-    TORCH_SPEC="$TORCH_WHEEL_URL"
-    echo "Using remote torch wheel: $TORCH_WHEEL_URL"
-fi
+REQUIRED_WHEELS=(
+    "$TORCH_WHEEL_PATH"
+    "$TORCHVISION_WHEEL_PATH"
+    "$PYCOLMAP_WHEEL_PATH"
+    "$NUMPY_WHEEL_PATH"
+    "$SCIPY_WHEEL_PATH"
+    "$PILLOW_WHEEL_PATH"
+    "$IMAGEIO_WHEEL_PATH"
+    "$LPIPS_WHEEL_PATH"
+    "$GSPLAT_WHEEL_PATH"
+    "$PACKAGING_WHEEL_PATH"
+)
 
-if [ -f "$TORCHVISION_WHEEL_PATH" ]; then
-    TORCHVISION_SPEC="$TORCHVISION_WHEEL_PATH"
-    echo "Using local torchvision wheel: $TORCHVISION_WHEEL_PATH"
-else
-    TORCHVISION_SPEC="$TORCHVISION_WHEEL_URL"
-    echo "Using remote torchvision wheel: $TORCHVISION_WHEEL_URL"
-fi
+for wheel_path in "${REQUIRED_WHEELS[@]}"; do
+    if [ ! -f "$wheel_path" ]; then
+        echo "Missing required local wheel: $wheel_path" >&2
+        exit 1
+    fi
+done
 
-# Install CUDA PyTorch from the official cu121 wheel URLs because the setup
-# sandbox did not reliably expose untracked workspace wheel files earlier. Now
-# that the cp310 wheels are present under /home/user/wheels/torch, prefer them
-# and keep a persistent uv cache in the workspace to avoid repeated downloads
-# and extraction work on subsequent submissions. The rest of the stack is pinned
-# by version and can resolve from local --find-links caches when available or
-# from the package index otherwise.
+# Install the runtime stack entirely from local wheels. That removes network
+# variability from setup on the scheduler and avoids repeated long PyTorch
+# downloads during environment retries.
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
+    --no-index \
     "${FIND_LINKS_ARGS[@]}" \
-    "$TORCH_SPEC" \
-    "$TORCHVISION_SPEC" \
-    gsplat==1.5.3 \
-    lpips==0.1.4 \
-    packaging==24.2 \
-    pycolmap==4.0.3 \
-    numpy==2.1.3 \
-    scipy==1.14.1 \
-    Pillow==11.0.0 \
-    imageio==2.37.3
+    "$TORCH_WHEEL_PATH" \
+    "$TORCHVISION_WHEEL_PATH" \
+    "$GSPLAT_WHEEL_PATH" \
+    "$LPIPS_WHEEL_PATH" \
+    "$PACKAGING_WHEEL_PATH" \
+    "$PYCOLMAP_WHEEL_PATH" \
+    "$NUMPY_WHEEL_PATH" \
+    "$SCIPY_WHEEL_PATH" \
+    "$PILLOW_WHEEL_PATH" \
+    "$IMAGEIO_WHEEL_PATH"
 
 # The evaluator uses the in-repo PyTorch SSIM implementation, so scikit-image
 # is not required in the runtime environment.

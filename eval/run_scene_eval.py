@@ -31,6 +31,48 @@ def load_prepared_scene(scene_dir: Path):
     return img_names, image_paths, Ks, gt_camtoworlds
 
 
+def load_predicted_train_poses(
+    checkpoint_path: Path,
+    checkpoint_meta: dict,
+    explicit_path: str | None = None,
+) -> np.ndarray:
+    """Load predicted train poses from an explicit artifact or checkpoint metadata."""
+    candidate_paths = []
+    if explicit_path:
+        candidate_paths.append(Path(explicit_path))
+
+    stem = checkpoint_path.stem
+    candidate_paths.extend(
+        [
+            checkpoint_path.with_name(f"{stem}_optimized_camtoworlds.npy"),
+            checkpoint_path.with_name("checkpoint_latest_optimized_camtoworlds.npy"),
+            checkpoint_path.parent / "optimized_camtoworlds.npy",
+            checkpoint_path.parent / "predicted_train_camtoworlds.npy",
+        ]
+    )
+
+    if "optimized_camtoworlds" in checkpoint_meta:
+        pred = checkpoint_meta["optimized_camtoworlds"]
+    elif "optimized_viewmats" in checkpoint_meta:
+        pred = np.linalg.inv(checkpoint_meta["optimized_viewmats"])
+    else:
+        pred = None
+
+    if pred is not None:
+        if isinstance(pred, torch.Tensor):
+            pred = pred.detach().cpu().numpy()
+        return np.asarray(pred, dtype=np.float32)
+
+    for candidate in candidate_paths:
+        if candidate.exists():
+            return np.load(candidate).astype(np.float32)
+
+    raise ValueError(
+        "No predicted train poses found. Pass --pred_train_poses or save a sidecar "
+        "pose artifact next to the checkpoint."
+    )
+
+
 def split_indices(num_images: int, train_split: tuple[float, float]) -> tuple[list[int], list[int]]:
     start_idx = max(0, int(train_split[0] * num_images))
     end_idx = min(num_images, int(train_split[1] * num_images))
@@ -191,6 +233,7 @@ def main():
     parser.add_argument("--lpips_net", default="alex", type=str)
     parser.add_argument("--pose_refine_steps", default=100, type=int)
     parser.add_argument("--pose_refine_lr", default=8e-4, type=float)
+    parser.add_argument("--pred_train_poses", default=None, type=str)
     args = parser.parse_args()
 
     device = args.device if torch.cuda.is_available() else "cpu"
@@ -210,12 +253,11 @@ def main():
         checkpoint_sh_degree = int(round(np.sqrt(num_bases) - 1))
     sh_degree = checkpoint_sh_degree
 
-    if "optimized_camtoworlds" in checkpoint_meta:
-        pred_camtoworlds = checkpoint_meta["optimized_camtoworlds"]
-    else:
-        raise ValueError("Checkpoint does not contain optimized_camtoworlds.")
-    if isinstance(pred_camtoworlds, torch.Tensor):
-        pred_camtoworlds = pred_camtoworlds.detach().cpu().numpy()
+    pred_camtoworlds = load_predicted_train_poses(
+        checkpoint_path=Path(args.checkpoint),
+        checkpoint_meta=checkpoint_meta,
+        explicit_path=args.pred_train_poses,
+    )
 
     pred_test_init = initialize_test_poses_from_train_predictions(
         pred_train_camtoworlds=pred_camtoworlds[train_indices],
@@ -267,6 +309,7 @@ def main():
         pred_camtoworlds[train_indices],
         gt_camtoworlds[train_indices],
         scale_aligned=True,
+        pose_convention="c2w",
     )
     result = {
         "avg_psnr": float(np.mean(psnr_values)),

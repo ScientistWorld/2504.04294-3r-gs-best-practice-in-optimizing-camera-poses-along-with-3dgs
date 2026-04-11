@@ -4,6 +4,13 @@
 
 ## Progress Log
 
+### [2026-04-11 08:18] - method_runs
+- Re-audited the inherited workspace after handoff and fixed three integrity issues before restoring any higher milestone claim.
+- Corrected a pose-metric convention bug in [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) and [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): the prepared benchmark stores camera-to-world poses, so ATE is now computed from the translation column instead of incorrectly forcing a world-to-camera interpretation.
+- Made evaluation more method-independent by letting [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) load predicted train poses either from checkpoint metadata or from sidecar `.npy` artifacts, and [`method/train.py`](/home/user/method/train.py) now writes those sidecars at checkpoint time.
+- Removed a silent fallback in [`method/train.py`](/home/user/method/train.py): if `gsplat`'s MCMC refinement fails, the run now errors instead of quietly degrading into plain 3DGS.
+- Hardened [`environment/setup.sh`](/home/user/environment/setup.sh) to install the runtime stack entirely from local wheels, including a vendored `packaging` wheel, so the next submission tests the repaired environment instead of hitting another long network-heavy setup retry.
+
 ### [2026-04-11 07:54] - method_runs
 - Pulled the official 3R-GS repository linked from the project page into [`method/official_3rgs`](/home/user/method/official_3rgs) and rechecked the local trainer against it before the next submission.
 - Fixed a pending evaluation-runtime bug in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): held-out rendering and test-time pose refinement now honor the checkpoint's SH degree instead of forcing RGB-mode rasterization, which would have broken evaluation for the current `--sh_degree 0` runs.
