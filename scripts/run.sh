@@ -6,10 +6,16 @@ set -euo pipefail
 cd /home/user
 
 SCENE_NAME="bicycle"
-SOURCE_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
+if [ -d "/home/user/shared/datasets/mipnerf360/${SCENE_NAME}" ]; then
+    SOURCE_SCENE="/home/user/shared/datasets/mipnerf360/${SCENE_NAME}"
+else
+    SOURCE_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
+fi
 PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
 METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
+SMOKE_BASELINE_DIR="/home/user/tmp/${SCENE_NAME}_baseline_smoke"
+SMOKE_METHOD_DIR="/home/user/tmp/${SCENE_NAME}_3rgs_smoke"
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
 
 echo "=== 3R-GS paired experiment ==="
@@ -25,9 +31,21 @@ python3 /home/user/data/prepare_pseudo_mast3r.py \
     --min_pair_matches 24
 
 rm -rf "$BASELINE_DIR" "$METHOD_DIR"
+rm -rf "$SMOKE_BASELINE_DIR" "$SMOKE_METHOD_DIR"
 rm -f /home/user/scoring/scores.json
 
+SMOKE_ITERS="${SMOKE_ITERS:-2}"
 export NUM_ITERS="${NUM_ITERS:-1500}"
+
+echo "=== Smoke test on prepared scene (${SMOKE_ITERS} iterations per method) ==="
+NUM_ITERS="$SMOKE_ITERS" bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$SMOKE_BASELINE_DIR"
+NUM_ITERS="$SMOKE_ITERS" bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$SMOKE_METHOD_DIR"
+
+test -f "$SMOKE_BASELINE_DIR/checkpoints/checkpoint_final.pth"
+test -f "$SMOKE_METHOD_DIR/checkpoints/checkpoint_final.pth"
+rm -rf "$SMOKE_BASELINE_DIR" "$SMOKE_METHOD_DIR"
+
+echo "=== Full paired run (${NUM_ITERS} iterations per method) ==="
 bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
 bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 

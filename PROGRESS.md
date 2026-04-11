@@ -39,6 +39,10 @@
 
 - No completed paired training result yet in `scoring/scores.json`.
 - `python validate.py` now only fails because `scoring/scores.json` is still empty; the reference schema itself validates.
+- Scheduler audit showed why the previous turn still lacked evidence:
+  - one earlier GPU test job failed on a stale `build_correspondence_graph` import mismatch
+  - the next job still executed the obsolete raw-COLMAP path and crashed before checkpointing because `images.txt` was not present
+- The current checked-in scripts no longer use those broken paths; the next submission is the first one aligned with the repaired prepared-scene benchmark.
 - Prepared-scene export for `bicycle` completed successfully:
   - 194 images
   - 4,128 correspondence edges
@@ -47,6 +51,7 @@
 ## What Remains
 
 - Run the paired baseline-vs-3R-GS job and inspect whether the method improves PSNR and pose error on the prepared `bicycle` scene.
+- Convert the now-audited runnable pipeline into actual evidence by completing one scheduled end-to-end paired run that writes `scoring/scores.json`.
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
 - Confirm the updated packaging works on a real scheduled run after the environment-script changes.
 

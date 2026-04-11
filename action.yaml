@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Run the paired bicycle baseline-vs-3R-GS benchmark for 1500 iterations each after fixing the pose-refiner homogeneous transform bug and enabling LPIPS in scene evaluation."
+notes: "Smoke-test the prepared-scene baseline and 3R-GS paths inside the job, then run the full paired bicycle benchmark for 1500 iterations per method and write real scores."

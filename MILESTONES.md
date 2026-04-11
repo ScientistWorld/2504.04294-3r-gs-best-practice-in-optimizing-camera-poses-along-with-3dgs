@@ -20,4 +20,9 @@
 - Extended scene evaluation to report LPIPS alongside PSNR, SSIM, rotation error, and ATE so the score output matches the paper's image-quality metric set more closely.
 - Raised the paired baseline-vs-3R-GS bicycle job to 1,500 iterations per method for the next scheduled run; no completed paired result exists yet, so the highest justified milestone remains `method_runs`.
 
+### [2026-04-11 01:53] - method_runs
+- Audited the scheduler outputs and confirmed the earlier submitted jobs never produced valid evidence for `core_claim`: one failed on a stale import path, and the next still ran the old raw-COLMAP training path instead of the repaired prepared-scene benchmark.
+- Verified that the current workspace scripts now target the prepared pseudo-MASt3R scene consistently (`scripts/run.sh`, `scripts/baseline.sh`, `scripts/method.sh`, `scripts/evaluate.sh`), and that the trainer/evaluator modules pass local syntax checks.
+- Hardened `scripts/run.sh` with an in-job smoke stage on the prepared scene before the full paired run so the next submission can fail fast on integration errors instead of burning a full job without producing scores.
+
 ## Stop Justification
