@@ -50,4 +50,8 @@
 - Regenerated the prepared `bicycle_factor4_seed0` pseudo-MASt3R scene on disk so the exported `world_points` are actually present for the next run.
 - Fixed one remaining evaluation-fidelity mismatch: pose metrics now score only the optimized training views, while held-out views remain reserved for test-time pose-refined rendering evaluation.
 
+### [2026-04-11 04:33] - method_runs
+- The scheduler rejected the next submission before launch because `setup.sh` hit the 20-minute timeout.
+- Reduced environment setup work by switching the heavy installs to the existing local wheel caches in `/home/user/wheels` and removing the unnecessary `scikit-image` dependency, since [`eval/metrics.py`](/home/user/eval/metrics.py) already provides an in-repo PyTorch SSIM implementation.
+
 ## Stop Justification

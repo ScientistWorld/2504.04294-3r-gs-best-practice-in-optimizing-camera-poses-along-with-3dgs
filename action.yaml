@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Audit-complete paired bicycle benchmark: regenerate the prepared pseudo-MASt3R bundle, run the paired 1500-iteration baseline-vs-3R-GS experiment, then evaluate with held-out test-view pose refinement and train-view pose scoring to write the first real scores.json."
+notes: "Retry after fixing the setup timeout: install heavy deps from local wheel caches, then run the audited paired 1500-iteration bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."

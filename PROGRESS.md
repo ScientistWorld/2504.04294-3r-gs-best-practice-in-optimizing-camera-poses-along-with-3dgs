@@ -77,6 +77,7 @@
   - `scripts/evaluate.sh` wrote placeholder JSON instead of real scores
   - `scripts/run.sh` disabled epipolar loss and used ad hoc inline evaluation
 - One environment build failed before job submission because `uv` was pointed at a shared cache directory that hit disk quota on the cluster side. The setup script now redirects `UV_CACHE_DIR` to `/tmp/uv-cache` and removes it after installation so the build does not depend on shared cache capacity.
+- A later environment attempt timed out during `setup.sh` after 20 minutes. The setup path now installs the heaviest packages (`torch`, `torchvision`, `gsplat`, `pycolmap`, `lpips`, `numpy`, `scipy`, `Pillow`, `imageio`) from the existing local wheel caches first and drops the unnecessary `scikit-image` dependency to shorten environment setup.
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
 - The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
 
