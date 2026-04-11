@@ -287,6 +287,7 @@ def initialize_gaussians_from_dataset(
     dataset: SceneDataset,
     init_scale: float = 0.01,
     init_opacity: float = 0.1,
+    num_subsample: Optional[int] = None,
     device: str = "cuda",
 ) -> Dict[str, torch.Tensor]:
     """
@@ -313,7 +314,7 @@ def initialize_gaussians_from_dataset(
         colors = dataset.points_rgb if dataset.points_rgb is not None else np.ones((len(points), 3)) * 128
         print(f"[initialize_gaussians] Using COLMAP points: {len(points)} points")
         return initialize_gaussians_from_points(
-            points, colors, init_scale, init_opacity, device=device
+            points, colors, init_scale, init_opacity, num_subsample=num_subsample, device=device
         )
 
     # Try MASt3R world points
@@ -337,7 +338,7 @@ def initialize_gaussians_from_dataset(
                 colors = np.array(col_list, dtype=np.float32)
                 print(f"[initialize_gaussians] Using MASt3R world_points: {len(points)} points")
                 return initialize_gaussians_from_points(
-                    points, colors, init_scale, init_opacity, device=device
+                    points, colors, init_scale, init_opacity, num_subsample=num_subsample, device=device
                 )
 
     # Fallback: create a sparse grid from camera centers
@@ -365,7 +366,7 @@ def initialize_gaussians_from_dataset(
 
     print(f"[initialize_gaussians] Camera-based initialization: {len(points)} Gaussians")
     return initialize_gaussians_from_points(
-        points, colors, init_scale, init_opacity, device=device
+        points, colors, init_scale, init_opacity, num_subsample=num_subsample, device=device
     )
 
 
@@ -593,6 +594,7 @@ class GaussianTrainer:
     def _setup_dataset(self):
         """Load scene dataset."""
         args = self.args
+        print(f"[Dataset] Loading {args.data_format} scene from {args.scene_path}")
 
         matches_path = args.matches_path
         scene_graph_path = args.scene_graph_path
@@ -633,11 +635,13 @@ class GaussianTrainer:
     def _setup_gaussians(self):
         """Initialize 3D Gaussian parameters."""
         args = self.args
+        print(f"[Gaussians] Initializing with init_num_gaussians={args.init_num_gaussians}")
 
         init_gaussians = initialize_gaussians_from_dataset(
             self.dataset,
             init_scale=args.init_scale,
             init_opacity=args.init_opacity,
+            num_subsample=args.init_num_gaussians,
             device=str(self.device),
         )
 

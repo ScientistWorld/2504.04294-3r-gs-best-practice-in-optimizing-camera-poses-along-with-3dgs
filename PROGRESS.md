@@ -60,6 +60,10 @@
 - The last submitted full GPU job (`96dea681-849`) never started and remained queued, so the workspace still lacks empirical evidence despite the repaired code path.
 - A fresh audit found one remaining evaluation fidelity issue and corrected it:
   - pose metrics are now computed on the optimized training cameras only, matching the actual train/test split and the official code path more closely
+- The first successful post-environment submission (`804cccaa-b21`) reached the baseline trainer inside the compute container, prepared the pseudo-MASt3R scene, and printed the full training configuration before the worker node died after about 53 seconds with exit code `-9`.
+- That failure exposed two runtime hardening issues in the launch path:
+  - `--init_num_gaussians` existed in `method/train.py` but was never applied during Gaussian initialization, so the job always started from the full 54,275-point initialization regardless of the wrapper setting.
+  - the wrappers were still using the trainer default of multiple data workers and saving an initial checkpoint before any progress, both of which add avoidable startup pressure on a 1-CPU test node.
 
 ## What Remains
 
@@ -69,6 +73,7 @@
 - Confirm the updated packaging works on a real scheduled run after the environment-script changes.
 - Re-submit on a GPU test node so the next run prioritizes fast turnaround over queue latency, now that the training/evaluation path has already been audited.
 - Measure whether the added point-cloud initialization and test-time pose optimization materially improve the paired bicycle benchmark enough to justify `core_claim`.
+- Verify that the lighter startup path actually survives initialization on the test node and produces the first checkpointed baseline/method pair.
 
 ## Issues Encountered
 
@@ -83,6 +88,7 @@
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.
 - The next environment retry showed the remaining blocker is the scheduler wrapper's shared `uv` cache quota rather than package selection. [`environment/setup.sh`](/home/user/environment/setup.sh) now passes `UV_CACHE_DIR=/tmp/uv-cache` and `TMPDIR=/tmp/uv-cache/tmp` inline on the `uv pip install` command itself so extraction happens in node-local temporary storage instead of `/scratch/.../shared/uv_cache`.
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
+- The first real compute run reached method code execution, but the worker node died during baseline startup on the GPU test resource before the first training iteration was logged. The next submission reduces startup pressure by honoring `--init_num_gaussians`, forcing `num_workers=0`, and dropping the initial checkpoint save from the wrappers.
 - The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
 
 ## Deviations from Paper

@@ -71,4 +71,10 @@
 - The next environment failure isolated the remaining setup issue to cluster storage policy rather than dependency selection: `uv` was still extracting the large PyTorch wheel under the scheduler-managed shared cache path and hit a disk quota error there.
 - Updated [`environment/setup.sh`](/home/user/environment/setup.sh) so the `uv pip install` command itself is invoked with `UV_CACHE_DIR=/tmp/uv-cache` and `TMPDIR=/tmp/uv-cache/tmp`, forcing wheel download and extraction into node-local temporary storage.
 
+### [2026-04-11 05:05] - method_runs
+- The next submission (`804cccaa-b21`) finally reached runtime inside the compute container: it prepared the pseudo-MASt3R `bicycle` scene and entered the baseline trainer before the worker node died with exit code `-9`.
+- That run provided the first real runtime evidence on the scheduled environment, even though it still failed before producing scores.
+- Fixed a concrete runtime bug exposed during the postmortem: `--init_num_gaussians` is now actually honored during Gaussian initialization in [`method/train.py`](/home/user/method/train.py).
+- Hardened the job wrappers for the constrained GPU test node by forcing `num_workers=0`, capping initialization to 20,000 Gaussians by default, and dropping the initial checkpoint save from [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) and [`scripts/method.sh`](/home/user/scripts/method.sh).
+
 ## Stop Justification
