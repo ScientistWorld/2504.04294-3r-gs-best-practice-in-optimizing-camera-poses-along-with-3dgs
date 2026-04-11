@@ -223,6 +223,7 @@ def initialize_gaussians_from_points(
     init_scale: float = 0.01,
     init_opacity: float = 0.1,
     num_subsample: Optional[int] = None,
+    sh_degree: Optional[int] = None,
     device: str = "cuda",
 ) -> Dict[str, torch.Tensor]:
     """
@@ -234,6 +235,7 @@ def initialize_gaussians_from_points(
         init_scale: Initial scale for all Gaussians.
         init_opacity: Initial opacity (logit value, sigmoid to get alpha).
         num_subsample: If set, randomly subsample to this many points.
+        sh_degree: If set, initialize colors as SH coefficients with DC only.
         device: Torch device.
 
     Returns:
@@ -270,8 +272,14 @@ def initialize_gaussians_from_points(
     opacities = torch.full((N,), math.log(init_opacity / (1.0 - init_opacity)),
                            dtype=torch.float32, device=device)
 
-    # Colors
+    # Colors / SH coefficients. gsplat expects [N, K, 3] when sh_degree is set,
+    # including the degree-0 case where K=1 and only the DC term is active.
     colors_t = torch.from_numpy(colors).to(device)
+    if sh_degree is not None:
+        num_bases = (sh_degree + 1) ** 2
+        sh_colors = torch.zeros((N, num_bases, 3), dtype=colors_t.dtype, device=device)
+        sh_colors[:, 0, :] = colors_t
+        colors_t = sh_colors
 
     return {
         "means": means,
@@ -288,6 +296,7 @@ def initialize_gaussians_from_dataset(
     init_scale: float = 0.01,
     init_opacity: float = 0.1,
     num_subsample: Optional[int] = None,
+    sh_degree: Optional[int] = None,
     device: str = "cuda",
 ) -> Dict[str, torch.Tensor]:
     """
@@ -314,7 +323,13 @@ def initialize_gaussians_from_dataset(
         colors = dataset.points_rgb if dataset.points_rgb is not None else np.ones((len(points), 3)) * 128
         print(f"[initialize_gaussians] Using COLMAP points: {len(points)} points")
         return initialize_gaussians_from_points(
-            points, colors, init_scale, init_opacity, num_subsample=num_subsample, device=device
+            points,
+            colors,
+            init_scale,
+            init_opacity,
+            num_subsample=num_subsample,
+            sh_degree=sh_degree,
+            device=device,
         )
 
     # Try MASt3R world points
@@ -338,7 +353,13 @@ def initialize_gaussians_from_dataset(
                 colors = np.array(col_list, dtype=np.float32)
                 print(f"[initialize_gaussians] Using MASt3R world_points: {len(points)} points")
                 return initialize_gaussians_from_points(
-                    points, colors, init_scale, init_opacity, num_subsample=num_subsample, device=device
+                    points,
+                    colors,
+                    init_scale,
+                    init_opacity,
+                    num_subsample=num_subsample,
+                    sh_degree=sh_degree,
+                    device=device,
                 )
 
     # Fallback: create a sparse grid from camera centers
@@ -366,7 +387,13 @@ def initialize_gaussians_from_dataset(
 
     print(f"[initialize_gaussians] Camera-based initialization: {len(points)} Gaussians")
     return initialize_gaussians_from_points(
-        points, colors, init_scale, init_opacity, num_subsample=num_subsample, device=device
+        points,
+        colors,
+        init_scale,
+        init_opacity,
+        num_subsample=num_subsample,
+        sh_degree=sh_degree,
+        device=device,
     )
 
 
@@ -642,6 +669,7 @@ class GaussianTrainer:
             init_scale=args.init_scale,
             init_opacity=args.init_opacity,
             num_subsample=args.init_num_gaussians,
+            sh_degree=args.sh_degree,
             device=str(self.device),
         )
 
@@ -1187,9 +1215,21 @@ class GaussianTrainer:
     def load_checkpoint(self, ckpt_path: str):
         """Load a training checkpoint."""
         ckpt = torch.load(ckpt_path, map_location=self.device)
+        ckpt_colors = ckpt["colors"].to(self.device)
+        if self.args.sh_degree is not None and ckpt_colors.dim() == 2:
+            num_bases = (self.args.sh_degree + 1) ** 2
+            promoted_colors = torch.zeros(
+                (ckpt_colors.shape[0], num_bases, 3),
+                dtype=ckpt_colors.dtype,
+                device=self.device,
+            )
+            promoted_colors[:, 0, :] = ckpt_colors
+            ckpt_colors = promoted_colors
+        elif self.args.sh_degree is None and ckpt_colors.dim() == 3 and ckpt_colors.shape[1] == 1:
+            ckpt_colors = ckpt_colors[:, 0, :]
 
         self.means.data = ckpt["means"].to(self.device)
-        self.colors.data = ckpt["colors"].to(self.device)
+        self.colors.data = ckpt_colors
         self.quats.data = ckpt["quats"].to(self.device)
         self.scales.data = ckpt["scales"].to(self.device)
         self.opacities.data = ckpt["opacities"].to(self.device)

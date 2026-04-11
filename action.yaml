@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry after runtime hardening: honor init_num_gaussians, run with 20k initial Gaussians, num_workers=0, and no init checkpoint on the GPU test node, then complete the paired bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."
+notes: "Retry after fixing the gsplat SH-color layout bug: run the paired bicycle baseline-vs-3R-GS job on the GPU test node and verify training now survives first rasterization, logs iterations, and produces checkpoints for evaluation."

@@ -77,4 +77,10 @@
 - Fixed a concrete runtime bug exposed during the postmortem: `--init_num_gaussians` is now actually honored during Gaussian initialization in [`method/train.py`](/home/user/method/train.py).
 - Hardened the job wrappers for the constrained GPU test node by forcing `num_workers=0`, capping initialization to 20,000 Gaussians by default, and dropping the initial checkpoint save from [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) and [`scripts/method.sh`](/home/user/scripts/method.sh).
 
+### [2026-04-11 04:56] - method_runs
+- The next test-node submission (`1cc0178f-5c3`) got through dataset loading, Gaussian initialization, pose-optimizer setup, and trainer startup before failing at the first `gsplat` rasterization call.
+- That moves the reproduction forward because the failure is now inside the method’s renderer integration rather than the environment or launch path.
+- Fixed the newly exposed implementation bug in [`method/train.py`](/home/user/method/train.py): when `--sh_degree` is enabled, Gaussian colors are now initialized as SH coefficient tensors with the DC term populated, matching `gsplat`’s API even for the degree-0 case used by the wrappers.
+- Checkpoint loading now also upgrades legacy `[N, 3]` RGB tensors to `[N, K, 3]` SH layout when resuming SH-based runs.
+
 ## Stop Justification

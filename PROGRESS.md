@@ -64,6 +64,8 @@
 - That failure exposed two runtime hardening issues in the launch path:
   - `--init_num_gaussians` existed in `method/train.py` but was never applied during Gaussian initialization, so the job always started from the full 54,275-point initialization regardless of the wrapper setting.
   - the wrappers were still using the trainer default of multiple data workers and saving an initial checkpoint before any progress, both of which add avoidable startup pressure on a 1-CPU test node.
+- The next retry (`1cc0178f-5c3`) confirmed those startup fixes worked: the baseline run now completed dataset loading, initialized exactly 20,000 Gaussians, and entered the training loop on the test node before failing on the first rasterization call.
+- That run exposed the next real implementation bug: the code was enabling `gsplat` spherical-harmonics mode with `--sh_degree 0` while still passing colors as `[N, 3]` RGB values instead of the required `[N, K, 3]` SH coefficient tensor.
 
 ## What Remains
 
@@ -74,6 +76,7 @@
 - Re-submit on a GPU test node so the next run prioritizes fast turnaround over queue latency, now that the training/evaluation path has already been audited.
 - Measure whether the added point-cloud initialization and test-time pose optimization materially improve the paired bicycle benchmark enough to justify `core_claim`.
 - Verify that the lighter startup path actually survives initialization on the test node and produces the first checkpointed baseline/method pair.
+- Verify that the SH-layout fix lets baseline training complete at least the first logged iterations and produce a checkpoint on the scheduled node.
 
 ## Issues Encountered
 
@@ -89,6 +92,7 @@
 - The next environment retry showed the remaining blocker is the scheduler wrapper's shared `uv` cache quota rather than package selection. [`environment/setup.sh`](/home/user/environment/setup.sh) now passes `UV_CACHE_DIR=/tmp/uv-cache` and `TMPDIR=/tmp/uv-cache/tmp` inline on the `uv pip install` command itself so extraction happens in node-local temporary storage instead of `/scratch/.../shared/uv_cache`.
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
 - The first real compute run reached method code execution, but the worker node died during baseline startup on the GPU test resource before the first training iteration was logged. The next submission reduces startup pressure by honoring `--init_num_gaussians`, forcing `num_workers=0`, and dropping the initial checkpoint save from the wrappers.
+- The next compute run proved the startup hardening was correct and reduced the failure to an actual renderer integration bug: `gsplat` rejected the color tensor because the trainer requested SH rendering (`sh_degree=0`) but initialized and checkpointed colors in plain RGB layout. The current patch promotes colors to SH coefficients with a populated DC term and keeps checkpoint loading backward-compatible with earlier RGB-only checkpoints.
 - The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
 
 ## Deviations from Paper
