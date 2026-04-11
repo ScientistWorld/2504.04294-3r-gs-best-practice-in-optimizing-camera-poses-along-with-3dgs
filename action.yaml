@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry after fixing the gsplat SH-color layout bug: run the paired bicycle baseline-vs-3R-GS job on the GPU test node and verify training now survives first rasterization, logs iterations, and produces checkpoints for evaluation."
+notes: "Retry after rebuilding the environment with packaging installed: verify the paired bicycle baseline-vs-3R-GS run gets past gsplat backend import and reaches logged training iterations on the GPU test node."

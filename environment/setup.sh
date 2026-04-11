@@ -43,6 +43,7 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
     "$TORCHVISION_WHEEL_URL" \
     gsplat==1.5.3 \
     lpips==0.1.4 \
+    packaging==24.2 \
     pycolmap==4.0.3 \
     numpy==2.1.3 \
     scipy==1.14.1 \
@@ -54,6 +55,7 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
 
 python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
 python3 -c "import gsplat; print('gsplat OK')"
+python3 -c "import packaging; print(f'packaging {packaging.__version__}')"
 python3 -c "import pycolmap; print('pycolmap OK')"
 python3 -c "import lpips; print('lpips OK')"
 python3 -c "import imageio, numpy, scipy, PIL; print('science OK')"

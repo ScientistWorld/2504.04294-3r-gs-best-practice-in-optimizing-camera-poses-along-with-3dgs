@@ -83,4 +83,9 @@
 - Fixed the newly exposed implementation bug in [`method/train.py`](/home/user/method/train.py): when `--sh_degree` is enabled, Gaussian colors are now initialized as SH coefficient tensors with the DC term populated, matching `gsplat`’s API even for the degree-0 case used by the wrappers.
 - Checkpoint loading now also upgrades legacy `[N, 3]` RGB tensors to `[N, K, 3]` SH layout when resuming SH-based runs.
 
+### [2026-04-11 05:00] - method_runs
+- The next submission (`7cfdc435-cf6`) verified the SH-layout fix: the prior rasterization shape assertion disappeared and execution advanced into `gsplat`'s CUDA backend import path.
+- The new failure was `ModuleNotFoundError: No module named 'packaging'`, which isolates the next blocker to a single missing environment dependency rather than the method implementation itself.
+- Updated [`environment/setup.sh`](/home/user/environment/setup.sh) to install `packaging==24.2` and added an explicit import check so future environment builds catch the same problem immediately.
+
 ## Stop Justification
