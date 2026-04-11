@@ -7,13 +7,29 @@ set -euo pipefail
 cd /home/user
 
 SCENE_NAME="${1:-bicycle}"
-DATA_ROOT="/home/user/data/mipnerf360"
+DATA_ROOT="/home/user/shared/datasets/mipnerf360"
 SOURCE_SCENE="${DATA_ROOT}/${SCENE_NAME}"
 PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 ARCHIVE_PATH="${DATA_ROOT}/360_v2.zip"
 ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
+RECIPE_PATH="${DATA_ROOT}/download_mipnerf360.sh"
 
 mkdir -p "$DATA_ROOT"
+
+cat > "$RECIPE_PATH" <<'EOF'
+#!/bin/bash
+set -euo pipefail
+DATA_ROOT="$(cd "$(dirname "$0")" && pwd)"
+ARCHIVE_PATH="${DATA_ROOT}/360_v2.zip"
+ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
+
+mkdir -p "$DATA_ROOT"
+if [ ! -f "$ARCHIVE_PATH" ]; then
+    wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
+fi
+unzip -n "$ARCHIVE_PATH" -d "$DATA_ROOT"
+EOF
+chmod +x "$RECIPE_PATH"
 
 if [ ! -d "$SOURCE_SCENE" ]; then
     if [ ! -f "$ARCHIVE_PATH" ]; then

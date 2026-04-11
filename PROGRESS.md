@@ -23,9 +23,11 @@
   - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
   - [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh)
   - scene evaluation now also reports LPIPS in addition to PSNR, SSIM, and pose metrics
+  - evaluation now performs test-time pose refinement on held-out views, instead of rendering them directly from the saved training-time pose estimates
 - The epipolar loss now matches the intended symmetric geometry more closely:
   - symmetric distances are evaluated on the correct opposite-image points
   - match confidences act as direct multipliers instead of being renormalized away
+- The prepared pseudo-MASt3R export now includes a reconstruction point cloud in `camera_params.json` under `world_points`, so `mast3r`-mode training can initialize Gaussians from scene points rather than falling back to camera-center jitter.
 - The job entrypoint now runs a paired experiment:
   - baseline direct-pose training
   - 3R-GS training
@@ -34,6 +36,9 @@
   - reference now includes a paper-grounded `mipnerf360_bicycle_core` experiment
   - scoring docs are filled for the bicycle core benchmark
   - environment packaging now follows the intended split between `container.def` and `setup.sh`
+- Dataset acquisition now follows the shared-data requirement more closely:
+  - [`scripts/download.sh`](/home/user/scripts/download.sh) now stages Mip-NeRF360 under `/home/user/shared/datasets/mipnerf360`
+  - the same script also writes a reusable download recipe at `/home/user/shared/datasets/mipnerf360/download_mipnerf360.sh`
 
 ## Results Achieved
 
@@ -47,6 +52,10 @@
   - 194 images
   - 4,128 correspondence edges
   - perturbed initial poses plus ground-truth pose arrays
+- The next submission state is now internally consistent:
+  - `scripts/download.sh` pulls from the shared dataset location used by the wrappers
+  - `scripts/run.sh` prepares the pseudo-MASt3R scene, smoke-tests both methods, then runs the paired 1,500-iteration benchmark
+  - `scripts/evaluate.sh` now forwards configurable test-time pose refinement settings into `eval/run_scene_eval.py`
 
 ## What Remains
 
@@ -54,6 +63,7 @@
 - Convert the now-audited runnable pipeline into actual evidence by completing one scheduled end-to-end paired run that writes `scoring/scores.json`.
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
 - Confirm the updated packaging works on a real scheduled run after the environment-script changes.
+- Measure whether the added point-cloud initialization and test-time pose optimization materially improve the paired bicycle benchmark enough to justify `core_claim`.
 
 ## Issues Encountered
 
@@ -73,3 +83,4 @@
   - ground-truth poses come from the original COLMAP reconstruction
 - This is a data/input substitution, not an algorithm substitution. The submitted method still runs the paper’s three-part optimization recipe; only the source of the imperfect initialization and correspondences differs.
 - The minimum benchmark is now tied to the paper’s single-scene bicycle numbers instead of the paper’s 12-scene averages. This is intentional: the current reproduction target is a concrete core-claim check, not a claim of reproducing the full aggregate tables yet.
+- The evaluation protocol is now closer to the paper because held-out views undergo test-time pose refinement, but the initialization still comes from aligned ground-truth test poses in the prepared benchmark rather than the paper’s exact released MASt3R-SfM assets.

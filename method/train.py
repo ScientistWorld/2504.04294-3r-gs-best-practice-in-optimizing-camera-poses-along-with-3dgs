@@ -648,8 +648,10 @@ class GaussianTrainer:
         self.opacities = nn.Parameter(init_gaussians["opacities"], requires_grad=True)
         self.num_gaussians = init_gaussians["num_gaussians"]
 
-        # Original camera poses (frozen, used as reference by pose refiner)
+        # Keep both conventions around. The paper optimizes camera-to-world poses
+        # and only inverts to viewmats for rendering and epipolar geometry.
         self.original_viewmats = self.dataset.viewmats.clone()  # [N, 4, 4]
+        self.original_camtoworlds = torch.linalg.inv(self.original_viewmats)
 
         print(f"[Gaussians] Initialized {self.num_gaussians} Gaussians")
 
@@ -796,13 +798,15 @@ class GaussianTrainer:
         Returns:
             viewmat: [4, 4] world-to-camera matrix.
         """
-        viewmat = self.original_viewmats[cam_idx].to(self.device)  # [4, 4]
+        if self.pose_refiner is None:
+            return self.original_viewmats[cam_idx].to(self.device)
 
-        if self.pose_refiner is not None:
-            refined_viewmat = self.pose_refiner.apply_correction(viewmat, camera_indices=cam_idx)
-            return refined_viewmat
-
-        return viewmat
+        camtoworld = self.original_camtoworlds[cam_idx].to(self.device)
+        refined_camtoworld = self.pose_refiner.apply_correction(
+            camtoworld,
+            camera_indices=cam_idx,
+        )
+        return torch.linalg.inv(refined_camtoworld)
 
     def get_all_viewmats_for_epipolar(self) -> torch.Tensor:
         """
@@ -816,9 +820,12 @@ class GaussianTrainer:
 
         refined = []
         for i in range(self.dataset.num_cameras):
-            vm = self.original_viewmats[i].to(self.device)
-            refined_vm = self.pose_refiner.apply_correction(vm, camera_indices=i)
-            refined.append(refined_vm)
+            camtoworld = self.original_camtoworlds[i].to(self.device)
+            refined_camtoworld = self.pose_refiner.apply_correction(
+                camtoworld,
+                camera_indices=i,
+            )
+            refined.append(torch.linalg.inv(refined_camtoworld))
         return torch.stack(refined, dim=0)
 
     def compute_rendering_losses(

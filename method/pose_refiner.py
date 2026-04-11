@@ -138,13 +138,18 @@ class PoseRefiner(nn.Module):
 
         self.num_cameras = num_cameras
         self.embedding_dim = embedding_dim
+        self.register_buffer(
+            "identity_rot6d",
+            torch.tensor([1.0, 0.0, 0.0, 0.0, 1.0, 0.0], dtype=torch.float32),
+        )
+        self.cam_scale = 1.0
 
         # Per-camera learnable embeddings, initialized with small random values
         self.embeddings = nn.Parameter(
             torch.randn(num_cameras, embedding_dim) * init_std
         )
 
-        # Shared MLP: z_i -> [Δr(6), Δt(3)]
+        # Shared MLP: z_i -> [Δr(6), Δt(3)] in camera-to-world space.
         mlp_layers = []
         prev_dim = embedding_dim
         for hidden_dim in hidden_dims:
@@ -156,8 +161,7 @@ class PoseRefiner(nn.Module):
 
         self.mlp = nn.Sequential(*mlp_layers)
 
-        # Output layer: predicts 6D rotation + 3D translation
-        # Zero-initialized for a stable zero-mean starting point
+        # Output layer: predicts translation and rotation deltas around identity.
         self.output = nn.Linear(prev_dim, 9)
         nn.init.zeros_(self.output.weight)
         nn.init.zeros_(self.output.bias)
@@ -211,20 +215,16 @@ class PoseRefiner(nn.Module):
         delta_r = delta_r_all[camera_indices]
         delta_t = delta_t_all[camera_indices]
 
-        # Extract rotation and translation from original poses
+        # Apply deltas in camera-to-world space, matching the official implementation.
         R_orig = T_original[:, :3, :3]            # (N, 3, 3)
         t_orig = T_original[:, :3, 3]             # (N, 3)
 
-        # Convert 6D rotation delta to 3x3 matrix
-        # Flatten for the 6D converter, then reshape
-        delta_r_flat = delta_r.view(-1, 6)
+        delta_r_flat = (delta_r + self.identity_rot6d.to(dtype=dtype)).view(-1, 6)
         R_delta = rot_from_6d(delta_r_flat)       # (N, 3, 3)
 
-        # Compose rotations: R_corrected = R_orig @ R_delta
         R_corrected = torch.bmm(R_orig, R_delta)   # (N, 3, 3)
 
-        # Compose translations: t_corrected = t_orig + R_orig @ Δt
-        delta_t_expanded = delta_t.unsqueeze(-1)   # (N, 3, 1)
+        delta_t_expanded = (delta_t * self.cam_scale).unsqueeze(-1)   # (N, 3, 1)
         t_delta_in_world = torch.bmm(R_orig, delta_t_expanded).squeeze(-1)  # (N, 3)
         t_corrected = t_orig + t_delta_in_world    # (N, 3)
 
@@ -271,6 +271,7 @@ class DirectPoseOptimizer(nn.Module):
     ):
         super().__init__()
         self.num_cameras = num_cameras
+        self.cam_scale = 1.0
         self.delta_translation = nn.Parameter(
             torch.randn(num_cameras, 3) * init_translation_std
         )
@@ -292,7 +293,7 @@ class DirectPoseOptimizer(nn.Module):
         dtype = T_original.dtype
         camera_indices = _resolve_camera_indices(camera_indices, N, self.num_cameras, device)
 
-        delta_t = self.delta_translation[camera_indices].to(dtype=dtype)
+        delta_t = self.delta_translation[camera_indices].to(dtype=dtype) * self.cam_scale
         delta_rot = self.delta_axis_angle[camera_indices].to(dtype=dtype)
 
         R_orig = T_original[:, :3, :3]

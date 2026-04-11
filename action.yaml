@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Retry after fixing setup cache usage: build with UV cache redirected to /tmp, then smoke-test and run the full paired bicycle baseline-vs-3R-GS benchmark to produce real scores."
+notes: "Regenerate the prepared bicycle pseudo-MASt3R bundle with world_points, smoke-test baseline and 3R-GS, then run the paired 1500-iteration benchmark with test-time pose-refined evaluation and write real scores."

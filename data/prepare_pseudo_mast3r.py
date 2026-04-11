@@ -162,10 +162,19 @@ def main():
         min_pair_matches=args.min_pair_matches,
     )
 
+    world_points = []
+    for point in recon.points3D.values():
+        rgb = point.color.tolist() if hasattr(point, "color") else [128, 128, 128]
+        world_points.append({
+            "xyz": np.asarray(point.xyz, dtype=np.float64).tolist(),
+            "rgb": [int(c) for c in rgb],
+        })
+
     camera_params = {
         "img_name": img_names,
         "camera_intrinsics": K_dict,
         "camera_extrinsics": extrinsics,
+        "world_points": world_points,
     }
 
     with open(output_dir / "camera_params.json", "w") as f:

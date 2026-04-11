@@ -36,6 +36,7 @@ rm -f /home/user/scoring/scores.json
 
 SMOKE_ITERS="${SMOKE_ITERS:-2}"
 export NUM_ITERS="${NUM_ITERS:-1500}"
+export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-50}"
 
 echo "=== Smoke test on prepared scene (${SMOKE_ITERS} iterations per method) ==="
 NUM_ITERS="$SMOKE_ITERS" bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$SMOKE_BASELINE_DIR"

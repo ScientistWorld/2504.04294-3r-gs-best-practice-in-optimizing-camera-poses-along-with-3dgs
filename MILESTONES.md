@@ -29,4 +29,14 @@
 - The next submission was blocked before scheduling by an environment setup failure on the cluster: `uv` attempted to write into a shared cache path that had exceeded quota.
 - Fixed `environment/setup.sh` to redirect `UV_CACHE_DIR` to `/tmp/uv-cache` during package installation and clean it afterward, so the build no longer depends on the shared `uv` cache quota.
 
+### [2026-04-11 03:49] - method_runs
+- Updated `scripts/download.sh` to stage Mip-NeRF360 in `/home/user/shared/datasets/mipnerf360` and emit a reusable `download_mipnerf360.sh` recipe beside the dataset, matching the workspace sharing policy.
+- Rechecked the submission package after the earlier failed jobs: the current wrappers, evaluator, and run entrypoint are now aligned on the prepared `bicycle_factor4_seed0` scene and the paired baseline-vs-3R-GS benchmark remains the next justified experiment.
+- No completed paired result exists yet, so the highest supported milestone is still `method_runs`.
+
+### [2026-04-11 03:56] - method_runs
+- Closed two fidelity gaps before the next submission: the prepared pseudo-MASt3R export now writes `world_points` from the COLMAP reconstruction, and held-out-view evaluation now performs test-time pose refinement instead of rendering directly from stored train-time pose estimates.
+- Kept the evaluator method-agnostic: pose refinement lives in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) and uses only evaluation-side rendering utilities, preserving the `eval/` vs `method/` separation rule.
+- Revalidated the touched Python modules with `python3 -m py_compile`; `validate.py` still only reports the expected missing-results error because `scoring/scores.json` remains empty until the next job runs.
+
 ## Stop Justification
