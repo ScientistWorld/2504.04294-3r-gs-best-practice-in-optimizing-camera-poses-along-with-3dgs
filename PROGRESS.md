@@ -44,6 +44,10 @@
 ## Results Achieved
 
 - No completed paired training result yet in `scoring/scores.json`.
+- The current submission package is now retuned for a genuine end-to-end test-node completion attempt instead of another long startup-heavy run:
+  - paired baseline and 3R-GS training now default to 600 iterations per method
+  - Gaussian initialization is capped at 10,000 points by default
+  - held-out pose refinement during evaluation defaults to 25 optimization steps
 - `python validate.py` now only fails because `scoring/scores.json` is still empty; the reference schema itself validates.
 - Scheduler audit showed why the previous turn still lacked evidence:
   - one earlier GPU test job failed on a stale `build_correspondence_graph` import mismatch
@@ -78,6 +82,7 @@
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
 - Confirm the updated packaging works on a real scheduled run after the environment-script changes.
 - Re-submit on a GPU test node so the next run prioritizes fast turnaround over queue latency, now that the training/evaluation path has already been audited.
+- Check whether the lighter 600-iteration paired run completes within the 1-hour test-node limit and finally writes `scoring/scores.json`.
 - Measure whether the added point-cloud initialization and test-time pose optimization materially improve the paired bicycle benchmark enough to justify `core_claim`.
 - Verify that the lighter startup path actually survives initialization on the test node and produces the first checkpointed baseline/method pair.
 - Verify that the SH-layout fix lets baseline training complete at least the first logged iterations and produce a checkpoint on the scheduled node.

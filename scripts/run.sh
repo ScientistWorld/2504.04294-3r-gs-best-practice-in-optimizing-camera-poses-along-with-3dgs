@@ -31,12 +31,12 @@ python3 /home/user/data/prepare_pseudo_mast3r.py \
 rm -rf "$BASELINE_DIR" "$METHOD_DIR"
 rm -f /home/user/scoring/scores.json
 
-export NUM_ITERS="${NUM_ITERS:-1500}"
-export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-50}"
+export NUM_ITERS="${NUM_ITERS:-600}"
+export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-25}"
 export NUM_WORKERS="${NUM_WORKERS:-0}"
-export INIT_NUM_GAUSSIANS="${INIT_NUM_GAUSSIANS:-20000}"
+export INIT_NUM_GAUSSIANS="${INIT_NUM_GAUSSIANS:-10000}"
 
-echo "=== Full paired run (${NUM_ITERS} iterations per method, init gaussians=${INIT_NUM_GAUSSIANS}, workers=${NUM_WORKERS}) ==="
+echo "=== Full paired run (${NUM_ITERS} iterations per method, init gaussians=${INIT_NUM_GAUSSIANS}, workers=${NUM_WORKERS}, pose_refine_steps=${POSE_REFINE_STEPS}) ==="
 bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
 bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 

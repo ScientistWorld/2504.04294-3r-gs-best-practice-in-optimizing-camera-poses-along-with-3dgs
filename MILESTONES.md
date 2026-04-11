@@ -93,4 +93,9 @@
 - Since the required `cp310` CUDA wheels now exist locally under `/home/user/wheels/torch`, [`environment/setup.sh`](/home/user/environment/setup.sh) was hardened to prefer those local wheel files over remote PyTorch URLs and only fall back to the URLs if the local wheels are missing.
 - That change is intended to turn the next submission back into a runtime test of the `packaging` fix instead of another long setup retry.
 
+### [2026-04-11 07:27] - method_runs
+- Re-audited the workspace against the official 3R-GS repository and confirmed the local code still contains the paper's required components: MCMC-based Gaussian optimization, the shared MLP pose refiner, and the global epipolar correspondence loss.
+- Confirmed the milestone remains `method_runs` because `scoring/scores.json` is still absent and no scheduled run has yet completed the paired baseline-versus-method benchmark.
+- Retuned the next scheduled job for fast evidence collection on a GPU test node: [`scripts/run.sh`](/home/user/scripts/run.sh) now defaults to 600 iterations per method, 10,000 initial Gaussians, and 25 held-out pose-refinement steps so the next submission prioritizes finishing end-to-end and writing scores.
+
 ## Stop Justification
