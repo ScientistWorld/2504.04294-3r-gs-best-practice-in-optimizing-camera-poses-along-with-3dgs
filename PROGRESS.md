@@ -13,7 +13,7 @@
 - The trainer correctness issues found during audit were fixed:
   - sampled rendering now backpropagates into pose parameters
   - per-camera pose refinement uses the actual sampled camera index
-  - the MLP pose refiner now writes a valid homogeneous transform row `[0, 0, 0, 1]` instead of an invalid all-ones row
+  - refined camera matrices now use a valid homogeneous bottom row in the MLP pose refiner
   - train/test split in the dataset now matches the intended fractional range
   - binary COLMAP loading now exports 3D points for initialization
 - Because released MASt3R outputs are not present in the workspace, I added a deterministic preparation step that converts a COLMAP scene into a pseudo-MASt3R input bundle while preserving the paper algorithm:
@@ -22,7 +22,7 @@
 - Evaluation now has a real scene-level entry point that writes the required score schema:
   - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
   - [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh)
-- The evaluation path now computes LPIPS when the dependency is present, so `scores.json` can mirror the paper metrics more closely.
+  - scene evaluation now also reports LPIPS in addition to PSNR, SSIM, and pose metrics
 - The epipolar loss now matches the intended symmetric geometry more closely:
   - symmetric distances are evaluated on the correct opposite-image points
   - match confidences act as direct multipliers instead of being renormalized away
@@ -38,6 +38,7 @@
 ## Results Achieved
 
 - No completed paired training result yet in `scoring/scores.json`.
+- `python validate.py` now only fails because `scoring/scores.json` is still empty; the reference schema itself validates.
 - Prepared-scene export for `bicycle` completed successfully:
   - 194 images
   - 4,128 correspondence edges
@@ -46,7 +47,6 @@
 ## What Remains
 
 - Run the paired baseline-vs-3R-GS job and inspect whether the method improves PSNR and pose error on the prepared `bicycle` scene.
-- Confirm that the pose-refiner homogeneous-matrix fix changes the actual optimization behavior in the scheduled run.
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
 - Confirm the updated packaging works on a real scheduled run after the environment-script changes.
 
@@ -57,7 +57,6 @@
   - `scripts/evaluate.sh` wrote placeholder JSON instead of real scores
   - `scripts/run.sh` disabled epipolar loss and used ad hoc inline evaluation
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
-- `python validate.py` still fails locally because `scoring/scores.json` is empty until a completed evaluated run exists.
 - The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
 
 ## Deviations from Paper

@@ -112,11 +112,7 @@ def main():
     psnr_values = []
     ssim_values = []
     lpips_values = []
-    try:
-        lpips_metric = LPIPSMetric(net=args.lpips_net, device=device)
-    except Exception:
-        lpips_metric = None
-
+    lpips_metric = LPIPSMetric(net=args.lpips_net, device=device)
     for idx in test_indices:
         gt_image = imageio.imread(image_paths[idx])
         if gt_image.ndim == 3 and gt_image.shape[-1] == 4:
@@ -137,19 +133,17 @@ def main():
         gt_tensor = torch.from_numpy(gt_image).float().unsqueeze(0) / 255.0
         psnr_values.append(float(psnr_metric(rendered_cpu, gt_tensor)))
         ssim_values.append(float(ssim_metric(rendered_cpu, gt_tensor)))
-        if lpips_metric is not None:
-            lpips_values.append(float(lpips_metric.compute(rendered_cpu, gt_tensor)))
+        lpips_values.append(float(lpips_metric(rendered_cpu, gt_tensor)))
 
     pose_metrics = compute_pose_metrics(pred_camtoworlds, gt_camtoworlds, scale_aligned=True)
     result = {
         "avg_psnr": float(np.mean(psnr_values)),
         "avg_ssim": float(np.mean(ssim_values)),
+        "avg_lpips": float(np.mean(lpips_values)),
         "avg_rot_error": float(pose_metrics["rotation_error_avg"]),
         "avg_ate_m": float(pose_metrics["ate_rmse"]),
         "num_gaussians": int(checkpoint_meta.get("num_gaussians", len(splats["means"]))),
     }
-    if lpips_values:
-        result["avg_lpips"] = float(np.mean(lpips_values))
 
     merge_scores(output_path, args.experiment_name, args.method_name, result)
     print(json.dumps(result, indent=2))
