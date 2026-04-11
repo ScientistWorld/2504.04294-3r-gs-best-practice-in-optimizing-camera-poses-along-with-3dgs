@@ -267,7 +267,11 @@ def main():
         ssim_values.append(float(ssim_metric(rendered_cpu, gt_tensor)))
         lpips_values.append(float(lpips_metric(rendered_cpu, gt_tensor)))
 
-    pose_metrics = compute_pose_metrics(pred_camtoworlds, gt_camtoworlds, scale_aligned=True)
+    pose_metrics = compute_pose_metrics(
+        pred_camtoworlds[train_indices],
+        gt_camtoworlds[train_indices],
+        scale_aligned=True,
+    )
     result = {
         "avg_psnr": float(np.mean(psnr_values)),
         "avg_ssim": float(np.mean(ssim_values)),
@@ -275,6 +279,7 @@ def main():
         "avg_rot_error": float(pose_metrics["rotation_error_avg"]),
         "avg_ate_m": float(pose_metrics["ate_rmse"]),
         "num_gaussians": int(checkpoint_meta.get("num_gaussians", len(splats["means"]))),
+        "num_pose_views": len(train_indices),
         "num_test_views": len(test_indices),
     }
 

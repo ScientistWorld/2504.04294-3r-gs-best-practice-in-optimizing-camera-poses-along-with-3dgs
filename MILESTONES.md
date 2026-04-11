@@ -39,4 +39,15 @@
 - Kept the evaluator method-agnostic: pose refinement lives in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) and uses only evaluation-side rendering utilities, preserving the `eval/` vs `method/` separation rule.
 - Revalidated the touched Python modules with `python3 -m py_compile`; `validate.py` still only reports the expected missing-results error because `scoring/scores.json` remains empty until the next job runs.
 
+### [2026-04-11 04:18] - method_runs
+- Re-audited the workspace after handoff and confirmed the current code is a real 3R-GS reproduction rather than a surrogate: the trainer still contains 3DGS-MCMC, the shared embedding-driven MLP pose refiner, and the global epipolar correspondence loss.
+- Confirmed the milestone cannot yet be restored because `scoring/scores.json` is still empty and the last submitted full job (`96dea681-849`) never left the queue.
+- Removed the redundant smoke stage from [`scripts/run.sh`](/home/user/scripts/run.sh) so the next GPU test-node submission uses its full runtime budget on the paired benchmark and evaluation.
+
+### [2026-04-11 04:13] - method_runs
+- Audited the inherited workspace against the paper, the official repository, and the current scheduler artifacts before restoring any milestone claim.
+- Confirmed the implementation is still the paper’s actual algorithmic family rather than a surrogate, but no completed paired run has yet written real scores, so `core_claim` is still unsupported.
+- Regenerated the prepared `bicycle_factor4_seed0` pseudo-MASt3R scene on disk so the exported `world_points` are actually present for the next run.
+- Fixed one remaining evaluation-fidelity mismatch: pose metrics now score only the optimized training views, while held-out views remain reserved for test-time pose-refined rendering evaluation.
+
 ## Stop Justification

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Regenerate the prepared bicycle pseudo-MASt3R bundle with world_points, smoke-test baseline and 3R-GS, then run the paired 1500-iteration benchmark with test-time pose-refined evaluation and write real scores."
+notes: "Audit-complete paired bicycle benchmark: regenerate the prepared pseudo-MASt3R bundle, smoke-test baseline and 3R-GS, then run the paired 1500-iteration experiment with test-time pose-refined held-out evaluation and train-view pose scoring to write the first real scores.json."

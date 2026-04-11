@@ -28,6 +28,7 @@
   - symmetric distances are evaluated on the correct opposite-image points
   - match confidences act as direct multipliers instead of being renormalized away
 - The prepared pseudo-MASt3R export now includes a reconstruction point cloud in `camera_params.json` under `world_points`, so `mast3r`-mode training can initialize Gaussians from scene points rather than falling back to camera-center jitter.
+- The prepared `bicycle_factor4_seed0` scene has now been regenerated with that export path, and `camera_params.json` contains 54,275 `world_points`.
 - The job entrypoint now runs a paired experiment:
   - baseline direct-pose training
   - 3R-GS training
@@ -54,8 +55,11 @@
   - perturbed initial poses plus ground-truth pose arrays
 - The next submission state is now internally consistent:
   - `scripts/download.sh` pulls from the shared dataset location used by the wrappers
-  - `scripts/run.sh` prepares the pseudo-MASt3R scene, smoke-tests both methods, then runs the paired 1,500-iteration benchmark
+  - `scripts/run.sh` prepares the pseudo-MASt3R scene and runs the paired 1,500-iteration benchmark directly, without a redundant smoke phase that would consume test-node time
   - `scripts/evaluate.sh` now forwards configurable test-time pose refinement settings into `eval/run_scene_eval.py`
+- The last submitted full GPU job (`96dea681-849`) never started and remained queued, so the workspace still lacks empirical evidence despite the repaired code path.
+- A fresh audit found one remaining evaluation fidelity issue and corrected it:
+  - pose metrics are now computed on the optimized training cameras only, matching the actual train/test split and the official code path more closely
 
 ## What Remains
 
@@ -63,6 +67,7 @@
 - Convert the now-audited runnable pipeline into actual evidence by completing one scheduled end-to-end paired run that writes `scoring/scores.json`.
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
 - Confirm the updated packaging works on a real scheduled run after the environment-script changes.
+- Re-submit on a GPU test node so the next run prioritizes fast turnaround over queue latency, now that the training/evaluation path has already been audited.
 - Measure whether the added point-cloud initialization and test-time pose optimization materially improve the paired bicycle benchmark enough to justify `core_claim`.
 
 ## Issues Encountered
@@ -84,3 +89,4 @@
 - This is a data/input substitution, not an algorithm substitution. The submitted method still runs the paper’s three-part optimization recipe; only the source of the imperfect initialization and correspondences differs.
 - The minimum benchmark is now tied to the paper’s single-scene bicycle numbers instead of the paper’s 12-scene averages. This is intentional: the current reproduction target is a concrete core-claim check, not a claim of reproducing the full aggregate tables yet.
 - The evaluation protocol is now closer to the paper because held-out views undergo test-time pose refinement, but the initialization still comes from aligned ground-truth test poses in the prepared benchmark rather than the paper’s exact released MASt3R-SfM assets.
+- Pose accuracy on the scaled-down benchmark is now reported on training cameras only, while held-out images are reserved for test-time refined novel-view evaluation. This matches the split actually used by the runnable benchmark more faithfully than scoring all cameras with the stored training-time poses.
