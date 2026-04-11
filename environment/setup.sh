@@ -5,6 +5,9 @@ set -euo pipefail
 echo "=== 3R-GS setup ==="
 echo "Python version: $(python3 --version)"
 
+export UV_CACHE_DIR=/tmp/uv-cache
+mkdir -p "$UV_CACHE_DIR"
+
 uv pip install --system \
     torch==2.5.1 \
     torchvision==0.20.1 \
@@ -25,5 +28,7 @@ python3 -c "import gsplat; print('gsplat OK')"
 python3 -c "import pycolmap; print('pycolmap OK')"
 python3 -c "import lpips; print('lpips OK')"
 python3 -c "import numpy, scipy, skimage, PIL; print('science OK')"
+
+rm -rf "$UV_CACHE_DIR"
 
 echo "=== Setup complete ==="

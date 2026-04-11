@@ -25,4 +25,8 @@
 - Verified that the current workspace scripts now target the prepared pseudo-MASt3R scene consistently (`scripts/run.sh`, `scripts/baseline.sh`, `scripts/method.sh`, `scripts/evaluate.sh`), and that the trainer/evaluator modules pass local syntax checks.
 - Hardened `scripts/run.sh` with an in-job smoke stage on the prepared scene before the full paired run so the next submission can fail fast on integration errors instead of burning a full job without producing scores.
 
+### [2026-04-11 01:58] - method_runs
+- The next submission was blocked before scheduling by an environment setup failure on the cluster: `uv` attempted to write into a shared cache path that had exceeded quota.
+- Fixed `environment/setup.sh` to redirect `UV_CACHE_DIR` to `/tmp/uv-cache` during package installation and clean it afterward, so the build no longer depends on the shared `uv` cache quota.
+
 ## Stop Justification

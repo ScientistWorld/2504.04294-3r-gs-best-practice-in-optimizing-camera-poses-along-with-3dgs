@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Smoke-test the prepared-scene baseline and 3R-GS paths inside the job, then run the full paired bicycle benchmark for 1500 iterations per method and write real scores."
+notes: "Retry after fixing setup cache usage: build with UV cache redirected to /tmp, then smoke-test and run the full paired bicycle baseline-vs-3R-GS benchmark to produce real scores."
