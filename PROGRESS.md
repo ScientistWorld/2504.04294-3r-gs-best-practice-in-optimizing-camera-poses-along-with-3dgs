@@ -58,6 +58,9 @@
   - the pose refiner now defaults to `embedding_dim=64` and a two-layer 64-wide MLP
   - the epipolar term now uses the official early-only activation window instead of a custom linear decay
   - the extra local pose-refiner regularization term has been removed
+- The trainer now also matches the official SH initialization more closely:
+  - when `--sh_degree 0` is used, Gaussian colors are initialized as degree-0 SH DC coefficients instead of raw RGB values
+  - `python3 -m py_compile` still passes after this fix, and `python3 validate.py` still passes structurally with only the expected missing-results condition
 - The current submission package is now retuned for a genuine end-to-end test-node completion attempt instead of another long startup-heavy run:
   - paired baseline and 3R-GS training now default to 600 iterations per method
   - Gaussian initialization is capped at 10,000 points by default

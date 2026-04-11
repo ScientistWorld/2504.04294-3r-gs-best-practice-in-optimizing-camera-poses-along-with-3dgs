@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-11 20:36] - method_runs
+- Rechecked the official 3R-GS release one more time against the local runnable path: the current workspace still contains the paper method rather than a surrogate, with the expected `mcmc` training mode, shared-MLP pose refinement, and early-only epipolar loss.
+- Fixed one remaining trainer fidelity gap in [`method/train.py`](/home/user/method/train.py): SH-mode Gaussian initialization now stores degree-0 spherical-harmonic DC coefficients instead of raw RGB when `--sh_degree 0`, matching the official implementation more closely.
+- Re-ran lightweight validation after the fix: `python3 -m py_compile` passes on the runnable Python modules and `python3 validate.py` passes structurally with only the expected missing-results condition, so the next justified action remains a 1-GPU test-node submission.
+
 ### [2026-04-11 17:12] - method_runs
 - Revalidated the runnable path before the next submission: `python3 -m py_compile` passes on the trainer, pose modules, evaluator, and pseudo-MASt3R preparation script, and `python3 validate.py` again confirms that the only missing artifact is `scoring/scores.json`.
 - Rechecked the actual cluster entrypoints (`scripts/run.sh`, `scripts/baseline.sh`, `scripts/method.sh`, `scripts/evaluate.sh`, `scripts/reproduce.sh`) against the paper setup; the paired bicycle benchmark still targets the intended baseline-versus-3R-GS comparison with the paper components enabled only on the method side.

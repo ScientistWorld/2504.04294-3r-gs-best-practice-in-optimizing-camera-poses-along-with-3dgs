@@ -274,11 +274,13 @@ def initialize_gaussians_from_points(
 
     # Colors / SH coefficients. gsplat expects [N, K, 3] when sh_degree is set,
     # including the degree-0 case where K=1 and only the DC term is active.
+    # Match the official 3R-GS initialization by storing the DC SH coefficient
+    # instead of raw RGB in the first band.
     colors_t = torch.from_numpy(colors).to(device)
     if sh_degree is not None:
         num_bases = (sh_degree + 1) ** 2
         sh_colors = torch.zeros((N, num_bases, 3), dtype=colors_t.dtype, device=device)
-        sh_colors[:, 0, :] = colors_t
+        sh_colors[:, 0, :] = rgb_to_sh(colors_t)
         colors_t = sh_colors
 
     return {
@@ -289,6 +291,11 @@ def initialize_gaussians_from_points(
         "opacities": opacities,
         "num_gaussians": N,
     }
+
+
+def rgb_to_sh(rgb: torch.Tensor) -> torch.Tensor:
+    """Convert RGB values in [0, 1] to degree-0 SH coefficients."""
+    return (rgb - 0.5) / 0.28209479177387814
 
 
 def initialize_gaussians_from_dataset(
