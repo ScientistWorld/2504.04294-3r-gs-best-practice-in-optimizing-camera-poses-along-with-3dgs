@@ -103,9 +103,9 @@ def parse_args() -> argparse.Namespace:
                         help="Enable learning rate scheduling")
 
     # MLP pose refiner
-    parser.add_argument("--embedding_dim", type=int, default=32,
+    parser.add_argument("--embedding_dim", type=int, default=64,
                         help="Embedding dimension for MLP pose refiner")
-    parser.add_argument("--hidden_dims", type=int, nargs=2, default=[64, 128],
+    parser.add_argument("--hidden_dims", type=int, nargs=2, default=[64, 64],
                         help="Hidden layer dimensions for MLP pose refiner")
     parser.add_argument("--no_pose_refiner", action="store_true",
                         help="Disable pose refiner (use raw MASt3R poses)")
@@ -922,13 +922,10 @@ class GaussianTrainer:
         if self.args.no_epipolar_loss or self.correspondences is None:
             return None
 
-        # Decay geometric loss after geo_decay_iter
-        if self.iter_idx >= self.args.geo_decay_iter:
+        # Match the official 3R-GS schedule: epipolar supervision is enabled
+        # only during the early stage, then switched off entirely.
+        if self.iter_idx <= 0 or self.iter_idx >= self.args.geo_decay_iter:
             return None
-
-        # Compute decay factor
-        decay = max(0.0, 1.0 - self.iter_idx / self.args.geo_decay_iter)
-        geo_weight = self.args.lambda_geo * decay
 
         viewmats = self.get_all_viewmats_for_epipolar()
         Ks = self.dataset.Ks.to(self.device)
@@ -941,7 +938,7 @@ class GaussianTrainer:
             max_corr_per_pair=self.args.max_corr_per_pair,
         )
 
-        return geo_weight * geo_loss
+        return self.args.lambda_geo * geo_loss
 
     def training_step(self) -> Dict[str, float]:
         """
@@ -999,12 +996,6 @@ class GaussianTrainer:
         metrics["loss_opacity"] = reg_losses["opacity"].item()
         metrics["loss_covariance"] = reg_losses["covariance"].item()
         metrics["loss_reg"] = reg_loss.item()
-
-        # Pose refiner regularization
-        if self.pose_refiner is not None:
-            pose_reg = self.pose_refiner.regularization_loss()
-            total_loss = total_loss + 0.001 * pose_reg  # Small weight
-            metrics["loss_pose_reg"] = pose_reg.item()
 
         # Geometric loss
         geo_loss = self.compute_geometric_loss()

@@ -45,6 +45,14 @@
 ## Results Achieved
 
 - No completed paired training result yet in `scoring/scores.json`.
+- The current workspace state has now been revalidated directly from the checked-out files instead of inferred from stale scheduler logs:
+  - `environment/setup.sh` no longer references `/home/user/wheels` and now installs only the small runtime dependencies on top of the CUDA PyTorch base container.
+  - `python3 -m py_compile` succeeds for the full runnable path (`method/train.py`, `method/pose_refiner.py`, `method/data_utils.py`, `method/epipolar_loss.py`, `eval/run_scene_eval.py`, `eval/evaluate_scene.py`, `eval/metrics.py`, `eval/pose_metrics.py`, `data/prepare_pseudo_mast3r.py`).
+  - `python3 validate.py` passes with the expected message that `scores.json` is still absent.
+- A final official-repo fidelity pass tightened the runnable trainer toward the released recipe:
+  - the pose refiner now defaults to `embedding_dim=64` and a two-layer 64-wide MLP
+  - the epipolar term now uses the official early-only activation window instead of a custom linear decay
+  - the extra local pose-refiner regularization term has been removed
 - The current submission package is now retuned for a genuine end-to-end test-node completion attempt instead of another long startup-heavy run:
   - paired baseline and 3R-GS training now default to 600 iterations per method
   - Gaussian initialization is capped at 10,000 points by default
@@ -101,6 +109,7 @@
 
 ## What Remains
 
+- Submit the current validated package so the scheduler actually exercises the newer base-container-plus-lightweight-setup environment rather than the older local-wheel build path shown in stale logs.
 - Run the paired baseline-vs-3R-GS job and inspect whether the method improves PSNR and pose error on the prepared `bicycle` scene.
 - Convert the now-audited runnable pipeline into actual evidence by completing one scheduled end-to-end paired run that writes `scoring/scores.json`.
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
@@ -121,6 +130,7 @@
 
 ## Issues Encountered
 
+- Some scheduler artifacts in `logs/` still reflect the superseded local-wheel setup path, so they cannot be treated as the state of the current workspace without re-reading `environment/setup.sh` and `environment/container.def`.
 - The original workspace scripts were not scientifically usable as submitted:
   - baseline and method wrappers used nonexistent CLI flags
   - `scripts/evaluate.sh` wrote placeholder JSON instead of real scores

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry environment build with PyTorch moved into the base CUDA container and a lightweight setup.sh for only gsplat/pycolmap/lpips plus metric deps. If the build succeeds, run the 1-GPU test-node paired bicycle benchmark and write the first real scoring/scores.json."
+notes: "Submit the revalidated current package after tightening method fidelity to the official repo (pose-refiner defaults and epipolar-loss schedule). Run the 1-GPU test-node 600-iteration paired bicycle baseline-vs-3R-GS benchmark and write the first real scoring/scores.json."

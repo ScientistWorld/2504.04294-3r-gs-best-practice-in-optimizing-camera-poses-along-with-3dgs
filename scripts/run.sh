@@ -18,6 +18,8 @@ EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
 
 echo "=== 3R-GS paired experiment ==="
 date
+echo "Source scene: $SOURCE_SCENE"
+echo "Prepared scene: $PREPARED_SCENE"
 
 python3 /home/user/data/prepare_pseudo_mast3r.py \
     --scene_dir "$SOURCE_SCENE" \

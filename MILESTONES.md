@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-11 09:26] - method_runs
+- Revalidated the current workspace after the last failed submission rather than relying on stale logs: the files on disk now use the CUDA PyTorch base container plus a lightweight `setup.sh` that installs only project-specific packages (`gsplat`, `pycolmap`, `lpips`, `packaging`, `numpy`, `scipy`, `Pillow`, `imageio`).
+- Re-ran static validation on the runnable path: `python3 -m py_compile` passes for the trainer, pose modules, evaluator, and pseudo-MASt3R preparation script, and `python3 validate.py` passes structurally with only the expected missing-results condition.
+- Tightened method fidelity against the official 3R-GS release before resubmission: the MLP pose refiner now defaults to the official width-64 / two-layer shape more closely, the epipolar term now follows the official early-only on/off schedule, and the extra local pose-refiner regularization was removed.
+- Confirmed the remaining evidence gap is still just the absence of a completed paired run that writes `scoring/scores.json`, so the next justified action remains a fresh 1-GPU test-node submission on the current 600-iteration paired bicycle benchmark.
+
 ### [2026-04-11 08:29] - method_runs
 - The previous resubmission never reached the queue because the scheduler setup sandbox could not see `/home/user/wheels`, so the local-wheel-only `setup.sh` failed immediately before any job was launched.
 - Reworked the environment packaging with a concrete fix: [`environment/container.def`](/home/user/environment/container.def) now uses a CUDA PyTorch runtime base image, and [`environment/setup.sh`](/home/user/environment/setup.sh) is reduced to installing only the smaller project-specific Python packages.
