@@ -5,6 +5,13 @@ set -euo pipefail
 
 cd /home/user
 
+export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"
+if [ ! -x "$CUDA_HOME/bin/nvcc" ] && [ -d /usr/local/cuda-12.1 ]; then
+    export CUDA_HOME=/usr/local/cuda-12.1
+fi
+export PATH="$CUDA_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
+
 SCENE_NAME="bicycle"
 if [ -d "/home/user/shared/datasets/mipnerf360/${SCENE_NAME}" ]; then
     SOURCE_SCENE="/home/user/shared/datasets/mipnerf360/${SCENE_NAME}"
@@ -22,12 +29,15 @@ echo "Source scene: $SOURCE_SCENE"
 echo "Prepared scene: $PREPARED_SCENE"
 
 python3 - <<'PY'
+import os
 import torch
+import torch.utils.cpp_extension as jit
 from gsplat.cuda._backend import _C
 
 assert torch.cuda.is_available(), "Torch CUDA is unavailable"
+assert jit._find_cuda_home(), f"CUDA toolkit not found (CUDA_HOME={os.environ.get('CUDA_HOME')})"
 assert _C is not None, "gsplat CUDA backend failed to load"
-print("Preflight OK: torch CUDA and gsplat CUDA backend are available")
+print(f"Preflight OK: torch CUDA available, CUDA_HOME={os.environ.get('CUDA_HOME')}, find_cuda_home={jit._find_cuda_home()}")
 PY
 
 python3 /home/user/data/prepare_pseudo_mast3r.py \

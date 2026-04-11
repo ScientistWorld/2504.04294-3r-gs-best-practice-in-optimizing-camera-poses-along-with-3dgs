@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-11 20:39] - method_runs
+- Audited the existing workspace again before restoring any milestone: the implementation is still the paper method rather than a surrogate, but `core_claim` remains unsupported because the latest scheduled run (`2faba91c-9e6`) still failed before writing `scoring/scores.json`.
+- Isolated the concrete blocker from real job logs: `gsplat` was installed without a usable compiled CUDA backend, so training died on the first rasterization call after logging `gsplat: No CUDA toolkit found`.
+- Fixed the environment and launch path for the next retry: [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `gsplat` from the local source tree so the CUDA extension is built during setup, [`environment/container.def`](/home/user/environment/container.def) now exports `CUDA_HOME`, and [`scripts/run.sh`](/home/user/scripts/run.sh) now performs an explicit CUDA-toolkit discovery preflight before spending time on scene preparation or training.
+
 ### [2026-04-11 20:36] - method_runs
 - Rechecked the official 3R-GS release one more time against the local runnable path: the current workspace still contains the paper method rather than a surrogate, with the expected `mcmc` training mode, shared-MLP pose refinement, and early-only epipolar loss.
 - Fixed one remaining trainer fidelity gap in [`method/train.py`](/home/user/method/train.py): SH-mode Gaussian initialization now stores degree-0 spherical-harmonic DC coefficients instead of raw RGB when `--sh_degree 0`, matching the official implementation more closely.

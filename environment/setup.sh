@@ -8,11 +8,18 @@ echo "Python version: $(python3 --version)"
 export UV_CACHE_DIR=/home/user/tmp/uv-cache
 mkdir -p "$UV_CACHE_DIR"
 mkdir -p "$UV_CACHE_DIR/tmp"
+export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"
+if [ ! -x "$CUDA_HOME/bin/nvcc" ] && [ -d /usr/local/cuda-12.1 ]; then
+    export CUDA_HOME=/usr/local/cuda-12.1
+fi
+export PATH="$CUDA_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
 
-# PyTorch and torchvision are provided by the base container so setup only
-# installs the smaller project-specific runtime dependencies.
+# PyTorch and torchvision are provided by the base container. Install gsplat
+# from the local source tree so the CUDA extension is built during setup
+# instead of relying on a runtime JIT fallback.
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
-    gsplat==1.5.3 \
+    /home/user/gsplat_repo \
     ninja==1.11.1.3 \
     lpips==0.1.4 \
     packaging==24.2 \
@@ -25,9 +32,17 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
 # The evaluator uses the in-repo PyTorch SSIM implementation, so scikit-image
 # is not required in the runtime environment.
 
+echo "CUDA_HOME=$CUDA_HOME"
+which nvcc
+nvcc --version | head -n 1
 python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
 python3 -c "import torchvision; print(f'torchvision {torchvision.__version__}')"
 python3 -c "import gsplat; print('gsplat OK')"
+python3 -c "import gsplat.csrc; print('gsplat.csrc OK')"
+python3 - <<'PY'
+import torch.utils.cpp_extension as jit
+print(f'find_cuda_home={jit._find_cuda_home()}')
+PY
 python3 - <<'PY'
 from gsplat.cuda._backend import _C
 

@@ -38,6 +38,10 @@
   - reference now includes a paper-grounded `mipnerf360_bicycle_core` experiment
   - scoring docs are filled for the bicycle core benchmark
   - environment packaging now follows the intended split between `container.def` and `setup.sh`
+- The environment fix for the next retry is now targeted at the actual scheduler failure rather than a generic rebuild:
+  - the latest failed run (`2faba91c-9e6`) showed that the baseline entered training and then crashed on the first `gsplat` rasterization call because the CUDA backend was unavailable
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `gsplat` from the local source tree so the CUDA extension is built during setup instead of relying on lazy runtime JIT
+  - [`environment/container.def`](/home/user/environment/container.def) and [`scripts/run.sh`](/home/user/scripts/run.sh) now export `CUDA_HOME` explicitly and assert that PyTorch/`torch.utils.cpp_extension` can discover the CUDA toolkit before training starts
 - Dataset acquisition now follows the shared-data requirement more closely:
   - [`scripts/download.sh`](/home/user/scripts/download.sh) now stages Mip-NeRF360 under `/home/user/shared/datasets/mipnerf360`
   - the same script also writes a reusable download recipe at `/home/user/shared/datasets/mipnerf360/download_mipnerf360.sh`
