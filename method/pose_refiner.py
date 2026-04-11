@@ -228,10 +228,10 @@ class PoseRefiner(nn.Module):
         t_delta_in_world = torch.bmm(R_orig, delta_t_expanded).squeeze(-1)  # (N, 3)
         t_corrected = t_orig + t_delta_in_world    # (N, 3)
 
-        # Build refined 4x4 transformation matrices
-        ones_col = torch.ones(N, 1, 1, device=device, dtype=dtype)
-        refined_T = torch.cat([R_corrected, t_corrected.unsqueeze(-1)], dim=-1)  # (N, 3, 4)
-        refined_T = torch.cat([refined_T, ones_col.expand(N, 1, 4)], dim=1)       # (N, 4, 4)
+        # Build refined 4x4 transformation matrices with a valid homogeneous row.
+        refined_T = torch.eye(4, device=device, dtype=dtype).unsqueeze(0).repeat(N, 1, 1)
+        refined_T[:, :3, :3] = R_corrected
+        refined_T[:, :3, 3] = t_corrected
 
         if single_pose:
             refined_T = refined_T.squeeze(0)

@@ -27,7 +27,7 @@ python3 /home/user/data/prepare_pseudo_mast3r.py \
 rm -rf "$BASELINE_DIR" "$METHOD_DIR"
 rm -f /home/user/scoring/scores.json
 
-export NUM_ITERS=800
+export NUM_ITERS="${NUM_ITERS:-1500}"
 bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
 bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 

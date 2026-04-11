@@ -14,7 +14,7 @@ import torch
 from gsplat import rasterization
 
 from eval.evaluate_scene import load_checkpoint
-from eval.metrics import psnr_metric, ssim_metric
+from eval.metrics import LPIPSMetric, psnr_metric, ssim_metric
 from eval.pose_metrics import compute_pose_metrics
 
 
@@ -89,6 +89,7 @@ def main():
     parser.add_argument("--train_split", nargs=2, type=float, default=(0.0, 0.8))
     parser.add_argument("--device", default="cuda", type=str)
     parser.add_argument("--sh_degree", default=0, type=int)
+    parser.add_argument("--lpips_net", default="alex", type=str)
     args = parser.parse_args()
 
     device = args.device if torch.cuda.is_available() else "cpu"
@@ -110,6 +111,12 @@ def main():
 
     psnr_values = []
     ssim_values = []
+    lpips_values = []
+    try:
+        lpips_metric = LPIPSMetric(net=args.lpips_net, device=device)
+    except Exception:
+        lpips_metric = None
+
     for idx in test_indices:
         gt_image = imageio.imread(image_paths[idx])
         if gt_image.ndim == 3 and gt_image.shape[-1] == 4:
@@ -130,6 +137,8 @@ def main():
         gt_tensor = torch.from_numpy(gt_image).float().unsqueeze(0) / 255.0
         psnr_values.append(float(psnr_metric(rendered_cpu, gt_tensor)))
         ssim_values.append(float(ssim_metric(rendered_cpu, gt_tensor)))
+        if lpips_metric is not None:
+            lpips_values.append(float(lpips_metric.compute(rendered_cpu, gt_tensor)))
 
     pose_metrics = compute_pose_metrics(pred_camtoworlds, gt_camtoworlds, scale_aligned=True)
     result = {
@@ -139,6 +148,8 @@ def main():
         "avg_ate_m": float(pose_metrics["ate_rmse"]),
         "num_gaussians": int(checkpoint_meta.get("num_gaussians", len(splats["means"]))),
     }
+    if lpips_values:
+        result["avg_lpips"] = float(np.mean(lpips_values))
 
     merge_scores(output_path, args.experiment_name, args.method_name, result)
     print(json.dumps(result, indent=2))

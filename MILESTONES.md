@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-11 01:34] - method_runs
+- Audited the official 3R-GS repository against the local trainer and confirmed the local code still follows the paper's algorithmic structure: MCMC 3DGS, MLP pose refinement, and global epipolar supervision.
+- Fixed a critical pose-refiner bug where refined 4x4 camera transforms were being emitted with an invalid homogeneous bottom row instead of `[0, 0, 0, 1]`.
+- Upgraded the prepared-scene evaluator to compute LPIPS when available so the reproduced score file better matches the paper's reported metrics.
+- Increased the paired benchmark job budget to 1,500 iterations per run to make the next submission more informative than a pure smoke test.
+
 ### [2026-04-11 00:55] - method_runs
 - Audited the existing 3R-GS scaffold against the paper and the official repository.
 - Fixed two correctness bugs in pose optimization: the sampled render path no longer detaches pose gradients, and single-camera refinement now uses the selected camera index instead of always camera 0.
