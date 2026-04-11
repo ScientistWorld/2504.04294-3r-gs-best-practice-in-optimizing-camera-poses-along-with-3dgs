@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry after removing all setup-time dependencies on untracked local wheels: install exact cu121 PyTorch wheels from official URLs plus pinned deps, then run the audited paired 1500-iteration bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."
+notes: "Retry after forcing uv cache and temp extraction into /tmp during setup: install exact cu121 PyTorch wheels plus pinned deps, then run the audited paired 1500-iteration bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."

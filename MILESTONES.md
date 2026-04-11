@@ -67,4 +67,8 @@
 - Another environment retry showed the same sandbox-visibility issue also affects the local CUDA `torch` wheels, so hard path references under `/home/user/wheels/torch` are not reliable during setup.
 - Reworked [`environment/setup.sh`](/home/user/environment/setup.sh) to install the exact `cu121` PyTorch wheels from the official upstream URLs using the detected runtime ABI tag, while keeping the remaining dependencies pinned by version.
 
+### [2026-04-11 04:53] - method_runs
+- The next environment failure isolated the remaining setup issue to cluster storage policy rather than dependency selection: `uv` was still extracting the large PyTorch wheel under the scheduler-managed shared cache path and hit a disk quota error there.
+- Updated [`environment/setup.sh`](/home/user/environment/setup.sh) so the `uv pip install` command itself is invoked with `UV_CACHE_DIR=/tmp/uv-cache` and `TMPDIR=/tmp/uv-cache/tmp`, forcing wheel download and extraction into node-local temporary storage.
+
 ## Stop Justification

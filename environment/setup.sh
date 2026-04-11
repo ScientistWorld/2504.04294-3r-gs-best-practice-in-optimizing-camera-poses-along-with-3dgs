@@ -7,6 +7,7 @@ echo "Python version: $(python3 --version)"
 
 export UV_CACHE_DIR=/tmp/uv-cache
 mkdir -p "$UV_CACHE_DIR"
+mkdir -p "$UV_CACHE_DIR/tmp"
 
 PYTAG="$(python3 - <<'PY'
 import sys
@@ -36,7 +37,7 @@ TORCHVISION_WHEEL_URL="https://download.pytorch.org/whl/cu121/torchvision-0.20.1
 # sandbox does not reliably expose untracked workspace wheel files. The rest of
 # the stack is pinned by version and can resolve from local --find-links caches
 # when available or from the package index otherwise.
-uv pip install --system \
+env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     "${FIND_LINKS_ARGS[@]}" \
     "$TORCH_WHEEL_URL" \
     "$TORCHVISION_WHEEL_URL" \
