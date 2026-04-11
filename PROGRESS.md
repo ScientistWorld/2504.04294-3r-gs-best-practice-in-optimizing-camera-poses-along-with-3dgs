@@ -68,6 +68,8 @@
 - That run exposed the next real implementation bug: the code was enabling `gsplat` spherical-harmonics mode with `--sh_degree 0` while still passing colors as `[N, 3]` RGB values instead of the required `[N, K, 3]` SH coefficient tensor.
 - The latest retry (`7cfdc435-cf6`) confirmed the SH-layout patch worked: the previous `colors.shape` assertion disappeared, and execution advanced deeper into `gsplat`'s CUDA wrapper before failing with `ModuleNotFoundError: No module named 'packaging'`.
 - That means the current blocker has moved back to the environment layer, but it is now a narrow missing Python dependency rather than a broad build or runtime integration failure.
+- The follow-up environment rebuild then timed out during setup, which is consistent with re-downloading and unpacking the large CUDA PyTorch wheel after a tiny dependency change.
+- The setup script now prefers the local `/home/user/wheels/torch/*cp310*.whl` files already present in the workspace and only falls back to the PyTorch download URLs if those wheel files are unavailable.
 
 ## What Remains
 
@@ -80,6 +82,7 @@
 - Verify that the lighter startup path actually survives initialization on the test node and produces the first checkpointed baseline/method pair.
 - Verify that the SH-layout fix lets baseline training complete at least the first logged iterations and produce a checkpoint on the scheduled node.
 - Rebuild the environment with the missing `packaging` dependency included and confirm training progresses past the first `gsplat` CUDA backend import.
+- Confirm the setup-time optimization eliminates the rebuild timeout and gets the environment back to the point where the `packaging` fix can be exercised on the GPU test node.
 
 ## Issues Encountered
 
@@ -97,6 +100,7 @@
 - The first real compute run reached method code execution, but the worker node died during baseline startup on the GPU test resource before the first training iteration was logged. The next submission reduces startup pressure by honoring `--init_num_gaussians`, forcing `num_workers=0`, and dropping the initial checkpoint save from the wrappers.
 - The next compute run proved the startup hardening was correct and reduced the failure to an actual renderer integration bug: `gsplat` rejected the color tensor because the trainer requested SH rendering (`sh_degree=0`) but initialized and checkpointed colors in plain RGB layout. The current patch promotes colors to SH coefficients with a populated DC term and keeps checkpoint loading backward-compatible with earlier RGB-only checkpoints.
 - The next test-node run proved the SH patch was correct and surfaced a missing runtime dependency in the overlay instead: `gsplat` imports `packaging.version` from its CUDA backend wrapper, but `packaging` was not included in [`environment/setup.sh`](/home/user/environment/setup.sh). The setup script now installs and validates `packaging==24.2`.
+- The subsequent environment rebuild failed with a 20-minute setup timeout before any new job launched. Because the required `cp310` CUDA wheels are now present under `/home/user/wheels/torch`, [`environment/setup.sh`](/home/user/environment/setup.sh) was updated to prefer those local wheel files over the remote PyTorch URLs, reducing rebuild time and network dependence.
 - The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
 
 ## Deviations from Paper

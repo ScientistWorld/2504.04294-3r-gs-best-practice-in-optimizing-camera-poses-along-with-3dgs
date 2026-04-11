@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry after rebuilding the environment with packaging installed: verify the paired bicycle baseline-vs-3R-GS run gets past gsplat backend import and reaches logged training iterations on the GPU test node."
+notes: "Retry after setup hardening: use local cp310 torch/torchvision wheels during environment rebuild, keep packaging installed, and verify the paired bicycle run gets past gsplat backend import on the GPU test node."

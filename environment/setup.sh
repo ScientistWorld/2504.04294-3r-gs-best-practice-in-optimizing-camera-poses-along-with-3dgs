@@ -30,17 +30,37 @@ for wheel_dir in "${WHEEL_DIRS[@]}"; do
     fi
 done
 
+TORCH_WHEEL_PATH="/home/user/wheels/torch/torch-2.5.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
+TORCHVISION_WHEEL_PATH="/home/user/wheels/torch/torchvision-0.20.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
 TORCH_WHEEL_URL="https://download.pytorch.org/whl/cu121/torch-2.5.1%2Bcu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
 TORCHVISION_WHEEL_URL="https://download.pytorch.org/whl/cu121/torchvision-0.20.1%2Bcu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
 
+if [ -f "$TORCH_WHEEL_PATH" ]; then
+    TORCH_SPEC="$TORCH_WHEEL_PATH"
+    echo "Using local torch wheel: $TORCH_WHEEL_PATH"
+else
+    TORCH_SPEC="$TORCH_WHEEL_URL"
+    echo "Using remote torch wheel: $TORCH_WHEEL_URL"
+fi
+
+if [ -f "$TORCHVISION_WHEEL_PATH" ]; then
+    TORCHVISION_SPEC="$TORCHVISION_WHEEL_PATH"
+    echo "Using local torchvision wheel: $TORCHVISION_WHEEL_PATH"
+else
+    TORCHVISION_SPEC="$TORCHVISION_WHEEL_URL"
+    echo "Using remote torchvision wheel: $TORCHVISION_WHEEL_URL"
+fi
+
 # Install CUDA PyTorch from the official cu121 wheel URLs because the setup
-# sandbox does not reliably expose untracked workspace wheel files. The rest of
-# the stack is pinned by version and can resolve from local --find-links caches
-# when available or from the package index otherwise.
+# sandbox did not reliably expose untracked workspace wheel files earlier. Now
+# that the cp310 wheels are present under /home/user/wheels/torch, prefer them
+# to avoid repeated network downloads and extraction timeouts during rebuilds.
+# The rest of the stack is pinned by version and can resolve from local
+# --find-links caches when available or from the package index otherwise.
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     "${FIND_LINKS_ARGS[@]}" \
-    "$TORCH_WHEEL_URL" \
-    "$TORCHVISION_WHEEL_URL" \
+    "$TORCH_SPEC" \
+    "$TORCHVISION_SPEC" \
     gsplat==1.5.3 \
     lpips==0.1.4 \
     packaging==24.2 \

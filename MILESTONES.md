@@ -88,4 +88,9 @@
 - The new failure was `ModuleNotFoundError: No module named 'packaging'`, which isolates the next blocker to a single missing environment dependency rather than the method implementation itself.
 - Updated [`environment/setup.sh`](/home/user/environment/setup.sh) to install `packaging==24.2` and added an explicit import check so future environment builds catch the same problem immediately.
 
+### [2026-04-11 05:00] - method_runs
+- The next attempt did not reach a compute node because the environment rebuild timed out during setup.
+- Since the required `cp310` CUDA wheels now exist locally under `/home/user/wheels/torch`, [`environment/setup.sh`](/home/user/environment/setup.sh) was hardened to prefer those local wheel files over remote PyTorch URLs and only fall back to the URLs if the local wheels are missing.
+- That change is intended to turn the next submission back into a runtime test of the `packaging` fix instead of another long setup retry.
+
 ## Stop Justification
