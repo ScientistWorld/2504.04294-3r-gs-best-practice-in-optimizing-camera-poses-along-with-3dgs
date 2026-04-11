@@ -44,6 +44,11 @@
 
 ## Results Achieved
 
+- The current on-disk submission package has been revalidated directly before resubmission:
+  - `python3 -m py_compile` passes for the full runnable Python path.
+  - `python3 validate.py` passes with the same expected condition that `scoring/scores.json` is still absent.
+  - the active shell entrypoints remain aligned on the paired `mipnerf360_bicycle_core` benchmark instead of any obsolete raw-COLMAP path.
+- A parallel inspection agent unintentionally changed [`action.yaml`](/home/user/action.yaml) to `done`; that scheduler state regression has been corrected so this turn can submit the intended GPU test job.
 - No completed paired training result yet in `scoring/scores.json`.
 - The current workspace state has now been revalidated directly from the checked-out files instead of inferred from stale scheduler logs:
   - `environment/setup.sh` no longer references `/home/user/wheels` and now installs only the small runtime dependencies on top of the CUDA PyTorch base container.
@@ -130,6 +135,7 @@
 
 ## Issues Encountered
 
+- Parallel inspection has to be treated carefully around end-of-turn files: one sub-agent rewrote `action.yaml` to `done` during an audit-only task, which would have terminated the paper incorrectly if left uncorrected.
 - Some scheduler artifacts in `logs/` still reflect the superseded local-wheel setup path, so they cannot be treated as the state of the current workspace without re-reading `environment/setup.sh` and `environment/container.def`.
 - The original workspace scripts were not scientifically usable as submitted:
   - baseline and method wrappers used nonexistent CLI flags

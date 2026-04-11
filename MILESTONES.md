@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-11 17:12] - method_runs
+- Revalidated the runnable path before the next submission: `python3 -m py_compile` passes on the trainer, pose modules, evaluator, and pseudo-MASt3R preparation script, and `python3 validate.py` again confirms that the only missing artifact is `scoring/scores.json`.
+- Rechecked the actual cluster entrypoints (`scripts/run.sh`, `scripts/baseline.sh`, `scripts/method.sh`, `scripts/evaluate.sh`, `scripts/reproduce.sh`) against the paper setup; the paired bicycle benchmark still targets the intended baseline-versus-3R-GS comparison with the paper components enabled only on the method side.
+- Corrected an accidental regression in `action.yaml` introduced during parallel inspection so this turn ends with the intended 1-GPU test-node submission instead of a permanent `done` signal.
+
 ### [2026-04-11 09:26] - method_runs
 - Revalidated the current workspace after the last failed submission rather than relying on stale logs: the files on disk now use the CUDA PyTorch base container plus a lightweight `setup.sh` that installs only project-specific packages (`gsplat`, `pycolmap`, `lpips`, `packaging`, `numpy`, `scipy`, `Pillow`, `imageio`).
 - Re-ran static validation on the runnable path: `python3 -m py_compile` passes for the trainer, pose modules, evaluator, and pseudo-MASt3R preparation script, and `python3 validate.py` passes structurally with only the expected missing-results condition.
