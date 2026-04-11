@@ -16,7 +16,6 @@ PY
 echo "Python ABI tag: ${PYTAG}"
 
 WHEEL_DIRS=(
-    /home/user/wheels/torch
     /home/user/wheels/gsplat
     /home/user/wheels/colmap
     /home/user/wheels/lpips
@@ -30,29 +29,17 @@ for wheel_dir in "${WHEEL_DIRS[@]}"; do
     fi
 done
 
-pick_wheel() {
-    local pattern="$1"
-    shopt -s nullglob
-    local matches=($pattern)
-    shopt -u nullglob
-    if [ ${#matches[@]} -eq 0 ]; then
-        echo "Missing required wheel matching pattern: $pattern" >&2
-        exit 1
-    fi
-    printf '%s\n' "${matches[@]}" | sort | tail -n1
-}
+TORCH_WHEEL_URL="https://download.pytorch.org/whl/cu121/torch-2.5.1%2Bcu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
+TORCHVISION_WHEEL_URL="https://download.pytorch.org/whl/cu121/torchvision-0.20.1%2Bcu121-${PYTAG}-${PYTAG}-linux_x86_64.whl"
 
-TORCH_WHEEL="$(pick_wheel "/home/user/wheels/torch/torch-2.5.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl")"
-TORCHVISION_WHEEL="$(pick_wheel "/home/user/wheels/torch/torchvision-0.20.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl")"
-
-# Install the heaviest packages from local wheel caches first to avoid long
-# network downloads during the scheduler's environment phase. Smaller compiled
-# packages are installed by exact version from the index because the setup
-# sandbox may not expose every untracked local wheel consistently.
+# Install CUDA PyTorch from the official cu121 wheel URLs because the setup
+# sandbox does not reliably expose untracked workspace wheel files. The rest of
+# the stack is pinned by version and can resolve from local --find-links caches
+# when available or from the package index otherwise.
 uv pip install --system \
     "${FIND_LINKS_ARGS[@]}" \
-    "$TORCH_WHEEL" \
-    "$TORCHVISION_WHEEL" \
+    "$TORCH_WHEEL_URL" \
+    "$TORCHVISION_WHEEL_URL" \
     gsplat==1.5.3 \
     lpips==0.1.4 \
     pycolmap==4.0.3 \

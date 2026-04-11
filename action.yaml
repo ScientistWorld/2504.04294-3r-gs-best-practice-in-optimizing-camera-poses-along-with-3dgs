@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry after reducing setup.sh local-wheel assumptions: require only cached CUDA torch wheels locally, resolve smaller pinned deps from cache or index, then run the audited paired 1500-iteration bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."
+notes: "Retry after removing all setup-time dependencies on untracked local wheels: install exact cu121 PyTorch wheels from official URLs plus pinned deps, then run the audited paired 1500-iteration bicycle baseline-vs-3R-GS benchmark and write the first real scores.json."

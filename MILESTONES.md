@@ -63,4 +63,8 @@
 - The next environment failure showed a second packaging assumption was still wrong: although the `pycolmap` `cp310` wheel exists locally, the scheduler setup sandbox did not expose that untracked wheel file reliably enough for a hard path-based install.
 - Simplified [`environment/setup.sh`](/home/user/environment/setup.sh) so only the large cached CUDA `torch` and `torchvision` wheels are mandatory local files; all smaller dependencies are now pinned by version and can resolve either from the local `--find-links` caches or from the package index.
 
+### [2026-04-11 04:49] - method_runs
+- Another environment retry showed the same sandbox-visibility issue also affects the local CUDA `torch` wheels, so hard path references under `/home/user/wheels/torch` are not reliable during setup.
+- Reworked [`environment/setup.sh`](/home/user/environment/setup.sh) to install the exact `cu121` PyTorch wheels from the official upstream URLs using the detected runtime ABI tag, while keeping the remaining dependencies pinned by version.
+
 ## Stop Justification
