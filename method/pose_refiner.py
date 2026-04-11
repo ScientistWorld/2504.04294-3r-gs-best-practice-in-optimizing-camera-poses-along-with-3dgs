@@ -1,8 +1,10 @@
 """
-MLP-based global pose refiner for 3R-GS.
+Pose optimization modules for 3R-GS reproduction.
 
-Refines camera poses by learning per-camera embeddings that feed into a shared MLP
-predicting 6D rotation and 3D translation corrections.
+This file implements two pose parameterizations used in the paper:
+  1. An MLP-based global pose refiner driven by per-camera embeddings.
+  2. A direct per-camera pose optimizer used for the naive joint-optimization
+     baseline.
 """
 
 import torch
@@ -43,6 +45,57 @@ def rot_from_6d(rot_6d: torch.Tensor) -> torch.Tensor:
     rot_mat = torch.stack([a_norm, b_norm, c], dim=-1)  # (..., 3, 3)
 
     return rot_mat
+
+
+def axis_angle_to_matrix(axis_angle: torch.Tensor) -> torch.Tensor:
+    """Convert axis-angle rotations to 3x3 rotation matrices."""
+    theta = torch.linalg.norm(axis_angle, dim=-1, keepdim=True).clamp_min(1e-8)
+    axis = axis_angle / theta
+
+    x = axis[..., 0]
+    y = axis[..., 1]
+    z = axis[..., 2]
+    zeros = torch.zeros_like(x)
+
+    K = torch.stack([
+        torch.stack([zeros, -z, y], dim=-1),
+        torch.stack([z, zeros, -x], dim=-1),
+        torch.stack([-y, x, zeros], dim=-1),
+    ], dim=-2)
+
+    eye = torch.eye(3, device=axis_angle.device, dtype=axis_angle.dtype)
+    eye = eye.expand(axis_angle.shape[:-1] + (3, 3))
+    sin_theta = torch.sin(theta)[..., None]
+    cos_theta = torch.cos(theta)[..., None]
+    return eye + sin_theta * K + (1.0 - cos_theta) * (K @ K)
+
+
+def _resolve_camera_indices(
+    camera_indices: torch.Tensor | int | None,
+    batch_size: int,
+    num_cameras: int,
+    device: torch.device,
+) -> torch.Tensor:
+    """Normalize camera indices to a 1D long tensor."""
+    if camera_indices is None:
+        if batch_size == num_cameras:
+            return torch.arange(num_cameras, device=device, dtype=torch.long)
+        raise ValueError(
+            "camera_indices must be provided for single-pose or partial-batch pose refinement."
+        )
+
+    if isinstance(camera_indices, int):
+        camera_indices = torch.tensor([camera_indices], device=device, dtype=torch.long)
+    elif not isinstance(camera_indices, torch.Tensor):
+        camera_indices = torch.tensor(camera_indices, device=device, dtype=torch.long)
+    else:
+        camera_indices = camera_indices.to(device=device, dtype=torch.long).view(-1)
+
+    if camera_indices.numel() != batch_size:
+        raise ValueError(
+            f"camera_indices has {camera_indices.numel()} entries, expected {batch_size}."
+        )
+    return camera_indices
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +180,7 @@ class PoseRefiner(nn.Module):
     def apply_correction(
         self,
         T_original: torch.Tensor,
+        camera_indices: torch.Tensor | int | None = None,
     ) -> torch.Tensor:
         """
         Apply predicted corrections to a batch of original poses.
@@ -143,18 +197,19 @@ class PoseRefiner(nn.Module):
         Returns:
             Refined 4x4 pose matrices, same shape as T_original.
         """
-        delta_r, delta_t = self.get_pose_corrections()
-
         # Support both single pose and batch
         single_pose = T_original.dim() == 2
         if single_pose:
             T_original = T_original.unsqueeze(0)  # (1, 4, 4)
-            delta_r = delta_r[:1]
-            delta_t = delta_t[:1]
 
         N = T_original.shape[0]
         device = T_original.device
         dtype = T_original.dtype
+        camera_indices = _resolve_camera_indices(camera_indices, N, self.num_cameras, device)
+
+        delta_r_all, delta_t_all = self.get_pose_corrections()
+        delta_r = delta_r_all[camera_indices]
+        delta_t = delta_t_all[camera_indices]
 
         # Extract rotation and translation from original poses
         R_orig = T_original[:, :3, :3]            # (N, 3, 3)
@@ -203,3 +258,56 @@ class PoseRefiner(nn.Module):
             Scalar regularization loss.
         """
         return self.embeddings.pow(2).mean()
+
+
+class DirectPoseOptimizer(nn.Module):
+    """Direct per-camera pose optimization baseline from the paper."""
+
+    def __init__(
+        self,
+        num_cameras: int,
+        init_translation_std: float = 0.0,
+        init_rotation_std: float = 0.0,
+    ):
+        super().__init__()
+        self.num_cameras = num_cameras
+        self.delta_translation = nn.Parameter(
+            torch.randn(num_cameras, 3) * init_translation_std
+        )
+        self.delta_axis_angle = nn.Parameter(
+            torch.randn(num_cameras, 3) * init_rotation_std
+        )
+
+    def apply_correction(
+        self,
+        T_original: torch.Tensor,
+        camera_indices: torch.Tensor | int | None = None,
+    ) -> torch.Tensor:
+        single_pose = T_original.dim() == 2
+        if single_pose:
+            T_original = T_original.unsqueeze(0)
+
+        N = T_original.shape[0]
+        device = T_original.device
+        dtype = T_original.dtype
+        camera_indices = _resolve_camera_indices(camera_indices, N, self.num_cameras, device)
+
+        delta_t = self.delta_translation[camera_indices].to(dtype=dtype)
+        delta_rot = self.delta_axis_angle[camera_indices].to(dtype=dtype)
+
+        R_orig = T_original[:, :3, :3]
+        t_orig = T_original[:, :3, 3]
+        R_delta = axis_angle_to_matrix(delta_rot)
+        R_corrected = torch.bmm(R_orig, R_delta)
+        t_corrected = t_orig + torch.bmm(R_orig, delta_t.unsqueeze(-1)).squeeze(-1)
+
+        refined = torch.eye(4, device=device, dtype=dtype).unsqueeze(0).repeat(N, 1, 1)
+        refined[:, :3, :3] = R_corrected
+        refined[:, :3, 3] = t_corrected
+
+        if single_pose:
+            return refined.squeeze(0)
+        return refined
+
+    def regularization_loss(self) -> torch.Tensor:
+        return self.delta_translation.pow(2).mean() + self.delta_axis_angle.pow(2).mean()

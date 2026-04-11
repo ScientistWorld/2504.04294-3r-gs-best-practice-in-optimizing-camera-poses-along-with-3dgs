@@ -502,6 +502,19 @@ def _load_colmap_binary(sparse_dir: str, image_dir: str, factor: int) -> Dict[st
 
     image_paths = [os.path.join(image_dir, name) for name in image_names]
 
+    points = None
+    points_rgb = None
+    if getattr(recon, "points3D", None):
+        pts = []
+        rgbs = []
+        for point in recon.points3D.values():
+            pts.append(point.xyz)
+            rgbs.append(point.color)
+        if pts:
+            points = np.asarray(pts, dtype=np.float32)
+            points_rgb = np.asarray(rgbs, dtype=np.uint8)
+            print(f"[load_colmap_cameras] Loaded {len(points)} binary 3D points.")
+
     print(f"[load_colmap_cameras] Loaded {len(image_names)} images from binary COLMAP.")
 
     return {
@@ -512,8 +525,8 @@ def _load_colmap_binary(sparse_dir: str, image_dir: str, factor: int) -> Dict[st
         "widths": widths,
         "heights": heights,
         "camera_ids": camera_ids,
-        "points": None,
-        "points_rgb": None,
+        "points": points,
+        "points_rgb": points_rgb,
         "num_cameras": len(image_names),
     }
 
@@ -811,15 +824,17 @@ class SceneDataset(torch.utils.data.Dataset):
             all_indices = list(range(N))
             self.test_indices = set(all_indices[::test_every])
         else:
-            # Fraction mode
+            # Fraction mode: train on [start_idx, end_idx), test on the remainder.
             start_frac, end_frac = train_split
             start_idx = int(start_frac * N)
             end_idx = int(end_frac * N)
             start_idx = max(0, start_idx)
             end_idx = min(N, end_idx)
-            self.test_indices = set(range(start_idx, N))
+            self.train_indices = list(range(start_idx, end_idx))
+            self.test_indices = set(i for i in range(N) if i < start_idx or i >= end_idx)
 
-        self.train_indices = [i for i in range(N) if i not in self.test_indices]
+        if test_every is not None:
+            self.train_indices = [i for i in range(N) if i not in self.test_indices]
         self.all_indices = list(range(N))
 
         # Build mapping from dataset index to original image index

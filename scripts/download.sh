@@ -1,42 +1,28 @@
 #!/bin/bash
-# Pre-download all wheel files to /tmp/claude-code-tmp/wheels.
-# /tmp/claude-code-tmp is bind-mounted in the build (from gpfs).
-# This runs on the login node before submitting the GPU job.
-set -e
+# Estimated download size: 0 GB additional if /home/user/data/mipnerf360 already exists.
+# Disk usage added by prepared exports: roughly 10-50 MB per scene plus an images symlink.
+
+set -euo pipefail
+
 cd /home/user
 
-WHEELS_DIR="/tmp/claude-code-tmp/wheels"
-mkdir -p "$WHEELS_DIR"
+SCENE_NAME="${1:-bicycle}"
+SOURCE_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
+PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 
-echo "=== Pre-downloading wheel files for 3R-GS ==="
-echo "Wheels dir: $WHEELS_DIR"
-echo "Start time: $(date)"
+if [ ! -d "$SOURCE_SCENE" ]; then
+    echo "Source scene not found: $SOURCE_SCENE"
+    echo "This workspace currently expects Mip-NeRF360 to already be available under /home/user/data/mipnerf360."
+    exit 1
+fi
 
-# PyTorch (~700MB) - largest package
-echo "[1/4] Downloading PyTorch (~700MB)..."
-python3 -m pip download --no-deps --no-cache-dir \
-    torch torchvision torchaudio \
-    --index-url https://download.pytorch.org/whl/cu121 \
-    -d "$WHEELS_DIR/torch" 2>&1 | tail -3
+mkdir -p /home/user/data/3rgs_prepared
 
-# gsplat
-echo "[2/4] Downloading gsplat..."
-python3 -m pip download --no-deps --no-cache-dir gsplat -d "$WHEELS_DIR/gsplat" 2>&1 | tail -3
-
-# lpips + pycolmap
-echo "[3/4] Downloading lpips + pycolmap..."
-python3 -m pip download --no-deps --no-cache-dir lpips pycolmap imageio exif -d "$WHEELS_DIR/colmap" 2>&1 | tail -3
-
-# Scientific packages
-echo "[4/4] Downloading scientific packages..."
-python3 -m pip download --no-deps --no-cache-dir \
-    numpy pillow opencv-python-headless scipy plyfile jaxtyping rich tqdm scikit-learn \
-    -d "$WHEELS_DIR/sci" 2>&1 | tail -3
-
-echo ""
-echo "=== Wheel download complete ==="
-echo "End time: $(date)"
-du -sh "$WHEELS_DIR" 2>/dev/null
-for d in "$WHEELS_DIR"/*/; do
-    [ -d "$d" ] && echo "  $(basename $d): $(ls $d/*.whl 2>/dev/null | wc -l) wheels ($(du -sh $d 2>/dev/null | cut -f1))"
-done
+python3 /home/user/data/prepare_pseudo_mast3r.py \
+    --scene_dir "$SOURCE_SCENE" \
+    --output_dir "$PREPARED_SCENE" \
+    --factor 4 \
+    --seed 0 \
+    --rotation_noise_deg 3.0 \
+    --translation_noise_std 0.02 \
+    --min_pair_matches 24

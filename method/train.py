@@ -35,7 +35,7 @@ except ImportError:
 # Local imports
 from method.data_utils import SceneDataset, build_correspondence_graph
 from method.epipolar_loss import CorrespondenceDict, epipolar_loss
-from method.pose_refiner import PoseRefiner
+from method.pose_refiner import DirectPoseOptimizer, PoseRefiner
 
 
 # =============================================================================
@@ -85,6 +85,8 @@ def parse_args() -> argparse.Namespace:
                         help="Minimum opacity threshold for densification")
     parser.add_argument("--cap_max", type=int, default=1_000_000,
                         help="Maximum number of Gaussians")
+    parser.add_argument("--no_mcmc", action="store_true",
+                        help="Disable 3DGS-MCMC and use plain Gaussian optimization")
 
     # Learning rates
     parser.add_argument("--lr_means", type=float, default=1.6e-4,
@@ -107,6 +109,9 @@ def parse_args() -> argparse.Namespace:
                         help="Hidden layer dimensions for MLP pose refiner")
     parser.add_argument("--no_pose_refiner", action="store_true",
                         help="Disable pose refiner (use raw MASt3R poses)")
+    parser.add_argument("--pose_mode", type=str, default="mlp",
+                        choices=["mlp", "direct", "none"],
+                        help="Pose optimization mode: MLP refiner, direct baseline, or none")
 
     # Epipolar loss
     parser.add_argument("--no_epipolar_loss", action="store_true",
@@ -577,7 +582,7 @@ class GaussianTrainer:
         print(f"  Gaussians: {self.num_gaussians}")
         print(f"  Cameras: {self.dataset.num_cameras}")
         print(f"  Train images: {self.dataset.num_train}")
-        print(f"  Pose refiner: {not args.no_pose_refiner}")
+        print(f"  Pose mode: {self.pose_mode}")
         print(f"  Epipolar loss: {not args.no_epipolar_loss and self.correspondences is not None}")
         print(f"  SH degree: {args.sh_degree}")
 
@@ -617,18 +622,13 @@ class GaussianTrainer:
             device=str(self.device),
         )
 
-        self.width = self.dataset.width // args.resolution
-        self.height = self.dataset.height // args.resolution
+        self.width = self.dataset.width
+        self.height = self.dataset.height
 
-        # Verify image dimensions match downsampled resolution
-        if self.dataset.width // args.resolution != self.width or self.dataset.height // args.resolution != self.height:
-            print(f"[Dataset] WARNING: dataset dimensions {self.dataset.width}x{self.dataset.height} "
-                  f"don't match expected resolution {self.width}x{self.height} (factor={args.resolution})")
-        else:
-            print(f"[Dataset] {self.dataset.num_cameras} cameras, "
-                  f"{self.dataset.num_train} training images, "
-                  f"{self.dataset.num_test} test images, "
-                  f"resolution: {self.width}x{self.height}")
+        print(f"[Dataset] {self.dataset.num_cameras} cameras, "
+              f"{self.dataset.num_train} training images, "
+              f"{self.dataset.num_test} test images, "
+              f"resolution: {self.width}x{self.height}")
 
     def _setup_gaussians(self):
         """Initialize 3D Gaussian parameters."""
@@ -657,25 +657,43 @@ class GaussianTrainer:
         """Initialize the MLP pose refiner."""
         args = self.args
 
-        if args.no_pose_refiner:
+        self.pose_mode = "none" if args.no_pose_refiner else args.pose_mode
+
+        if self.pose_mode == "none":
             self.pose_refiner = None
-            print("[PoseRefiner] Disabled")
+            print("[Pose] Disabled")
             return
 
-        self.pose_refiner = PoseRefiner(
-            num_cameras=self.dataset.num_cameras,
-            embedding_dim=args.embedding_dim,
-            hidden_dims=tuple(args.hidden_dims),
-        ).to(self.device)
-
-        print(f"[PoseRefiner] Hidden dims: {args.hidden_dims}, "
-              f"Embedding dim: {args.embedding_dim}")
+        if self.pose_mode == "mlp":
+            self.pose_refiner = PoseRefiner(
+                num_cameras=self.dataset.num_cameras,
+                embedding_dim=args.embedding_dim,
+                hidden_dims=tuple(args.hidden_dims),
+            ).to(self.device)
+            print(f"[Pose] MLP refiner, hidden dims={args.hidden_dims}, embedding dim={args.embedding_dim}")
+        elif self.pose_mode == "direct":
+            self.pose_refiner = DirectPoseOptimizer(
+                num_cameras=self.dataset.num_cameras,
+            ).to(self.device)
+            print("[Pose] Direct per-camera optimizer")
+        else:
+            raise ValueError(f"Unsupported pose mode: {self.pose_mode}")
 
     def _setup_mcmc_strategy(self):
         """Setup the MCMC 3DGS optimization strategy."""
         args = self.args
 
-        # Pass MCMC-specific parameters to the strategy
+        if args.no_mcmc:
+            self.mcmc_strategy = None
+            self.mcmc_state = None
+            self.refine_start_iter = None
+            self.refine_stop_iter = None
+            self.refine_every = None
+            self.min_opacity = args.min_opacity
+            self.cap_max = args.cap_max
+            print("[MCMC] Disabled")
+            return
+
         self.mcmc_strategy = MCMCStrategy(
             cap_max=args.cap_max,
             refine_start_iter=args.refine_start_iter,
@@ -781,8 +799,7 @@ class GaussianTrainer:
         viewmat = self.original_viewmats[cam_idx].to(self.device)  # [4, 4]
 
         if self.pose_refiner is not None:
-            with torch.no_grad():
-                refined_viewmat = self.pose_refiner.apply_correction(viewmat)
+            refined_viewmat = self.pose_refiner.apply_correction(viewmat, camera_indices=cam_idx)
             return refined_viewmat
 
         return viewmat
@@ -800,7 +817,7 @@ class GaussianTrainer:
         refined = []
         for i in range(self.dataset.num_cameras):
             vm = self.original_viewmats[i].to(self.device)
-            refined_vm = self.pose_refiner.apply_correction(vm)
+            refined_vm = self.pose_refiner.apply_correction(vm, camera_indices=i)
             refined.append(refined_vm)
         return torch.stack(refined, dim=0)
 
@@ -821,7 +838,7 @@ class GaussianTrainer:
         """
         l1 = l1_loss(rendered, target)
         dssim = dssim_loss(rendered, target)
-        total = l1 + self.args.lambda_dssim * dssim
+        total = (1.0 - self.args.lambda_dssim) * l1 + self.args.lambda_dssim * dssim
 
         return {
             "l1": l1,
@@ -836,16 +853,10 @@ class GaussianTrainer:
         Returns:
             Dict with 'opacity', 'covariance', and 'total' losses.
         """
-        # Opacity regularization: penalize very opaque Gaussians
-        # L_o = mean((sigmoid(opacity) - target)^2) with target=0.1
         alpha = torch.sigmoid(self.opacities)
-        opacity_loss = (alpha - 0.1).pow(2).mean()
-
-        # Covariance regularization: penalize very large scales
-        # L_Sigma = mean(exp(scales) - 1) but we use log-scales
-        # Actually: penalize scales being too large
-        scales_linear = torch.exp(self.scales)  # Convert from log-scales
-        cov_loss = (scales_linear - 1.0).clamp(min=0).mean()
+        opacity_loss = alpha.abs().mean()
+        scales_linear = torch.exp(self.scales)
+        cov_loss = scales_linear.abs().mean()
 
         total = (self.args.lambda_opacity * opacity_loss +
                  self.args.lambda_cov * cov_loss)
@@ -900,9 +911,9 @@ class GaussianTrainer:
         # -----------------------------------------------------------------
         # 1. Sample a random training image
         # -----------------------------------------------------------------
-        train_indices = self.dataset.train_image_indices
-        cam_idx = train_indices[torch.randint(len(train_indices), (1,)).item()]
-        sample = self.dataset[cam_idx]
+        dataset_idx = torch.randint(len(self.dataset), (1,)).item()
+        sample = self.dataset[dataset_idx]
+        cam_idx = sample["image_idx"]
 
         target_image = sample["image"].to(device)    # [H, W, 3]
         K = sample["K"].to(device)                    # [3, 3]
@@ -978,7 +989,8 @@ class GaussianTrainer:
         # -----------------------------------------------------------------
         # gsplat MCMCStrategy uses strict inequalities: step > refine_start_iter
         # and step < refine_stop_iter. We match that convention.
-        if (self.iter_idx > self.refine_start_iter and
+        if (self.mcmc_strategy is not None and
+            self.iter_idx > self.refine_start_iter and
             self.iter_idx < self.refine_stop_iter and
             self.iter_idx % self.refine_every == 0):
 
@@ -1148,6 +1160,10 @@ class GaussianTrainer:
 
         if self.pose_refiner is not None:
             ckpt["pose_refiner"] = self.pose_refiner.state_dict()
+        ckpt["pose_mode"] = self.pose_mode
+        optimized_viewmats = self.get_all_viewmats_for_epipolar().detach().cpu()
+        ckpt["optimized_viewmats"] = optimized_viewmats
+        ckpt["optimized_camtoworlds"] = torch.linalg.inv(optimized_viewmats)
 
         torch.save(ckpt, ckpt_path)
 
