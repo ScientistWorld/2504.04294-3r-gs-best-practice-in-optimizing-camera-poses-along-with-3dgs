@@ -9,7 +9,6 @@ This file implements two pose parameterizations used in the paper:
 
 import torch
 import torch.nn as nn
-import numpy as np
 
 
 # ---------------------------------------------------------------------------
@@ -125,14 +124,13 @@ class PoseRefiner(nn.Module):
         num_cameras: int,
         embedding_dim: int = 32,
         hidden_dims: tuple[int, int] = (64, 128),
-        init_std: float = 0.01,
+        cam_scale: float = 1.0,
     ):
         """
         Args:
             num_cameras: Number of cameras to refine.
             embedding_dim: Dimension of each camera's learnable embedding.
             hidden_dims: Tuple of hidden layer sizes for the shared MLP.
-            init_std: Standard deviation for embedding initialization.
         """
         super().__init__()
 
@@ -142,12 +140,11 @@ class PoseRefiner(nn.Module):
             "identity_rot6d",
             torch.tensor([1.0, 0.0, 0.0, 0.0, 1.0, 0.0], dtype=torch.float32),
         )
-        self.cam_scale = 1.0
+        self.cam_scale = cam_scale
 
-        # Per-camera learnable embeddings, initialized with small random values
-        self.embeddings = nn.Parameter(
-            torch.randn(num_cameras, embedding_dim) * init_std
-        )
+        # Match the official release: start from zero pose deltas and let the
+        # shared MLP learn corrections only when the losses support them.
+        self.embeddings = nn.Parameter(torch.zeros(num_cameras, embedding_dim))
 
         # Shared MLP: z_i -> [Δr(6), Δt(3)] in camera-to-world space.
         mlp_layers = []
@@ -266,18 +263,16 @@ class DirectPoseOptimizer(nn.Module):
     def __init__(
         self,
         num_cameras: int,
-        init_translation_std: float = 0.0,
-        init_rotation_std: float = 0.0,
+        cam_scale: float = 1.0,
     ):
         super().__init__()
         self.num_cameras = num_cameras
-        self.cam_scale = 1.0
-        self.delta_translation = nn.Parameter(
-            torch.randn(num_cameras, 3) * init_translation_std
+        self.cam_scale = cam_scale
+        self.register_buffer(
+            "identity_rot6d",
+            torch.tensor([1.0, 0.0, 0.0, 0.0, 1.0, 0.0], dtype=torch.float32),
         )
-        self.delta_axis_angle = nn.Parameter(
-            torch.randn(num_cameras, 3) * init_rotation_std
-        )
+        self.pose_deltas = nn.Parameter(torch.zeros(num_cameras, 9))
 
     def apply_correction(
         self,
@@ -293,22 +288,19 @@ class DirectPoseOptimizer(nn.Module):
         dtype = T_original.dtype
         camera_indices = _resolve_camera_indices(camera_indices, N, self.num_cameras, device)
 
-        delta_t = self.delta_translation[camera_indices].to(dtype=dtype) * self.cam_scale
-        delta_rot = self.delta_axis_angle[camera_indices].to(dtype=dtype)
+        pose_deltas = self.pose_deltas[camera_indices].to(dtype=dtype)
+        delta_t = pose_deltas[:, :3] * self.cam_scale
+        delta_rot = pose_deltas[:, 3:] + self.identity_rot6d.to(dtype=dtype)
 
-        R_orig = T_original[:, :3, :3]
-        t_orig = T_original[:, :3, 3]
-        R_delta = axis_angle_to_matrix(delta_rot)
-        R_corrected = torch.bmm(R_orig, R_delta)
-        t_corrected = t_orig + torch.bmm(R_orig, delta_t.unsqueeze(-1)).squeeze(-1)
-
-        refined = torch.eye(4, device=device, dtype=dtype).unsqueeze(0).repeat(N, 1, 1)
-        refined[:, :3, :3] = R_corrected
-        refined[:, :3, 3] = t_corrected
+        R_delta = rot_from_6d(delta_rot)
+        transform = torch.eye(4, device=device, dtype=dtype).unsqueeze(0).repeat(N, 1, 1)
+        transform[:, :3, :3] = R_delta
+        transform[:, :3, 3] = delta_t
+        refined = torch.bmm(T_original, transform)
 
         if single_pose:
             return refined.squeeze(0)
         return refined
 
     def regularization_loss(self) -> torch.Tensor:
-        return self.delta_translation.pow(2).mean() + self.delta_axis_angle.pow(2).mean()
+        return self.pose_deltas.pow(2).mean()

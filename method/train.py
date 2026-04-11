@@ -690,6 +690,7 @@ class GaussianTrainer:
     def _setup_pose_refiner(self):
         """Initialize the MLP pose refiner."""
         args = self.args
+        cam_scale = self.dataset.get_camera_scale(train_only=True)
 
         self.pose_mode = "none" if args.no_pose_refiner else args.pose_mode
 
@@ -703,13 +704,18 @@ class GaussianTrainer:
                 num_cameras=self.dataset.num_cameras,
                 embedding_dim=args.embedding_dim,
                 hidden_dims=tuple(args.hidden_dims),
+                cam_scale=cam_scale,
             ).to(self.device)
-            print(f"[Pose] MLP refiner, hidden dims={args.hidden_dims}, embedding dim={args.embedding_dim}")
+            print(
+                f"[Pose] MLP refiner, hidden dims={args.hidden_dims}, "
+                f"embedding dim={args.embedding_dim}, cam_scale={cam_scale:.4f}"
+            )
         elif self.pose_mode == "direct":
             self.pose_refiner = DirectPoseOptimizer(
                 num_cameras=self.dataset.num_cameras,
+                cam_scale=cam_scale,
             ).to(self.device)
-            print("[Pose] Direct per-camera optimizer")
+            print(f"[Pose] Direct per-camera optimizer, cam_scale={cam_scale:.4f}")
         else:
             raise ValueError(f"Unsupported pose mode: {self.pose_mode}")
 

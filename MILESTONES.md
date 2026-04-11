@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-11 07:54] - method_runs
+- Pulled the official 3R-GS repository linked from the project page into [`method/official_3rgs`](/home/user/method/official_3rgs) and rechecked the local trainer against it before the next submission.
+- Fixed a pending evaluation-runtime bug in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): held-out rendering and test-time pose refinement now honor the checkpoint's SH degree instead of forcing RGB-mode rasterization, which would have broken evaluation for the current `--sh_degree 0` runs.
+- Aligned the local pose modules more closely with the official release in [`method/pose_refiner.py`](/home/user/method/pose_refiner.py) and [`method/train.py`](/home/user/method/train.py): pose deltas are now zero-initialized, translation updates are scaled by the training-camera spread, and the direct baseline now uses the same 9D translation-plus-6D-rotation parameterization style as the official camera optimizer.
+- `validate.py --compare` still passes structurally with the expected missing-results warning only, so the next justified step remains the paired GPU test-node submission to finally write `scoring/scores.json`.
+
 ### [2026-04-11 07:44] - method_runs
 - Re-audited the inherited workspace before restoring any higher milestone claim.
 - Confirmed the implementation is still a real 3R-GS reproduction rather than a surrogate, but `core_claim` remains unsupported because `scoring/scores.json` is still missing.

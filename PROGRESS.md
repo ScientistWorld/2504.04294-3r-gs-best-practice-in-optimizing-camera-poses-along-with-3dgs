@@ -64,6 +64,15 @@
 - The last submitted full GPU job (`96dea681-849`) never started and remained queued, so the workspace still lacks empirical evidence despite the repaired code path.
 - A fresh audit found one remaining evaluation fidelity issue and corrected it:
   - pose metrics are now computed on the optimized training cameras only, matching the actual train/test split and the official code path more closely
+- The official 3R-GS repository linked from the project page is now cloned at [`method/official_3rgs`](/home/user/method/official_3rgs), so the local trainer can be checked directly against the authors' released code before submission.
+- That audit exposed one more end-to-end runtime risk in the evaluator:
+  - training currently writes SH-format colors because the wrappers run with `--sh_degree 0`
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) was rendering checkpoints with `sh_degree=None`, which would treat those tensors as plain RGB and fail once a training run reached evaluation
+  - the evaluator now infers the SH degree from the checkpoint metadata or color tensor shape and passes it through both held-out pose refinement and final rendering
+- The same audit exposed a pose-module fidelity gap versus the official release, which is now tightened:
+  - the local MLP pose refiner and direct baseline now start from zero pose deltas instead of random embeddings
+  - translation updates are scaled by an RMS spread computed from the training camera centers, matching the official `cam_scale` idea more closely
+  - the direct baseline now uses a 9D translation-plus-6D-rotation parameterization composed as a right-multiplied pose delta, instead of a separate axis-angle path
 - The first successful post-environment submission (`804cccaa-b21`) reached the baseline trainer inside the compute container, prepared the pseudo-MASt3R scene, and printed the full training configuration before the worker node died after about 53 seconds with exit code `-9`.
 - That failure exposed two runtime hardening issues in the launch path:
   - `--init_num_gaussians` existed in `method/train.py` but was never applied during Gaussian initialization, so the job always started from the full 54,275-point initialization regardless of the wrapper setting.
@@ -95,6 +104,8 @@
 - Rebuild the environment with the missing `packaging` dependency included and confirm training progresses past the first `gsplat` CUDA backend import.
 - Confirm the setup-time optimization eliminates the rebuild timeout and gets the environment back to the point where the `packaging` fix can be exercised on the GPU test node.
 - Confirm the honest held-out-pose initialization still allows the paired bicycle benchmark to complete and produce a non-empty `scoring/scores.json`.
+- Confirm the SH-aware evaluation fix lets the paired bicycle benchmark train and evaluate end-to-end instead of failing after checkpoint load.
+- Check whether the pose-module alignment improves early optimization stability enough for the 600-iteration paired run to finish on the GPU test node.
 
 ## Issues Encountered
 

@@ -93,6 +93,7 @@ def render_checkpoint_view(
     K: torch.Tensor,
     width: int,
     height: int,
+    sh_degree: int | None,
 ) -> torch.Tensor:
     bg = torch.zeros(3, device=viewmat.device, dtype=viewmat.dtype)
     rendered, _, _ = rasterization(
@@ -106,7 +107,7 @@ def render_checkpoint_view(
         width=width,
         height=height,
         packed=False,
-        sh_degree=None,
+        sh_degree=sh_degree,
         backgrounds=bg.view(1, 1, 3),
     )
     return rendered.squeeze(0).squeeze(0).clamp(0.0, 1.0)
@@ -118,6 +119,7 @@ def optimize_test_pose(
     K: np.ndarray,
     gt_image: np.ndarray,
     device: str,
+    sh_degree: int | None,
     steps: int = 100,
     lr: float = 8e-4,
 ) -> np.ndarray:
@@ -158,6 +160,7 @@ def optimize_test_pose(
             K=K_t,
             width=width,
             height=height,
+            sh_degree=sh_degree,
         )
 
         loss = F.l1_loss(rendered, gt_t)
@@ -200,6 +203,13 @@ def main():
         raise ValueError("No test indices found for evaluation.")
 
     splats, checkpoint_meta = load_checkpoint(args.checkpoint, device=device)
+    checkpoint_args = checkpoint_meta.get("args", {})
+    checkpoint_sh_degree = checkpoint_args.get("sh_degree")
+    if checkpoint_sh_degree is None and splats["colors"].dim() == 3:
+        num_bases = int(splats["colors"].shape[1])
+        checkpoint_sh_degree = int(round(np.sqrt(num_bases) - 1))
+    sh_degree = checkpoint_sh_degree
+
     if "optimized_camtoworlds" in checkpoint_meta:
         pred_camtoworlds = checkpoint_meta["optimized_camtoworlds"]
     else:
@@ -231,6 +241,7 @@ def main():
             K=Ks[idx],
             gt_image=gt_image,
             device=device,
+            sh_degree=sh_degree,
             steps=args.pose_refine_steps,
             lr=args.pose_refine_lr,
         )
@@ -244,6 +255,7 @@ def main():
             K=pred_K,
             width=width,
             height=height,
+            sh_degree=sh_degree,
         )
         rendered_cpu = rendered.detach().cpu().float().unsqueeze(0)
         gt_tensor = torch.from_numpy(gt_image).float().unsqueeze(0) / 255.0

@@ -1011,6 +1011,28 @@ class SceneDataset(torch.utils.data.Dataset):
         dists = np.linalg.norm(positions - center, axis=1)
         return float(dists.max())
 
+    def get_camera_scale(self, train_only: bool = True) -> float:
+        """Compute RMS camera spread for pose-delta translation scaling.
+
+        The official 3R-GS release scales translation deltas by the RMS distance
+        of training camera centers from their mean. Using the train split avoids
+        leaking held-out views into the pose parameterization.
+        """
+        viewmats = self.viewmats
+        if train_only:
+            viewmats = viewmats[self.train_indices]
+
+        viewmats_cpu = viewmats.detach().cpu().numpy()
+        positions = []
+        for v in viewmats_cpu:
+            R = v[:3, :3]
+            t = v[:3, 3]
+            positions.append(-R.T @ t)
+        positions = np.asarray(positions, dtype=np.float32)
+        center = positions.mean(axis=0, keepdims=True)
+        centered = positions - center
+        return float(np.sqrt(np.mean(np.sum(centered ** 2, axis=1))))
+
     def get_correspondences(self) -> Optional[Dict[str, Any]]:
         """Return correspondence data if loaded, else None."""
         return self.correspondences
