@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "GPU test-node paired bicycle benchmark after environment hardening; reduced to 600 iterations per method, 10k initial Gaussians, and 25 eval pose-refinement steps to maximize the chance of completing end-to-end and writing scoring/scores.json."
+notes: "GPU test-node paired bicycle benchmark with honest held-out pose initialization and persistent setup caching; rerun the 600-iteration baseline-vs-3R-GS job to produce scoring/scores.json."

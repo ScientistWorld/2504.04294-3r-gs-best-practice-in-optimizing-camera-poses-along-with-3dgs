@@ -4,6 +4,13 @@
 
 ## Progress Log
 
+### [2026-04-11 07:44] - method_runs
+- Re-audited the inherited workspace before restoring any higher milestone claim.
+- Confirmed the implementation is still a real 3R-GS reproduction rather than a surrogate, but `core_claim` remains unsupported because `scoring/scores.json` is still missing.
+- Fixed an evaluation-integrity bug in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): held-out pose refinement no longer reads aligned ground-truth test poses and now initializes each test view from the nearest optimized training-frame pose instead.
+- Hardened [`environment/setup.sh`](/home/user/environment/setup.sh) for repeat submissions by persisting the `uv` cache under `/home/user/tmp/uv-cache` and explicitly advertising `/home/user/wheels/torch` via `--find-links`.
+- Re-ran syntax validation on the touched Python and shell entrypoints; the next justified step is a fresh paired GPU test-node submission to produce real scores.
+
 ### [2026-04-11 00:55] - method_runs
 - Audited the existing 3R-GS scaffold against the paper and the official repository.
 - Fixed two correctness bugs in pose optimization: the sampled render path no longer detaches pose gradients, and single-camera refinement now uses the selected camera index instead of always camera 0.

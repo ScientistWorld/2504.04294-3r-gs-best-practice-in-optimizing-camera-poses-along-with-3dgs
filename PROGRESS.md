@@ -74,6 +74,12 @@
 - That means the current blocker has moved back to the environment layer, but it is now a narrow missing Python dependency rather than a broad build or runtime integration failure.
 - The follow-up environment rebuild then timed out during setup, which is consistent with re-downloading and unpacking the large CUDA PyTorch wheel after a tiny dependency change.
 - The setup script now prefers the local `/home/user/wheels/torch/*cp310*.whl` files already present in the workspace and only falls back to the PyTorch download URLs if those wheel files are unavailable.
+- A fresh audit found and fixed one remaining evaluation-integrity bug:
+  - held-out test-time pose refinement no longer initializes from aligned ground-truth test poses
+  - evaluation now seeds each held-out camera from the nearest optimized training-frame pose only
+- The setup path was also hardened for repeat submissions:
+  - `uv` now keeps a persistent cache under `/home/user/tmp/uv-cache` instead of deleting it after each environment build
+  - local wheel discovery now explicitly includes `/home/user/wheels/torch`
 
 ## What Remains
 
@@ -88,6 +94,7 @@
 - Verify that the SH-layout fix lets baseline training complete at least the first logged iterations and produce a checkpoint on the scheduled node.
 - Rebuild the environment with the missing `packaging` dependency included and confirm training progresses past the first `gsplat` CUDA backend import.
 - Confirm the setup-time optimization eliminates the rebuild timeout and gets the environment back to the point where the `packaging` fix can be exercised on the GPU test node.
+- Confirm the honest held-out-pose initialization still allows the paired bicycle benchmark to complete and produce a non-empty `scoring/scores.json`.
 
 ## Issues Encountered
 
@@ -107,6 +114,7 @@
 - The next test-node run proved the SH patch was correct and surfaced a missing runtime dependency in the overlay instead: `gsplat` imports `packaging.version` from its CUDA backend wrapper, but `packaging` was not included in [`environment/setup.sh`](/home/user/environment/setup.sh). The setup script now installs and validates `packaging==24.2`.
 - The subsequent environment rebuild failed with a 20-minute setup timeout before any new job launched. Because the required `cp310` CUDA wheels are now present under `/home/user/wheels/torch`, [`environment/setup.sh`](/home/user/environment/setup.sh) was updated to prefer those local wheel files over the remote PyTorch URLs, reducing rebuild time and network dependence.
 - The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
+- An audit found that the evaluator had been initializing held-out test refinement from aligned ground-truth test poses, which violated the benchmark constraint against replacing imperfect poses with ground truth. [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now initializes each held-out view from the nearest optimized training camera instead.
 
 ## Deviations from Paper
 
@@ -116,5 +124,5 @@
   - ground-truth poses come from the original COLMAP reconstruction
 - This is a data/input substitution, not an algorithm substitution. The submitted method still runs the paper’s three-part optimization recipe; only the source of the imperfect initialization and correspondences differs.
 - The minimum benchmark is now tied to the paper’s single-scene bicycle numbers instead of the paper’s 12-scene averages. This is intentional: the current reproduction target is a concrete core-claim check, not a claim of reproducing the full aggregate tables yet.
-- The evaluation protocol is now closer to the paper because held-out views undergo test-time pose refinement, but the initialization still comes from aligned ground-truth test poses in the prepared benchmark rather than the paper’s exact released MASt3R-SfM assets.
+- The evaluation protocol is now closer to the paper because held-out views undergo test-time pose refinement, but the initialization is still a simple nearest-training-pose heuristic on the prepared benchmark rather than the paper’s exact released MASt3R-SfM assets.
 - Pose accuracy on the scaled-down benchmark is now reported on training cameras only, while held-out images are reserved for test-time refined novel-view evaluation. This matches the split actually used by the runnable benchmark more faithfully than scoring all cameras with the stored training-time poses.

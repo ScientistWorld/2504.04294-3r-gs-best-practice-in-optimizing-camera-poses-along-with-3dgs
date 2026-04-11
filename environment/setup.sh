@@ -5,7 +5,7 @@ set -euo pipefail
 echo "=== 3R-GS setup ==="
 echo "Python version: $(python3 --version)"
 
-export UV_CACHE_DIR=/tmp/uv-cache
+export UV_CACHE_DIR=/home/user/tmp/uv-cache
 mkdir -p "$UV_CACHE_DIR"
 mkdir -p "$UV_CACHE_DIR/tmp"
 
@@ -17,6 +17,7 @@ PY
 echo "Python ABI tag: ${PYTAG}"
 
 WHEEL_DIRS=(
+    /home/user/wheels/torch
     /home/user/wheels/gsplat
     /home/user/wheels/colmap
     /home/user/wheels/lpips
@@ -54,9 +55,10 @@ fi
 # Install CUDA PyTorch from the official cu121 wheel URLs because the setup
 # sandbox did not reliably expose untracked workspace wheel files earlier. Now
 # that the cp310 wheels are present under /home/user/wheels/torch, prefer them
-# to avoid repeated network downloads and extraction timeouts during rebuilds.
-# The rest of the stack is pinned by version and can resolve from local
-# --find-links caches when available or from the package index otherwise.
+# and keep a persistent uv cache in the workspace to avoid repeated downloads
+# and extraction work on subsequent submissions. The rest of the stack is pinned
+# by version and can resolve from local --find-links caches when available or
+# from the package index otherwise.
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     "${FIND_LINKS_ARGS[@]}" \
     "$TORCH_SPEC" \
@@ -79,7 +81,5 @@ python3 -c "import packaging; print(f'packaging {packaging.__version__}')"
 python3 -c "import pycolmap; print('pycolmap OK')"
 python3 -c "import lpips; print('lpips OK')"
 python3 -c "import imageio, numpy, scipy, PIL; print('science OK')"
-
-rm -rf "$UV_CACHE_DIR"
 
 echo "=== Setup complete ==="

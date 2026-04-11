@@ -49,42 +49,26 @@ def rotation_6d_to_matrix(rot_6d: torch.Tensor) -> torch.Tensor:
     return torch.stack((b1, b2, b3), dim=-2)
 
 
-def align_test_pose_initialization(
+def initialize_test_poses_from_train_predictions(
     pred_train_camtoworlds: np.ndarray,
-    gt_train_camtoworlds: np.ndarray,
-    gt_test_camtoworlds: np.ndarray,
+    train_indices: list[int],
+    test_indices: list[int],
 ) -> np.ndarray:
-    """Align GT test poses into the method's train-pose frame via similarity transform.
+    """Seed each held-out pose from the nearest optimized training camera.
 
-    This mirrors the paper/official code path more closely than directly evaluating the
-    raw saved test poses: the train cameras define the predicted scene frame, and test
-    cameras are initialized by aligning ground-truth test poses into that frame.
+    Evaluation must not read held-out ground-truth poses. The prepared scenes are
+    ordered video frames, so the closest training-frame index is the least-assumptive
+    initialization available from the optimized training trajectory alone.
     """
-    src = gt_train_camtoworlds[:, :3, 3]
-    dst = pred_train_camtoworlds[:, :3, 3]
+    if len(pred_train_camtoworlds) != len(train_indices):
+        raise ValueError("pred_train_camtoworlds and train_indices must have the same length.")
 
-    src_mean = src.mean(axis=0)
-    dst_mean = dst.mean(axis=0)
-    src_centered = src - src_mean
-    dst_centered = dst - dst_mean
-
-    cov = src_centered.T @ dst_centered / max(len(src), 1)
-    U, S, Vt = np.linalg.svd(cov)
-    R = Vt.T @ U.T
-    if np.linalg.det(R) < 0:
-        Vt[-1, :] *= -1.0
-        R = Vt.T @ U.T
-
-    src_var = np.mean(np.sum(src_centered ** 2, axis=1))
-    scale = float(S.sum() / max(src_var, 1e-8))
-    t = dst_mean - scale * (R @ src_mean)
-
-    transform = np.eye(4, dtype=np.float32)
-    transform[:3, :3] = (scale * R).astype(np.float32)
-    transform[:3, 3] = t.astype(np.float32)
-
-    aligned = np.einsum("ij,bjk->bik", transform, gt_test_camtoworlds)
-    return aligned.astype(np.float32)
+    init_poses = []
+    train_indices_np = np.asarray(train_indices, dtype=np.int64)
+    for test_idx in test_indices:
+        nearest_local_idx = int(np.argmin(np.abs(train_indices_np - test_idx)))
+        init_poses.append(pred_train_camtoworlds[nearest_local_idx])
+    return np.asarray(init_poses, dtype=np.float32)
 
 
 def merge_scores(output_path: Path, experiment_name: str, method_name: str, metrics: dict):
@@ -223,10 +207,10 @@ def main():
     if isinstance(pred_camtoworlds, torch.Tensor):
         pred_camtoworlds = pred_camtoworlds.detach().cpu().numpy()
 
-    pred_test_init = align_test_pose_initialization(
+    pred_test_init = initialize_test_poses_from_train_predictions(
         pred_train_camtoworlds=pred_camtoworlds[train_indices],
-        gt_train_camtoworlds=gt_camtoworlds[train_indices],
-        gt_test_camtoworlds=gt_camtoworlds[test_indices],
+        train_indices=train_indices,
+        test_indices=test_indices,
     )
 
     psnr_values = []

@@ -10,7 +10,7 @@ Check off items as you complete them. Order doesn't matter.
 
 ## Scoring
 - [x] `scoring/reference.json` — paper's reported numbers
-- [ ] Workspace validated via `python validate.py`
+- [x] Workspace validated via `python validate.py`
 - [ ] `scoring/scores.json` — reproduced numbers
 - [x] `scoring/TARGETS.md`
 - [x] `scoring/CONSTRAINTS.md`
