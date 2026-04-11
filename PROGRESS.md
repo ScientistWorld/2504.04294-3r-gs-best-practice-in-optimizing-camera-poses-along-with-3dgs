@@ -151,6 +151,9 @@
 - The subsequent environment rebuild failed with a 20-minute setup timeout before any new job launched. Because the required `cp310` CUDA wheels are now present under `/home/user/wheels/torch`, [`environment/setup.sh`](/home/user/environment/setup.sh) was updated to prefer those local wheel files over the remote PyTorch URLs, reducing rebuild time and network dependence.
 - The current runnable experiment is still a replacement input regime rather than the paper’s released MASt3R-SfM outputs. I aligned it to the paper’s per-scene bicycle row to keep the comparison honest, but it remains a documented deviation.
 - An audit found that the evaluator had been initializing held-out test refinement from aligned ground-truth test poses, which violated the benchmark constraint against replacing imperfect poses with ground truth. [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now initializes each held-out view from the nearest optimized training camera instead.
+- The latest scheduled test run (`2faba91c-9e6`) moved one step further: dataset preparation completed, Gaussian initialization completed, and the baseline trainer entered the first training step on the compute node.
+- That run still failed before any checkpoint or score output because `gsplat` did not load a CUDA backend inside the current container, logging `No CUDA toolkit found` before crashing in `gsplat.cuda._wrapper`.
+- The environment package is now updated to use a CUDA `devel` base image plus a direct backend import check, so the next run will validate the actual `gsplat` CUDA path rather than failing indirectly during rasterization.
 
 ## Deviations from Paper
 

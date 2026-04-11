@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Submit the revalidated current package after tightening method fidelity to the official repo (pose-refiner defaults and epipolar-loss schedule). Run the 1-GPU test-node 600-iteration paired bicycle baseline-vs-3R-GS benchmark and write the first real scoring/scores.json."
+notes: "Rebuild the environment with a CUDA devel base image so gsplat can compile/load its CUDA backend, verify that backend during setup and at job start, and rerun the 1-GPU paired bicycle test."

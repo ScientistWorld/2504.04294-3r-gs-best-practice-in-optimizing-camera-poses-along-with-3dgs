@@ -21,6 +21,15 @@ date
 echo "Source scene: $SOURCE_SCENE"
 echo "Prepared scene: $PREPARED_SCENE"
 
+python3 - <<'PY'
+import torch
+from gsplat.cuda._backend import _C
+
+assert torch.cuda.is_available(), "Torch CUDA is unavailable"
+assert _C is not None, "gsplat CUDA backend failed to load"
+print("Preflight OK: torch CUDA and gsplat CUDA backend are available")
+PY
+
 python3 /home/user/data/prepare_pseudo_mast3r.py \
     --scene_dir "$SOURCE_SCENE" \
     --output_dir "$PREPARED_SCENE" \

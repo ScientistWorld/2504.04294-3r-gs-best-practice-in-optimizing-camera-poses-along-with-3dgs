@@ -13,6 +13,7 @@ mkdir -p "$UV_CACHE_DIR/tmp"
 # installs the smaller project-specific runtime dependencies.
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     gsplat==1.5.3 \
+    ninja==1.11.1.3 \
     lpips==0.1.4 \
     packaging==24.2 \
     pycolmap==4.0.3 \
@@ -27,6 +28,12 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
 python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
 python3 -c "import torchvision; print(f'torchvision {torchvision.__version__}')"
 python3 -c "import gsplat; print('gsplat OK')"
+python3 - <<'PY'
+from gsplat.cuda._backend import _C
+
+assert _C is not None, "gsplat CUDA backend failed to initialize"
+print("gsplat CUDA backend OK")
+PY
 python3 -c "import packaging; print(f'packaging {packaging.__version__}')"
 python3 -c "import pycolmap; print('pycolmap OK')"
 python3 -c "import lpips; print('lpips OK')"

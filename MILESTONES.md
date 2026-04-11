@@ -10,6 +10,11 @@
 - Tightened method fidelity against the official 3R-GS release before resubmission: the MLP pose refiner now defaults to the official width-64 / two-layer shape more closely, the epipolar term now follows the official early-only on/off schedule, and the extra local pose-refiner regularization was removed.
 - Confirmed the remaining evidence gap is still just the absence of a completed paired run that writes `scoring/scores.json`, so the next justified action remains a fresh 1-GPU test-node submission on the current 600-iteration paired bicycle benchmark.
 
+### [2026-04-11 10:04] - method_runs
+- Analyzed failed job `2faba91c-9e6`: pseudo-MASt3R preparation succeeded and the baseline trainer reached the first call into `gsplat`, but the container logged `gsplat: No CUDA toolkit found. gsplat will be disabled.`
+- The runtime failure was then `AttributeError: 'NoneType' object has no attribute 'CameraModelType'`, which means `gsplat` imported without a usable CUDA backend and the run still did not produce `scoring/scores.json`.
+- Updated the package to rebuild from the CUDA `devel` PyTorch image, added `ninja` to setup, and added explicit backend assertions in setup and at job start so the next submission will fail fast if `gsplat` still cannot initialize.
+
 ### [2026-04-11 08:29] - method_runs
 - The previous resubmission never reached the queue because the scheduler setup sandbox could not see `/home/user/wheels`, so the local-wheel-only `setup.sh` failed immediately before any job was launched.
 - Reworked the environment packaging with a concrete fix: [`environment/container.def`](/home/user/environment/container.def) now uses a CUDA PyTorch runtime base image, and [`environment/setup.sh`](/home/user/environment/setup.sh) is reduced to installing only the smaller project-specific Python packages.
