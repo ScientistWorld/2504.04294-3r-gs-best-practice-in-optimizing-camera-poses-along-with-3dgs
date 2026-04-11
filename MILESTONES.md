@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-11 08:29] - method_runs
+- The previous resubmission never reached the queue because the scheduler setup sandbox could not see `/home/user/wheels`, so the local-wheel-only `setup.sh` failed immediately before any job was launched.
+- Reworked the environment packaging with a concrete fix: [`environment/container.def`](/home/user/environment/container.def) now uses a CUDA PyTorch runtime base image, and [`environment/setup.sh`](/home/user/environment/setup.sh) is reduced to installing only the smaller project-specific Python packages.
+- This removes the broken dependency on workspace-local wheel artifacts during setup and should also reduce setup time by avoiding another full CUDA PyTorch wheel install inside the overlay.
+
 ### [2026-04-11 08:18] - method_runs
 - Re-audited the inherited workspace after handoff and fixed three integrity issues before restoring any higher milestone claim.
 - Corrected a pose-metric convention bug in [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) and [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): the prepared benchmark stores camera-to-world poses, so ATE is now computed from the translation column instead of incorrectly forcing a world-to-camera interpretation.

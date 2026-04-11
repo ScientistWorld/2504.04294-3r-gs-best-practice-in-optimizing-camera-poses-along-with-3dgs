@@ -94,6 +94,10 @@
   - the prepared benchmark stores camera-to-world poses, so pose evaluation now computes ATE with the correct convention instead of forcing a world-to-camera extraction formula
   - the trainer no longer swallows `MCMCStrategy.step_post_backward()` failures, which prevents a broken MCMC path from silently degrading into plain 3DGS while still looking like a method run
 - The environment setup path is now fully local-wheel based, including a vendored `packaging-24.2` wheel under `/home/user/wheels/sci`, so the next scheduler retry tests the repaired environment instead of re-downloading the CUDA runtime stack.
+- That local-wheel setup path turned out not to be scheduler-compatible: the setup sandbox could not see `/home/user/wheels`, so the job failed before submission with `Missing required local wheel`.
+- The environment packaging is now reworked around that constraint:
+  - [`environment/container.def`](/home/user/environment/container.def) now uses a CUDA PyTorch runtime base image so `torch` and `torchvision` are already present before `setup.sh` runs
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs only the smaller project-specific packages (`gsplat`, `pycolmap`, `lpips`, `packaging`, `numpy`, `scipy`, `Pillow`, `imageio`) from the package index
 
 ## What Remains
 
@@ -113,6 +117,7 @@
 - Check whether the pose-module alignment improves early optimization stability enough for the 600-iteration paired run to finish on the GPU test node.
 - Confirm the fully local-wheel setup path clears the prior 20-minute environment timeout on the scheduler.
 - Produce the first non-empty `scoring/scores.json`; without that evidence, `core_claim` still cannot be restored honestly.
+- Confirm the new PyTorch-runtime base image plus lightweight `setup.sh` actually builds on the scheduler and reaches job submission.
 
 ## Issues Encountered
 
@@ -127,6 +132,7 @@
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.
 - The latest audit found one more evaluator bug: [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) always extracted camera centers as if inputs were world-to-camera matrices, but the prepared benchmark stores camera-to-world poses. The evaluator now passes the correct convention explicitly for the benchmark path.
 - The same audit found a silent integrity risk in [`method/train.py`](/home/user/method/train.py): MCMC refinement errors were being caught and ignored. That fallback has been removed so a failed MCMC step now aborts the run instead of falsifying a successful 3R-GS execution.
+- The subsequent environment retry showed the scheduler setup sandbox cannot read `/home/user/wheels`, so local-wheel-only installation is not viable in `setup.sh`. The current fix is to move PyTorch into the base container and keep `setup.sh` limited to smaller network installs.
 - The next environment retry showed the remaining blocker is the scheduler wrapper's shared `uv` cache quota rather than package selection. [`environment/setup.sh`](/home/user/environment/setup.sh) now passes `UV_CACHE_DIR=/tmp/uv-cache` and `TMPDIR=/tmp/uv-cache/tmp` inline on the `uv pip install` command itself so extraction happens in node-local temporary storage instead of `/scratch/.../shared/uv_cache`.
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
 - The first real compute run reached method code execution, but the worker node died during baseline startup on the GPU test resource before the first training iteration was logged. The next submission reduces startup pressure by honoring `--init_num_gaussians`, forcing `num_workers=0`, and dropping the initial checkpoint save from the wrappers.

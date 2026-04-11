@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "GPU test-node paired bicycle benchmark after audit fixes: corrected c2w pose scoring, method-independent pose-artifact loading, fail-fast MCMC behavior, and fully local-wheel setup to clear the prior environment timeout. Target is the first real scoring/scores.json."
+notes: "Retry environment build with PyTorch moved into the base CUDA container and a lightweight setup.sh for only gsplat/pycolmap/lpips plus metric deps. If the build succeeds, run the 1-GPU test-node paired bicycle benchmark and write the first real scoring/scores.json."
