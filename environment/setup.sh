@@ -44,25 +44,22 @@ pick_wheel() {
 
 TORCH_WHEEL="$(pick_wheel "/home/user/wheels/torch/torch-2.5.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl")"
 TORCHVISION_WHEEL="$(pick_wheel "/home/user/wheels/torch/torchvision-0.20.1+cu121-${PYTAG}-${PYTAG}-linux_x86_64.whl")"
-PYCOLMAP_WHEEL="$(pick_wheel "/home/user/wheels/colmap/pycolmap-4.0.3-${PYTAG}-${PYTAG}-manylinux*.whl")"
-NUMPY_WHEEL="$(pick_wheel "/home/user/wheels/sci/numpy-*-${PYTAG}-${PYTAG}-manylinux*.whl")"
-SCIPY_WHEEL="$(pick_wheel "/home/user/wheels/sci/scipy-*-${PYTAG}-${PYTAG}-manylinux*.whl")"
-PILLOW_WHEEL="$(pick_wheel "/home/user/wheels/sci/pillow-*-${PYTAG}-${PYTAG}-manylinux*.whl")"
 
 # Install the heaviest packages from local wheel caches first to avoid long
-# network downloads during the scheduler's environment phase. Missing
-# transitive dependencies can still resolve from indexes if needed.
+# network downloads during the scheduler's environment phase. Smaller compiled
+# packages are installed by exact version from the index because the setup
+# sandbox may not expose every untracked local wheel consistently.
 uv pip install --system \
     "${FIND_LINKS_ARGS[@]}" \
     "$TORCH_WHEEL" \
     "$TORCHVISION_WHEEL" \
-    /home/user/wheels/gsplat/gsplat-1.5.3-py3-none-any.whl \
-    "$PYCOLMAP_WHEEL" \
-    /home/user/wheels/lpips/lpips-0.1.4-py3-none-any.whl \
-    "$NUMPY_WHEEL" \
-    "$SCIPY_WHEEL" \
-    "$PILLOW_WHEEL" \
-    /home/user/wheels/colmap/imageio-2.37.3-py3-none-any.whl
+    gsplat==1.5.3 \
+    lpips==0.1.4 \
+    pycolmap==4.0.3 \
+    numpy==2.1.3 \
+    scipy==1.14.1 \
+    Pillow==11.0.0 \
+    imageio==2.37.3
 
 # The evaluator uses the in-repo PyTorch SSIM implementation, so scikit-image
 # is not required in the runtime environment.

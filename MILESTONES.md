@@ -59,4 +59,8 @@
 - Downloaded matching `cp310` wheels for `torch`, `torchvision`, `pycolmap`, `numpy`, `scipy`, and `Pillow` into `/home/user/wheels`.
 - Hardened the setup script to derive the active ABI tag at runtime and select the corresponding local wheel files with a fail-fast check, so the next submission no longer depends on the login-node Python version matching the container Python version.
 
+### [2026-04-11 04:45] - method_runs
+- The next environment failure showed a second packaging assumption was still wrong: although the `pycolmap` `cp310` wheel exists locally, the scheduler setup sandbox did not expose that untracked wheel file reliably enough for a hard path-based install.
+- Simplified [`environment/setup.sh`](/home/user/environment/setup.sh) so only the large cached CUDA `torch` and `torchvision` wheels are mandatory local files; all smaller dependencies are now pinned by version and can resolve either from the local `--find-links` caches or from the package index.
+
 ## Stop Justification
