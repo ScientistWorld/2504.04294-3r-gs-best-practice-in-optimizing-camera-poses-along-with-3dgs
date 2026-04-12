@@ -364,6 +364,8 @@
 - Because the last real failure showed that setup-time checks alone were not sufficient, the job entrypoint now repairs `gsplat` in-place if the compute node still imports a non-CUDA build. That adds startup compile time, but it is a targeted response to the observed failure and keeps the experiment scientifically unchanged.
 - The first subsequent environment attempt after that change exposed a different infrastructure-side constraint: the scheduler could not even unpack the large `pytorch/pytorch` devel image because disk quota was exceeded under the temporary rootfs path. The current packaging fix removes preinstalled PyTorch from the base image to reduce unpack size while preserving CUDA compilation support through the lighter `nvidia/cuda` devel image.
 - That lighter CUDA image was still too large for the scheduler's temporary unpack quota. The current environment removes CUDA from the base image entirely and relies on wheel-installed CUDA components plus runtime `gsplat` compilation instead.
+- A fresh audit of the still-pending resubmission found one remaining path back to the same infrastructure bug: [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) still defaulted its `uv` cache and CUDA staging area to `/home/user/tmp`, the same workspace mount that previously failed with `Transport endpoint is not connected` during wheel extraction.
+- That runtime repair path now uses node-local `/tmp` defaults as well, so both environment setup and any in-job `gsplat` rebuild avoid the fragile workspace-backed temporary mount.
 
 ## Deviations from Paper
 

@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd /home/user
 
-export UV_CACHE_DIR="${UV_CACHE_DIR:-/home/user/tmp/uv-cache}"
+export UV_CACHE_DIR="${UV_CACHE_DIR:-/tmp/uv-cache}"
 export TMPDIR="${TMPDIR:-$UV_CACHE_DIR/tmp}"
 mkdir -p "$UV_CACHE_DIR" "$TMPDIR"
 
@@ -30,7 +30,7 @@ print(f'CUDA_LIB_DIRS="{":".join(lib_dirs)}"')
 PY
 )"
 
-CUDA_STAGING_ROOT="/home/user/tmp/cuda-toolkit"
+CUDA_STAGING_ROOT="${CUDA_STAGING_ROOT:-/tmp/cuda-toolkit}"
 mkdir -p "$CUDA_STAGING_ROOT"
 ln -sfn "$CUDA_NVCC_DIR/bin" "$CUDA_STAGING_ROOT/bin"
 ln -sfn "$CUDA_RUNTIME_DIR/include" "$CUDA_STAGING_ROOT/include"

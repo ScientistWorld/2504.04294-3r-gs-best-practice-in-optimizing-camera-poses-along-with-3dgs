@@ -217,4 +217,9 @@
 - Confirmed the milestone remains `method_runs` because `scoring/scores.json` is still absent and no scheduled run has yet completed the paired baseline-versus-method benchmark.
 - Retuned the next scheduled job for fast evidence collection on a GPU test node: [`scripts/run.sh`](/home/user/scripts/run.sh) now defaults to 600 iterations per method, 10,000 initial Gaussians, and 25 held-out pose-refinement steps so the next submission prioritizes finishing end-to-end and writing scores.
 
+### [2026-04-12 09:45] - method_runs
+- Re-audited the current submission state and confirmed no new job has run yet after the last setup fix; `scoring/scores.json` is still absent, so the milestone cannot be restored to `core_claim`.
+- Confirmed again that the runnable path is the paper's real algorithm through the official trainer (`mcmc` + MLP pose refiner + epipolar loss) and that evaluation remains separated under [`eval/`](/home/user/eval).
+- Fixed one more concrete runtime packaging risk before resubmitting: [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now stages its `uv` cache and temporary CUDA toolkit under node-local `/tmp` instead of `/home/user/tmp`, matching the earlier `/tmp` fix in [`environment/setup.sh`](/home/user/environment/setup.sh).
+
 ## Stop Justification
