@@ -58,7 +58,7 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
     plyfile==1.1 \
     torchmetrics==1.6.0
 
-env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
+env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system --no-build-isolation \
     git+https://github.com/rahul-goel/fused-ssim@1272e21a282342e89537159e4bad508b19b34157
 
 "$PYTHON_BIN" -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"

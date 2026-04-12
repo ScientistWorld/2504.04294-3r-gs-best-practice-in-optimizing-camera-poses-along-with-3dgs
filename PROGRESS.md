@@ -2,6 +2,14 @@
 
 ## What Works
 
+- The environment build now has a targeted fix for the remaining Git-built
+  package:
+  - [`logs/setup.log`](/home/user/logs/setup.log) showed that the pinned
+    `fused-ssim` build failed with `ModuleNotFoundError: No module named
+    'torch'` inside uv's isolated build sandbox
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs that
+    exact `fused-ssim` commit with `--no-build-isolation`, allowing the build to
+    see the already-installed system `torch`
 - The environment package is now smaller along the active benchmark path:
   - [`environment/setup.sh`](/home/user/environment/setup.sh) no longer installs
     viewer- or plotting-only packages that the current `disable_viewer` and
@@ -225,6 +233,14 @@
     job launch
   - the current package now targets that timeout directly by trimming
     non-essential Python dependencies from the active benchmark path
+- The newest environment retry then advanced further and exposed a narrower
+  setup bug:
+  - the build now reaches the pinned `fused-ssim` install step
+  - that package builds from source and imports `torch` during wheel creation,
+    so uv's isolated build environment failed even though `torch` had already
+    been installed system-wide earlier in the same setup script
+  - the current package now installs `fused-ssim` with `--no-build-isolation`
+    to reuse the existing `torch` installation
 - A fresh audit on this turn confirms that `core_claim` still cannot be restored
   honestly yet:
   - the method path is real and the evaluation path is structurally honest
@@ -479,6 +495,11 @@
   [`environment/setup.sh`](/home/user/environment/setup.sh) and skips
   trainer-side evaluation during training so the next scheduler run spends less
   setup and startup time on non-essential code paths.
+- The next retry exposed a separate setup bug after that timeout work:
+  `fused-ssim` builds from Git and imports `torch` at build time, but uv's
+  default isolated build environment could not see the installed `torch`.
+  [`environment/setup.sh`](/home/user/environment/setup.sh) now installs that
+  package with `--no-build-isolation`.
 - The next environment retry exposed the real remaining packaging bug: the container uses Python 3.10, while [`environment/setup.sh`](/home/user/environment/setup.sh) had been hardcoded to `cp312` wheel filenames. The wheel cache now includes matching `cp310` builds for `torch`, `torchvision`, `pycolmap`, `numpy`, `scipy`, and `Pillow`, and the setup script now resolves ABI-specific wheel paths dynamically from the runtime interpreter tag before installing.
 - One more environment retry showed that the setup sandbox does not reliably expose every untracked local wheel even when they exist in the workspace. [`environment/setup.sh`](/home/user/environment/setup.sh) now only hard-requires the large cached CUDA `torch` and `torchvision` wheels locally, while the smaller packages (`gsplat`, `lpips`, `pycolmap`, `numpy`, `scipy`, `Pillow`, `imageio`) are installed by pinned version so they can resolve either from local `--find-links` caches or directly from the package index.
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.

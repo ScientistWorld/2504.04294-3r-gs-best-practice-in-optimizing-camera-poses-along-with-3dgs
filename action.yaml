@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after trimming setup time: removed viewer/eval-only packages from environment/setup.sh and disabled trainer-side eval in scripts/method.sh and scripts/baseline.sh, while keeping the official 3R-GS method path and eval-side scoring unchanged."
+notes: "Retry the 1-GPU paired bicycle benchmark after fixing the remaining setup bug in environment/setup.sh: the pinned fused-ssim Git build now installs with --no-build-isolation so it can see the already-installed torch, while the official 3R-GS method path and eval-side scoring remain unchanged."

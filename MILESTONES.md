@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 23:29] - method_runs
+- The next environment retry got past the earlier timeout and package-resolution failures, then failed at the `fused-ssim` build step inside [`environment/setup.sh`](/home/user/environment/setup.sh).
+- [`logs/setup.log`](/home/user/logs/setup.log) shows the concrete cause: `fused-ssim` is built from Git and imports `torch` during wheel build, but `uv`'s default isolated build environment cannot see the already-installed `torch==2.5.1`.
+- Fixed the install command to use `uv pip install --no-build-isolation` for the pinned `fused-ssim` commit, so that build step can reuse the existing system `torch` instead of failing inside an isolated temporary environment.
+- The next justified action remains another 1-GPU test submission on the same benchmark package.
+
 ### [2026-04-12 23:22] - method_runs
 - The latest scheduler attempt again failed before job submission, now with `SETUP TIMED OUT after 1200 seconds (20 min)` rather than a resolver error.
 - Reduced setup work in [`environment/setup.sh`](/home/user/environment/setup.sh) by removing viewer- and plotting-side packages that are not needed for the current `disable_viewer` plus eval-after-training benchmark path, and by replacing `torchmetrics[image]` with plain `torchmetrics`.
