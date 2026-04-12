@@ -20,6 +20,7 @@ export PYTHON_BIN
 SCENE_PATH="${1:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
 OUTPUT_DIR="${2:-/home/user/checkpoints/bicycle_baseline}"
 NUM_ITERS="${NUM_ITERS:-600}"
+EVAL_STEPS="${EVAL_STEPS:-1000000}"
 STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
 import os
 print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
@@ -37,4 +38,5 @@ cd /home/user/method/official_3rgs
     --pose_opt_type sfm \
     --no-use_corres_epipolar_loss \
     --disable_viewer \
+    --eval_steps "$EVAL_STEPS" \
     --steps_scaler "$STEPS_SCALER"

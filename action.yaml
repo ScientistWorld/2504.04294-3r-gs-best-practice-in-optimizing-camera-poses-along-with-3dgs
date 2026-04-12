@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after fixing the setup-time dependency conflict (`nerfview==0.0.2` now paired with `viser==0.2.1`), while keeping the pinned Python runtime path and the clarified mipnerf360_bicycle_core benchmark scope."
+notes: "Retry the 1-GPU paired bicycle benchmark after trimming setup time: removed viewer/eval-only packages from environment/setup.sh and disabled trainer-side eval in scripts/method.sh and scripts/baseline.sh, while keeping the official 3R-GS method path and eval-side scoring unchanged."

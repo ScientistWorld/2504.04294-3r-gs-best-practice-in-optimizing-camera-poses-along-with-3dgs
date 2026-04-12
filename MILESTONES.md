@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 23:22] - method_runs
+- The latest scheduler attempt again failed before job submission, now with `SETUP TIMED OUT after 1200 seconds (20 min)` rather than a resolver error.
+- Reduced setup work in [`environment/setup.sh`](/home/user/environment/setup.sh) by removing viewer- and plotting-side packages that are not needed for the current `disable_viewer` plus eval-after-training benchmark path, and by replacing `torchmetrics[image]` with plain `torchmetrics`.
+- Updated [`scripts/method.sh`](/home/user/scripts/method.sh) and [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) to push trainer-side evaluation out of the training loop (`EVAL_STEPS=1000000` by default); scored evaluation still runs only through [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh).
+- `python3 validate.py` still passes, so the next justified action remains another 1-GPU test submission on the trimmed environment package.
+
 ### [2026-04-12 23:12] - method_runs
 - The fresh environment attempt failed before job submission in [`logs/setup.log`](/home/user/logs/setup.log), so there is still no new empirical result and no basis to raise the milestone.
 - Fixed the concrete dependency conflict in [`environment/setup.sh`](/home/user/environment/setup.sh): `nerfview==0.0.2` requires `viser==0.2.1`, but the package set had been forcing `viser==0.2.23`. The setup script now pins `viser==0.2.1` and also aligns `evo` with the official release requirements.

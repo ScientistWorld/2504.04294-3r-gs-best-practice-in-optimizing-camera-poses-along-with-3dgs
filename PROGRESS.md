@@ -2,6 +2,20 @@
 
 ## What Works
 
+- The environment package is now smaller along the active benchmark path:
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) no longer installs
+    viewer- or plotting-only packages that the current `disable_viewer` and
+    external-eval workflow does not use (`nerfview`, `viser`, `evo`, `plotly`,
+    `tensorly`, `imageio-ffmpeg`, `easydict`)
+  - `torchmetrics[image]` was replaced with plain `torchmetrics`, reducing
+    setup-time dependency volume without changing the metric path used by
+    [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh)
+- The active training wrappers now avoid redundant trainer-side evaluation:
+  - [`scripts/method.sh`](/home/user/scripts/method.sh) and
+    [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) now set a very large
+    default `EVAL_STEPS`, so the minimum paired benchmark spends setup/runtime
+    budget on training plus eval-side scoring only
+
 - The latest environment failure is now concretely diagnosed and patched:
   - [`logs/setup.log`](/home/user/logs/setup.log) showed an unsatisfiable
     dependency set because `nerfview==0.0.2` depends on `viser==0.2.1`, while
@@ -205,6 +219,12 @@
     [`environment/setup.sh`](/home/user/environment/setup.sh)
   - the blocker is now patched locally and should be re-tested with another
     scheduler submission
+- The newest scheduler failure after that fix is a setup timeout rather than a
+  resolver error:
+  - the scheduler reported `SETUP TIMED OUT after 1200 seconds (20 min)` before
+    job launch
+  - the current package now targets that timeout directly by trimming
+    non-essential Python dependencies from the active benchmark path
 - A fresh audit on this turn confirms that `core_claim` still cannot be restored
   honestly yet:
   - the method path is real and the evaluation path is structurally honest
@@ -416,6 +436,8 @@
 - Confirm the fully local-wheel setup path clears the prior 20-minute environment timeout on the scheduler.
 - Produce the first non-empty `scoring/scores.json`; without that evidence, `core_claim` still cannot be restored honestly.
 - Confirm the new slim Python base image plus lightweight `setup.sh` actually builds on the scheduler and reaches job submission.
+- If setup still times out after the current trim, reduce the remaining optional
+  setup work again before touching the benchmark itself.
 
 ## Issues Encountered
 
@@ -452,6 +474,11 @@
   - `scripts/run.sh` disabled epipolar loss and used ad hoc inline evaluation
 - One environment build failed before job submission because `uv` was pointed at a shared cache directory that hit disk quota on the cluster side. The setup script now redirects `UV_CACHE_DIR` to `/tmp/uv-cache` and removes it after installation so the build does not depend on shared cache capacity.
 - A later environment attempt timed out during `setup.sh` after 20 minutes. The setup path now installs the heaviest packages (`torch`, `torchvision`, `gsplat`, `pycolmap`, `lpips`, `numpy`, `scipy`, `Pillow`, `imageio`) from the existing local wheel caches first and drops the unnecessary `scikit-image` dependency to shorten environment setup.
+- The most recent retry still timed out during `setup.sh` after 20 minutes. The
+  current package trims optional viewer/plotting dependencies from
+  [`environment/setup.sh`](/home/user/environment/setup.sh) and skips
+  trainer-side evaluation during training so the next scheduler run spends less
+  setup and startup time on non-essential code paths.
 - The next environment retry exposed the real remaining packaging bug: the container uses Python 3.10, while [`environment/setup.sh`](/home/user/environment/setup.sh) had been hardcoded to `cp312` wheel filenames. The wheel cache now includes matching `cp310` builds for `torch`, `torchvision`, `pycolmap`, `numpy`, `scipy`, and `Pillow`, and the setup script now resolves ABI-specific wheel paths dynamically from the runtime interpreter tag before installing.
 - One more environment retry showed that the setup sandbox does not reliably expose every untracked local wheel even when they exist in the workspace. [`environment/setup.sh`](/home/user/environment/setup.sh) now only hard-requires the large cached CUDA `torch` and `torchvision` wheels locally, while the smaller packages (`gsplat`, `lpips`, `pycolmap`, `numpy`, `scipy`, `Pillow`, `imageio`) are installed by pinned version so they can resolve either from local `--find-links` caches or directly from the package index.
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.
@@ -500,3 +527,9 @@
   file layout, but the scene contents are still generated from COLMAP rather
   than the released MASt3R-SfM tarballs.
 - Pose accuracy on the scaled-down benchmark is now reported on training cameras only, while held-out images are reserved for test-time refined novel-view evaluation. This matches the split actually used by the runnable benchmark more faithfully than scoring all cameras with the stored training-time poses.
+- Runtime packaging:
+  - the official release supports an interactive viewer and trainer-side
+    evaluation hooks, but the packaged minimum benchmark disables the viewer and
+    performs scored evaluation only through [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh)
+    to stay within the scheduler's setup budget while preserving the paper's
+    training algorithm

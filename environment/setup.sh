@@ -47,23 +47,16 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
     scipy==1.11.4 \
     Pillow==11.0.0 \
     imageio==2.37.3 \
-    imageio-ffmpeg==0.6.0 \
     matplotlib==3.9.2 \
     opencv-python==4.10.0.84 \
     pyyaml==6.0.2 \
     scikit-learn==1.5.2 \
     tensorboard==2.18.0 \
-    tensorly==0.9.0 \
     tqdm==4.66.5 \
     tyro==0.8.8 \
     kornia==0.7.4 \
     plyfile==1.1 \
-    easydict==1.13 \
-    plotly==5.24.1 \
-    evo==1.11.0 \
-    viser==0.2.1 \
-    nerfview==0.0.2 \
-    "torchmetrics[image]==1.6.0"
+    torchmetrics==1.6.0
 
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     git+https://github.com/rahul-goel/fused-ssim@1272e21a282342e89537159e4bad508b19b34157
@@ -83,8 +76,8 @@ PY
 "$PYTHON_BIN" -c "import packaging; print(f'packaging {packaging.__version__}')"
 "$PYTHON_BIN" -c "import pycolmap; print('pycolmap OK')"
 "$PYTHON_BIN" -c "import lpips; print('lpips OK')"
-"$PYTHON_BIN" -c "import cv2, kornia, matplotlib, nerfview, tensorboard, tensorly, torchmetrics, tqdm, tyro, viser, yaml; print('official deps OK')"
-"$PYTHON_BIN" -c "import evo, plotly, sklearn; print('eval deps OK')"
+"$PYTHON_BIN" -c "import cv2, kornia, matplotlib, tensorboard, torchmetrics, tqdm, tyro, yaml; print('official deps OK')"
+"$PYTHON_BIN" -c "import sklearn; print('eval deps OK')"
 "$PYTHON_BIN" -c "import imageio, numpy, scipy, PIL; print('science OK')"
 
 echo "=== Setup complete ==="
