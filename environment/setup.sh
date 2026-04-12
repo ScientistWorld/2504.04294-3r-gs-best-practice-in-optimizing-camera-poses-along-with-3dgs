@@ -43,7 +43,7 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
     tensorboard==2.18.0 \
     tensorly==0.9.0 \
     tqdm==4.66.5 \
-    tyro==0.9.17 \
+    tyro==0.8.8 \
     kornia==0.7.4 \
     plyfile==1.1 \
     easydict==1.13 \

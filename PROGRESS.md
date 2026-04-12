@@ -408,6 +408,11 @@
 - Tightened [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) again so a stale broken `gsplat` wheel cannot survive into the next job: after a failed backend probe it now uninstalls any existing `gsplat` package before reinstalling the exact pinned source tree from [`/home/user/gsplat_repo`](/home/user/gsplat_repo), and the probe now prints the resolved package path for postmortem debugging.
 - The next submission remains a single-scene paired `bicycle` benchmark on the official release code path, with the immediate goal of obtaining the first real `scoring/scores.json` and restoring `core_claim` if the run finishes successfully.
 
+### [2026-04-12 10:14] - method_runs
+- The next environment build failed for a concrete and reproducible dependency reason in [`logs/setup.log`](/home/user/logs/setup.log): `jaxtyping==0.2.29` requires `typeguard==2.13.3`, while `tyro==0.9.17` requires `typeguard>=4.0.0`.
+- Verified locally with `uv pip --dry-run` that the official repo's looser `tyro>=0.8.8` requirement still resolves cleanly against `jaxtyping==0.2.29` when pinned to `tyro==0.8.8`.
+- Updated [`environment/setup.sh`](/home/user/environment/setup.sh) to use `tyro==0.8.8`, which preserves the released trainer's CLI dependency while making the environment satisfiable again.
+
 ## Deviations from Paper
 
 - MASt3R-SfM outputs are not available in this workspace. I replaced them with a deterministic pseudo-MASt3R export generated from COLMAP:

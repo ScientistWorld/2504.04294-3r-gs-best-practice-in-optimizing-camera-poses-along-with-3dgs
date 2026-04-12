@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Run the official 1-GPU paired bicycle benchmark after making gsplat runtime repair deterministic: uninstall stale gsplat on probe failure, rebuild the pinned local source tree with CUDA, then evaluate baseline and 3R-GS into scoring/scores.json."
+notes: "Retry the official 1-GPU paired bicycle benchmark after fixing the setup conflict between jaxtyping 0.2.29 and tyro by pinning tyro to 0.8.8, while keeping the deterministic gsplat CUDA runtime repair in place."
