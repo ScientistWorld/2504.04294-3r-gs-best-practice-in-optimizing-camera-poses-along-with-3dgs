@@ -101,6 +101,13 @@
 
 ## Results Achieved
 
+- The latest scheduler result is not an environment diagnosis yet:
+  - `logs/container_build.log` shows the cached
+    `python:3.10-slim-bookworm` base image being selected
+  - the build then stops at `ABORTED before attempt 1 (shutdown)`
+  - `%post` and `setup.sh` were never executed, so this is currently best
+    interpreted as a transient scheduler interruption rather than a proven local
+    packaging defect
 - The current package is still honestly at `method_runs`:
   - `scoring/scores.json` is still absent
   - no completed job has yet shown both the official baseline and official
@@ -199,6 +206,11 @@
 
 ## What Remains
 
+- Resubmit the current package unchanged, because the previous scheduler event
+  did not reach any real build or setup step.
+- Only change `environment/container.def` or `environment/setup.sh` again if
+  the next attempt reaches `%post` or `setup.sh` and produces a concrete local
+  error.
 - Submit the first GPU test job on the official-trainer path and verify that it
   produces checkpoints plus a non-empty `scoring/scores.json`.
 - If the official path still fails at runtime, fix the concrete error in that
@@ -228,6 +240,9 @@
 
 ## Issues Encountered
 
+- The most recent environment failure notification was not actionable on its
+  own: the full log shows a scheduler shutdown before attempt 1, not a failing
+  package build.
 - A late audit found three reproducibility issues in the wrappers and packaging:
   - `scripts/run.sh` had hardcoded `STEPS_SCALER=0.02`, which could silently
     disagree with caller-provided `NUM_ITERS`

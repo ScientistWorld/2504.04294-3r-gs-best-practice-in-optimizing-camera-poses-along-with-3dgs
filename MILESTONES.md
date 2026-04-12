@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-12 06:10] - method_runs
+- The first submission after restoring a self-contained slim-base `container.def` did not reach an actual build attempt: `logs/container_build.log` ends at `ABORTED before attempt 1 (shutdown)` immediately after the cached `python:3.10-slim-bookworm` base SIF is resolved.
+- Because the scheduler stopped before running `%post` or `setup.sh`, there is no evidence of a local environment bug from that failure and no justified change to `container.def` or `setup.sh` yet.
+- The correct next action is to resubmit the same package and only edit the environment again if the scheduler reaches a real build or setup step and produces a concrete error.
+
 ### [2026-04-12 05:58] - method_runs
 - Pivoted the runnable path from the local partial trainer to the released official 3R-GS code in `method/official_3rgs`, so the next benchmark run uses the paper's own `default` and `mcmc` training modes.
 - Extended `data/prepare_pseudo_mast3r.py` to emit the official scene layout expected by the release, including `mast3r/*.npy`, explicit train/test split files, and separate train/test ground-truth pose arrays.
