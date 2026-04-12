@@ -22,6 +22,19 @@ if [ -z "$EXPERIMENT_NAME" ] || [ -z "$METHOD_NAME" ] || [ -z "$CHECKPOINT_PATH"
     exit 1
 fi
 
+CHECKPOINT_DIR="$(cd "$(dirname "$CHECKPOINT_PATH")" && pwd)"
+RESULT_DIR="$(cd "$CHECKPOINT_DIR/.." && pwd)"
+
+if [ -z "$PRED_TRAIN_POSES" ] && [ -f "$RESULT_DIR/cfg.yml" ]; then
+    PRED_TRAIN_POSES="$CHECKPOINT_DIR/$(basename "$CHECKPOINT_PATH" .pt)_optimized_camtoworlds.npy"
+    if [ ! -f "$PRED_TRAIN_POSES" ]; then
+        python3 -m eval.export_official_predicted_poses \
+            --scene_dir "$SCENE_DIR" \
+            --checkpoint "$CHECKPOINT_PATH" \
+            --output_path "$PRED_TRAIN_POSES"
+    fi
+fi
+
 CMD=(
 python3 -m eval.run_scene_eval
     --scene_dir "$SCENE_DIR"

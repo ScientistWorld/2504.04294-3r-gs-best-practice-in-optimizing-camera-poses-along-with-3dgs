@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run the paper method (MCMC + MLP pose refiner + epipolar loss) on a prepared scene.
+# Run the released 3R-GS trainer (MCMC + MLP pose refiner + epipolar loss).
 
 set -euo pipefail
 
@@ -7,25 +7,22 @@ cd /home/user
 
 SCENE_PATH="${1:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
 OUTPUT_DIR="${2:-/home/user/checkpoints/bicycle_3rgs}"
-NUM_ITERS="${NUM_ITERS:-3000}"
-NUM_WORKERS="${NUM_WORKERS:-0}"
-INIT_NUM_GAUSSIANS="${INIT_NUM_GAUSSIANS:-20000}"
+NUM_ITERS="${NUM_ITERS:-600}"
+STEPS_SCALER="${STEPS_SCALER:-$(python3 - <<'PY'
+import os
+print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
+PY
+)}"
 
 mkdir -p "$OUTPUT_DIR"
 
-python3 -m method.train \
-    --scene_path "$SCENE_PATH" \
-    --output_dir "$OUTPUT_DIR" \
-    --data_format mast3r \
-    --pose_mode mlp \
-    --num_iterations "$NUM_ITERS" \
-    --num_workers "$NUM_WORKERS" \
-    --init_num_gaussians "$INIT_NUM_GAUSSIANS" \
-    --lambda_geo 2.0 \
-    --lambda_dssim 0.2 \
-    --lambda_opacity 0.01 \
-    --lambda_cov 0.01 \
-    --device cuda \
-    --log_every 100 \
-    --save_every 1000 \
-    --sh_degree 0
+cd /home/user/method/official_3rgs
+
+python3 src/trainer.py mcmc \
+    --data_dir "$SCENE_PATH" \
+    --data_factor 1 \
+    --result_dir "$OUTPUT_DIR" \
+    --pose_opt_type mlp \
+    --use_corres_epipolar_loss \
+    --disable_viewer \
+    --steps_scaler "$STEPS_SCALER"

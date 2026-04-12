@@ -50,17 +50,21 @@ def load_named_split_indices(
             return [line.strip() for line in f if line.strip()]
 
     name_to_idx = {name: idx for idx, name in enumerate(img_names)}
+    stem_to_idx = {Path(name).stem: idx for idx, name in enumerate(img_names)}
     train_names = _read_names(train_path)
     test_names = _read_names(test_path)
 
-    unknown = [name for name in train_names + test_names if name not in name_to_idx]
+    unknown = [
+        name for name in train_names + test_names
+        if name not in name_to_idx and name not in stem_to_idx
+    ]
     if unknown:
         raise ValueError(
             f"Split files in {scene_dir} reference unknown images: {sorted(set(unknown))[:5]}"
         )
 
-    train_indices = [name_to_idx[name] for name in train_names]
-    test_indices = [name_to_idx[name] for name in test_names]
+    train_indices = [name_to_idx.get(name, stem_to_idx[name]) for name in train_names]
+    test_indices = [name_to_idx.get(name, stem_to_idx[name]) for name in test_names]
     if not train_indices:
         raise ValueError(f"{train_path} did not contain any training images.")
     if not test_indices:

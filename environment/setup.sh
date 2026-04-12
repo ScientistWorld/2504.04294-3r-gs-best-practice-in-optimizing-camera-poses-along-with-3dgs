@@ -30,10 +30,30 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
     pycolmap==4.0.3 \
     rich==14.1.0 \
     typing_extensions==4.15.0 \
-    numpy==2.1.3 \
-    scipy==1.14.1 \
+    numpy==1.26.4 \
+    scipy==1.11.4 \
     Pillow==11.0.0 \
-    imageio==2.37.3
+    imageio==2.37.3 \
+    imageio-ffmpeg==0.6.0 \
+    matplotlib==3.9.2 \
+    opencv-python==4.10.0.84 \
+    pyyaml==6.0.2 \
+    scikit-learn==1.5.2 \
+    tensorboard==2.18.0 \
+    tensorly==0.9.0 \
+    tqdm==4.66.5 \
+    tyro==0.9.17 \
+    kornia==0.7.4 \
+    plyfile==1.1 \
+    easydict==1.13 \
+    plotly==5.24.1 \
+    evo==1.31.1 \
+    viser==0.2.23 \
+    nerfview==0.0.2 \
+    "torchmetrics[image]==1.6.0"
+
+env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
+    git+https://github.com/rahul-goel/fused-ssim@1272e21a282342e89537159e4bad508b19b34157
 
 python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
 python3 -c "import torchvision; print(f'torchvision {torchvision.__version__}')"
@@ -50,6 +70,8 @@ PY
 python3 -c "import packaging; print(f'packaging {packaging.__version__}')"
 python3 -c "import pycolmap; print('pycolmap OK')"
 python3 -c "import lpips; print('lpips OK')"
+python3 -c "import cv2, kornia, matplotlib, nerfview, tensorboard, tensorly, torchmetrics, tqdm, tyro, viser, yaml; print('official deps OK')"
+python3 -c "import evo, plotly, sklearn; print('eval deps OK')"
 python3 -c "import imageio, numpy, scipy, PIL; print('science OK')"
 
 echo "=== Setup complete ==="

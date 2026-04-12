@@ -2,6 +2,41 @@
 
 ## What Works
 
+- The runnable training path is now wired to the released official
+  implementation in [`method/official_3rgs`](/home/user/method/official_3rgs):
+  - [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) calls the official
+    `default` trainer with `pose_opt_type=sfm` and no epipolar loss.
+  - [`scripts/method.sh`](/home/user/scripts/method.sh) calls the official
+    `mcmc` trainer with `pose_opt_type=mlp` and epipolar loss enabled.
+  - the wrapper CLI now matches the official README and trainer dataclass.
+- Prepared pseudo-MASt3R scenes now emit the extra files required by the
+  official release format, not just the earlier custom JSON bundle:
+  - `images_train.txt`, `images_test.txt`
+  - `pose_gt_train.npy`, `pose_gt_test.npy`
+  - `mast3r/camera_intrinsics.npy`, `camera_poses.npy`
+  - `mast3r/corr_i.npy`, `corr_j.npy`, `corr_mask.npy`, `corr_weight.npy`
+  - `mast3r/corr_batch_idx.npy`, `ei.npy`, `ej.npy`
+  - `mast3r/depthmaps.npy`, `pointcloud.ply`
+  - a `sparse` symlink to the source COLMAP reconstruction
+- Evaluation remains method-independent while now supporting official
+  checkpoints:
+  - [`eval/export_official_predicted_poses.py`](/home/user/eval/export_official_predicted_poses.py)
+    reconstructs optimized train poses from official `pose_adjust` state
+  - [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh) auto-generates that
+    sidecar pose file when evaluating an official trainer result
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) still owns the
+    actual metrics and `scoring/scores.json` writing path
+- The end-to-end shell entrypoints are now internally consistent:
+  - `scripts/run.sh` and `scripts/reproduce.sh` derive the same
+    `STEPS_SCALER` from `NUM_ITERS` unless explicitly overridden
+  - both entrypoints now default to the same held-out pose-refinement budget
+    (`POSE_REFINE_STEPS=25`)
+  - `scripts/run.sh` now fails loudly if `python3 validate.py --compare` fails,
+    instead of masking a broken result package
+- `environment/container.def` is self-contained again:
+  - it now uses `python:3.10-slim-bookworm` as a minimal reproducible base
+  - OS-level packages are installed in `%post`
+  - Python dependencies remain in `environment/setup.sh`
 - Prepared pseudo-MASt3R scenes now export official-style split files:
   - `images_train.txt`
   - `images_test.txt`
@@ -66,10 +101,21 @@
 
 ## Results Achieved
 
+- The current package is still honestly at `method_runs`:
+  - `scoring/scores.json` is still absent
+  - no completed job has yet shown both the official baseline and official
+    3R-GS finishing end to end on the prepared bicycle benchmark
+- The current submission state has been revalidated directly from the checked-in
+  files:
+  - the official trainer wrappers match the release README
+  - the prepared-scene exporter and evaluator agree on explicit split files and
+    official checkpoint pose export
+  - the top-level job and reproduction scripts now use the same effective
+    iteration and evaluation budgets
 - The current workspace has been revalidated against the files on disk immediately before submission rather than through inherited notes:
   - [`scripts/run.sh`](/home/user/scripts/run.sh) still performs the paired `3dgs_mast3r` versus `3rgs` bicycle benchmark and writes results through [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh).
   - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `gsplat` from the local source tree `/home/user/gsplat_repo` and explicitly checks `from gsplat.cuda._backend import _C`.
-  - [`environment/container.def`](/home/user/environment/container.def) now targets `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-devel`, which is materially different from the older runtime-only environment reflected in the saved scheduler logs.
+  - [`environment/container.def`](/home/user/environment/container.def) is again a self-contained minimal recipe based on `python:3.10-slim-bookworm`, which is materially different from the older larger CUDA-image attempts reflected in the saved scheduler logs.
 - `python3 validate.py` still passes structurally with the expected condition that `scoring/scores.json` is absent.
 - The newest completed runtime evidence is still job [`2faba91c-9e6`](/home/user/jobs/2faba91c-9e6/meta.json):
   - it prepared the pseudo-MASt3R bicycle scene and entered training on the compute node;
@@ -78,7 +124,7 @@
 - The queued job [`96dea681-849`](/home/user/jobs/96dea681-849/meta.json) never started, so it provides no new empirical evidence and does not change the supported milestone.
 - The scheduler-side logs in [`logs/setup.log`](/home/user/logs/setup.log) and [`logs/container_build.log`](/home/user/logs/container_build.log) are now known to be stale relative to the current environment files:
   - they show the superseded path that installed `gsplat==1.5.3` from the package index under Python 3.11 with `torch ... cuda=False`;
-  - they do not reflect the current local-source `gsplat` build path or the current CUDA `devel` base image.
+  - they do not reflect the current local-source `gsplat` build path or the current minimal self-contained slim-base container recipe.
 
 - The current on-disk submission package has been revalidated directly before resubmission:
   - `python3 -m py_compile` passes for the full runnable Python path.
@@ -87,7 +133,7 @@
 - A parallel inspection agent unintentionally changed [`action.yaml`](/home/user/action.yaml) to `done`; that scheduler state regression has been corrected so this turn can submit the intended GPU test job.
 - No completed paired training result yet in `scoring/scores.json`.
 - The current workspace state has now been revalidated directly from the checked-out files instead of inferred from stale scheduler logs:
-  - `environment/setup.sh` no longer references `/home/user/wheels` and now installs only the small runtime dependencies on top of the CUDA PyTorch base container.
+  - `environment/setup.sh` no longer references `/home/user/wheels` and now installs the runtime dependencies on top of the self-contained slim Python base container.
   - `python3 -m py_compile` succeeds for the full runnable path (`method/train.py`, `method/pose_refiner.py`, `method/data_utils.py`, `method/epipolar_loss.py`, `eval/run_scene_eval.py`, `eval/evaluate_scene.py`, `eval/metrics.py`, `eval/pose_metrics.py`, `data/prepare_pseudo_mast3r.py`).
   - `python3 validate.py` passes with the expected message that `scores.json` is still absent.
 - A final official-repo fidelity pass tightened the runnable trainer toward the released recipe:
@@ -153,8 +199,15 @@
 
 ## What Remains
 
+- Submit the first GPU test job on the official-trainer path and verify that it
+  produces checkpoints plus a non-empty `scoring/scores.json`.
+- If the official path still fails at runtime, fix the concrete error in that
+  path rather than falling back to the older partial trainer.
+- Restore `core_claim` only if the completed run shows the paper method
+  improving over the baseline on both the rendering side and the pose side of
+  the prepared benchmark.
 - Submit the current repaired environment package so the scheduler actually tests the local-source `gsplat` CUDA build path instead of the stale wheel-based environment shown in the old logs.
-- Submit the current validated package so the scheduler actually exercises the newer base-container-plus-lightweight-setup environment rather than the older local-wheel build path shown in stale logs.
+- Submit the current validated package so the scheduler actually exercises the newer slim-base-plus-lightweight-setup environment rather than the older local-wheel build path shown in stale logs.
 - Run the paired baseline-vs-3R-GS job and inspect whether the method improves PSNR and pose error on the prepared `bicycle` scene.
 - Convert the now-audited runnable pipeline into actual evidence by completing one scheduled end-to-end paired run that writes `scoring/scores.json`.
 - If the run completes cleanly, compare reproduced metrics against the paper’s direction of improvement and decide whether the evidence is strong enough for `core_claim`.
@@ -171,17 +224,25 @@
 - Check whether the pose-module alignment improves early optimization stability enough for the 600-iteration paired run to finish on the GPU test node.
 - Confirm the fully local-wheel setup path clears the prior 20-minute environment timeout on the scheduler.
 - Produce the first non-empty `scoring/scores.json`; without that evidence, `core_claim` still cannot be restored honestly.
-- Confirm the new PyTorch-runtime base image plus lightweight `setup.sh` actually builds on the scheduler and reaches job submission.
+- Confirm the new slim Python base image plus lightweight `setup.sh` actually builds on the scheduler and reaches job submission.
 
 ## Issues Encountered
 
+- A late audit found three reproducibility issues in the wrappers and packaging:
+  - `scripts/run.sh` had hardcoded `STEPS_SCALER=0.02`, which could silently
+    disagree with caller-provided `NUM_ITERS`
+  - `scripts/run.sh` and `scripts/reproduce.sh` used different default
+    `POSE_REFINE_STEPS` budgets
+  - `environment/container.def` had temporarily stopped being self-contained by
+    bootstrapping from a local `.sif`
+- Those issues are now fixed in the checked-in scripts and container recipe.
 - A fresh official-release audit found additional fidelity gaps that matter for results interpretation even if they do not block the next `method_runs` submission:
   - the local pseudo-MASt3R loader format does not match the official release bundle format exactly;
   - the local epipolar-loss implementation is not a line-for-line match to the official trainer;
   - train/test split handling differs from the official explicit split files;
   - the local training schedule is simpler than the official release in areas like progressive SH behavior.
 - These gaps reinforce why the current honest milestone remains `method_runs` until a runnable environment is recovered and then the reproduction can be tightened toward a valid `core_claim`.
-- The persisted scheduler logs are from an older environment build path and can be misleading if treated as the current state of the workspace. In particular, [`logs/setup.log`](/home/user/logs/setup.log) shows the previous `uv pip install gsplat==1.5.3` path with `torch ... cuda=False`, while the current checked-in setup installs `gsplat` from the local source tree on top of a CUDA `devel` base image.
+- The persisted scheduler logs are from an older environment build path and can be misleading if treated as the current state of the workspace. In particular, [`logs/setup.log`](/home/user/logs/setup.log) shows the previous `uv pip install gsplat==1.5.3` path with `torch ... cuda=False`, while the current checked-in setup installs `gsplat` from the local source tree on top of a minimal slim Python base image.
 - Parallel inspection has to be treated carefully around end-of-turn files: one sub-agent rewrote `action.yaml` to `done` during an audit-only task, which would have terminated the paper incorrectly if left uncorrected.
 - Some scheduler artifacts in `logs/` still reflect the superseded local-wheel setup path, so they cannot be treated as the state of the current workspace without re-reading `environment/setup.sh` and `environment/container.def`.
 - The original workspace scripts were not scientifically usable as submitted:
@@ -195,7 +256,7 @@
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.
 - The latest audit found one more evaluator bug: [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) always extracted camera centers as if inputs were world-to-camera matrices, but the prepared benchmark stores camera-to-world poses. The evaluator now passes the correct convention explicitly for the benchmark path.
 - The same audit found a silent integrity risk in [`method/train.py`](/home/user/method/train.py): MCMC refinement errors were being caught and ignored. That fallback has been removed so a failed MCMC step now aborts the run instead of falsifying a successful 3R-GS execution.
-- The subsequent environment retry showed the scheduler setup sandbox cannot read `/home/user/wheels`, so local-wheel-only installation is not viable in `setup.sh`. The current fix is to move PyTorch into the base container and keep `setup.sh` limited to smaller network installs.
+- The subsequent environment retry showed the scheduler setup sandbox cannot read `/home/user/wheels`, so local-wheel-only installation is not viable in `setup.sh`. The current fix is to keep the base container minimal and self-contained, then install the Python stack in `setup.sh` via pinned network installs.
 - The next environment retry showed the remaining blocker is the scheduler wrapper's shared `uv` cache quota rather than package selection. [`environment/setup.sh`](/home/user/environment/setup.sh) now passes `UV_CACHE_DIR=/tmp/uv-cache` and `TMPDIR=/tmp/uv-cache/tmp` inline on the `uv pip install` command itself so extraction happens in node-local temporary storage instead of `/scratch/.../shared/uv_cache`.
 - The login-node Python environment cannot import the installed CUDA PyTorch build because CUDA shared libraries are missing there. Syntax-only checks work locally, but real training and evaluation must happen inside the compute container.
 - The first real compute run reached method code execution, but the worker node died during baseline startup on the GPU test resource before the first training iteration was logged. The next submission reduces startup pressure by honoring `--init_num_gaussians`, forcing `num_workers=0`, and dropping the initial checkpoint save from the wrappers.

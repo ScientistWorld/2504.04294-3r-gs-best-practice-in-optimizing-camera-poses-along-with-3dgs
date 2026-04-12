@@ -10,6 +10,13 @@ PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
 METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
+export NUM_ITERS="${NUM_ITERS:-600}"
+export STEPS_SCALER="${STEPS_SCALER:-$(python3 - <<'PY'
+import os
+print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
+PY
+)}"
+export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-25}"
 
 if [ ! -f "$PREPARED_SCENE/camera_params.json" ]; then
     echo "Prepared scene not found: $PREPARED_SCENE"
@@ -20,8 +27,8 @@ fi
 bash scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
 bash scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 
-BASELINE_CKPT=$(ls -t "$BASELINE_DIR"/checkpoints/*.pth | head -1)
-METHOD_CKPT=$(ls -t "$METHOD_DIR"/checkpoints/*.pth | head -1)
+BASELINE_CKPT=$(ls -t "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt | head -1)
+METHOD_CKPT=$(ls -t "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt | head -1)
 
 bash scripts/evaluate.sh "$EXPERIMENT_NAME" "3dgs_mast3r" "$BASELINE_CKPT" "$PREPARED_SCENE"
 bash scripts/evaluate.sh "$EXPERIMENT_NAME" "3rgs" "$METHOD_CKPT" "$PREPARED_SCENE"

@@ -4,6 +4,13 @@
 
 ## Progress Log
 
+### [2026-04-12 05:58] - method_runs
+- Pivoted the runnable path from the local partial trainer to the released official 3R-GS code in `method/official_3rgs`, so the next benchmark run uses the paper's own `default` and `mcmc` training modes.
+- Extended `data/prepare_pseudo_mast3r.py` to emit the official scene layout expected by the release, including `mast3r/*.npy`, explicit train/test split files, and separate train/test ground-truth pose arrays.
+- Added an eval-side checkpoint bridge in `eval/export_official_predicted_poses.py` and taught `scripts/evaluate.sh` to use it automatically, keeping scoring in `eval/` while supporting official checkpoints.
+- Fixed the submission wrappers so `NUM_ITERS`, `STEPS_SCALER`, and `POSE_REFINE_STEPS` now stay consistent across `scripts/run.sh` and `scripts/reproduce.sh`, and `scripts/run.sh` no longer hides `validate.py --compare` failures.
+- Restored `environment/container.def` to a self-contained build recipe using a minimal `python:3.10-slim-bookworm` base plus OS libraries, instead of depending on a prebuilt local `.sif`.
+
 ### [2026-04-12 05:03] - method_runs
 - Tightened prepared-scene fidelity to the official release format by making `data/prepare_pseudo_mast3r.py` write `images_train.txt` and `images_test.txt` alongside the pseudo-MASt3R bundle.
 - Updated `method/data_utils.py` and `eval/run_scene_eval.py` to prefer those explicit split files whenever they are present, so training and evaluation now use the same held-out views instead of an ad hoc fractional split.

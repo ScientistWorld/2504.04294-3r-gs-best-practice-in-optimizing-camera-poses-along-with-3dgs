@@ -43,18 +43,21 @@ rm -rf "$BASELINE_DIR" "$METHOD_DIR"
 rm -f /home/user/scoring/scores.json
 
 export NUM_ITERS="${NUM_ITERS:-600}"
+export STEPS_SCALER="${STEPS_SCALER:-$(python3 - <<'PY'
+import os
+print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
+PY
+)}"
 export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-25}"
-export NUM_WORKERS="${NUM_WORKERS:-0}"
-export INIT_NUM_GAUSSIANS="${INIT_NUM_GAUSSIANS:-10000}"
 
-echo "=== Full paired run (${NUM_ITERS} iterations per method, init gaussians=${INIT_NUM_GAUSSIANS}, workers=${NUM_WORKERS}, pose_refine_steps=${POSE_REFINE_STEPS}) ==="
+echo "=== Full paired run (${NUM_ITERS} effective iterations per method, steps_scaler=${STEPS_SCALER}, pose_refine_steps=${POSE_REFINE_STEPS}) ==="
 bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
 bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 
-BASELINE_CKPT="$BASELINE_DIR/checkpoints/checkpoint_final.pth"
-METHOD_CKPT="$METHOD_DIR/checkpoints/checkpoint_final.pth"
+BASELINE_CKPT="$(ls -t "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
+METHOD_CKPT="$(ls -t "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
 
 bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3dgs_mast3r" "$BASELINE_CKPT" "$PREPARED_SCENE"
 bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3rgs" "$METHOD_CKPT" "$PREPARED_SCENE"
 
-python3 /home/user/validate.py --compare || true
+python3 /home/user/validate.py --compare

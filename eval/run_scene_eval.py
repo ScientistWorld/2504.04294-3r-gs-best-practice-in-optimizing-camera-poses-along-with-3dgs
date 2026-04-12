@@ -38,6 +38,7 @@ def load_named_split_indices(scene_dir: Path, img_names: list[str]) -> tuple[lis
         return None
 
     name_to_idx = {name: idx for idx, name in enumerate(img_names)}
+    stem_to_idx = {Path(name).stem: idx for idx, name in enumerate(img_names)}
 
     def _read_indices(path: Path) -> list[int]:
         indices = []
@@ -46,9 +47,9 @@ def load_named_split_indices(scene_dir: Path, img_names: list[str]) -> tuple[lis
                 name = raw.strip()
                 if not name:
                     continue
-                if name not in name_to_idx:
+                if name not in name_to_idx and name not in stem_to_idx:
                     raise ValueError(f"Split file {path} references unknown image '{name}'.")
-                indices.append(name_to_idx[name])
+                indices.append(name_to_idx.get(name, stem_to_idx[name]))
         return indices
 
     train_indices = _read_indices(train_path)

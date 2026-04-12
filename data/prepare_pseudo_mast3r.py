@@ -24,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import pycolmap
+from PIL import Image
 
 
 def axis_angle_to_matrix(vec: np.ndarray) -> np.ndarray:
@@ -85,6 +86,149 @@ def build_matches(recon: pycolmap.Reconstruction, image_order: dict[int, int], f
     filtered = {pair: corr for pair, corr in matches.items() if len(corr) >= min_pair_matches}
     scene_graph = {"edges": [[i, j] for (i, j) in sorted(filtered.keys())]}
     return filtered, scene_graph
+
+
+def write_ascii_pointcloud_ply(output_path: Path, points_xyz: np.ndarray, points_rgb: np.ndarray) -> None:
+    with open(output_path, "w") as f:
+        f.write("ply\n")
+        f.write("format ascii 1.0\n")
+        f.write(f"element vertex {len(points_xyz)}\n")
+        f.write("property float x\n")
+        f.write("property float y\n")
+        f.write("property float z\n")
+        f.write("property uchar red\n")
+        f.write("property uchar green\n")
+        f.write("property uchar blue\n")
+        f.write("end_header\n")
+        for xyz, rgb in zip(points_xyz, points_rgb):
+            f.write(
+                f"{float(xyz[0]):.8f} {float(xyz[1]):.8f} {float(xyz[2]):.8f} "
+                f"{int(rgb[0])} {int(rgb[1])} {int(rgb[2])}\n"
+            )
+
+
+def make_official_corr_index(x: float, y: float, factor_intr: float) -> int:
+    x_512 = int(np.clip(np.floor(x * factor_intr), 0, 511))
+    y_512 = int(np.clip(np.floor(y * factor_intr), 0, 511))
+    return y_512 * 512 + x_512
+
+
+def export_official_bundle(
+    output_dir: Path,
+    scene_dir: Path,
+    img_names: list[str],
+    K_dict: dict[str, list[list[float]]],
+    extrinsics: dict[str, list[list[float]]],
+    gt_camtoworlds: np.ndarray,
+    world_points: list[dict[str, list[float]]],
+    matches: dict[tuple[int, int], list[list[float]]],
+    test_every: int,
+) -> dict[str, int]:
+    mast3r_dir = output_dir / "mast3r"
+    mast3r_dir.mkdir(parents=True, exist_ok=True)
+
+    train_global_indices = []
+    test_global_indices = []
+    train_stems = []
+    test_stems = []
+    for idx, name in enumerate(img_names):
+        stem = Path(name).stem
+        if test_every > 0 and idx % test_every == 0:
+            test_global_indices.append(idx)
+            test_stems.append(stem)
+        else:
+            train_global_indices.append(idx)
+            train_stems.append(stem)
+
+    with open(output_dir / "images_train.txt", "w") as f:
+        for stem in train_stems:
+            f.write(f"{stem}\n")
+    with open(output_dir / "images_test.txt", "w") as f:
+        for stem in test_stems:
+            f.write(f"{stem}\n")
+
+    image_path = output_dir / "images" / img_names[0]
+    with Image.open(image_path) as im:
+        width, _ = im.size
+    factor_intr = 512.0 / float(width)
+
+    train_name_to_local = {img_names[idx]: local_idx for local_idx, idx in enumerate(train_global_indices)}
+    train_intrinsics = np.stack(
+        [np.asarray(K_dict[img_names[idx]], dtype=np.float32) * factor_intr for idx in train_global_indices],
+        axis=0,
+    )
+    train_camtoworlds = np.stack(
+        [np.linalg.inv(np.asarray(extrinsics[img_names[idx]], dtype=np.float64)).astype(np.float32) for idx in train_global_indices],
+        axis=0,
+    )
+    pose_gt_train = gt_camtoworlds[train_global_indices].astype(np.float32)
+    pose_gt_test = gt_camtoworlds[test_global_indices].astype(np.float32)
+
+    train_pairs = []
+    max_corr = 0
+    for (global_i, global_j), corr_list in sorted(matches.items()):
+        name_i = img_names[global_i]
+        name_j = img_names[global_j]
+        if name_i not in train_name_to_local or name_j not in train_name_to_local:
+            continue
+        local_i = train_name_to_local[name_i]
+        local_j = train_name_to_local[name_j]
+        train_pairs.append((local_i, local_j, corr_list))
+        max_corr = max(max_corr, len(corr_list))
+
+    if not train_pairs:
+        raise ValueError("No train-image correspondence pairs remain after applying the split.")
+
+    num_pairs = len(train_pairs)
+    corr_i = np.zeros((num_pairs, max_corr), dtype=np.int64)
+    corr_j = np.zeros((num_pairs, max_corr), dtype=np.int64)
+    corr_mask = np.zeros((num_pairs, max_corr), dtype=np.float32)
+    corr_weight = np.zeros((num_pairs, max_corr), dtype=np.float32)
+    corr_batch_idx = np.zeros((num_pairs, max_corr), dtype=np.int64)
+    ei = np.zeros((num_pairs,), dtype=np.int64)
+    ej = np.zeros((num_pairs,), dtype=np.int64)
+
+    for pair_idx, (local_i, local_j, corr_list) in enumerate(train_pairs):
+        ei[pair_idx] = local_i
+        ej[pair_idx] = local_j
+        for corr_idx, (xi, yi, xj, yj, conf) in enumerate(corr_list):
+            corr_i[pair_idx, corr_idx] = make_official_corr_index(xi, yi, factor_intr)
+            corr_j[pair_idx, corr_idx] = make_official_corr_index(xj, yj, factor_intr)
+            corr_mask[pair_idx, corr_idx] = 1.0
+            corr_weight[pair_idx, corr_idx] = float(conf)
+
+    depthmaps = np.zeros((len(train_global_indices), 512, 512), dtype=np.float32)
+    points_xyz = np.asarray([point["xyz"] for point in world_points], dtype=np.float32)
+    points_rgb = np.asarray([point["rgb"] for point in world_points], dtype=np.uint8)
+
+    np.save(mast3r_dir / "camera_intrinsics.npy", train_intrinsics)
+    np.save(mast3r_dir / "camera_poses.npy", train_camtoworlds)
+    np.save(output_dir / "pose_gt_train.npy", pose_gt_train)
+    np.save(output_dir / "pose_gt_test.npy", pose_gt_test)
+    np.save(mast3r_dir / "corr_i.npy", corr_i)
+    np.save(mast3r_dir / "corr_j.npy", corr_j)
+    np.save(mast3r_dir / "corr_mask.npy", corr_mask)
+    np.save(mast3r_dir / "corr_weight.npy", corr_weight)
+    np.save(mast3r_dir / "corr_batch_idx.npy", corr_batch_idx)
+    np.save(mast3r_dir / "ei.npy", ei)
+    np.save(mast3r_dir / "ej.npy", ej)
+    np.save(mast3r_dir / "depthmaps.npy", depthmaps)
+    write_ascii_pointcloud_ply(mast3r_dir / "pointcloud.ply", points_xyz, points_rgb)
+
+    sparse_link = output_dir / "sparse"
+    source_sparse = scene_dir / "sparse"
+    if sparse_link.is_symlink() or sparse_link.is_file():
+        sparse_link.unlink()
+    elif sparse_link.is_dir():
+        raise ValueError(f"Refusing to overwrite existing directory at {sparse_link}")
+    sparse_link.symlink_to(source_sparse)
+
+    return {
+        "num_train_images": len(train_global_indices),
+        "num_test_images": len(test_global_indices),
+        "num_train_pairs": num_pairs,
+        "max_corr_per_pair": max_corr,
+    }
 
 
 def main():
@@ -190,22 +334,6 @@ def main():
     with open(output_dir / "scene_graph.json", "w") as f:
         json.dump(scene_graph, f)
 
-    train_names = []
-    test_names = []
-    for idx, name in enumerate(img_names):
-        if args.test_every > 0 and idx % args.test_every == 0:
-            test_names.append(name)
-        else:
-            train_names.append(name)
-
-    with open(output_dir / "images_train.txt", "w") as f:
-        for name in train_names:
-            f.write(f"{name}\n")
-
-    with open(output_dir / "images_test.txt", "w") as f:
-        for name in test_names:
-            f.write(f"{name}\n")
-
     gt_viewmats = np.stack(gt_viewmats, axis=0)
     gt_camtoworlds = np.linalg.inv(gt_viewmats)
     np.save(output_dir / "pose_gt_viewmats.npy", gt_viewmats)
@@ -216,6 +344,18 @@ def main():
         image_link.unlink()
     image_link.symlink_to(image_dir)
 
+    official_stats = export_official_bundle(
+        output_dir=output_dir,
+        scene_dir=scene_dir,
+        img_names=img_names,
+        K_dict=K_dict,
+        extrinsics=extrinsics,
+        gt_camtoworlds=gt_camtoworlds,
+        world_points=world_points,
+        matches=matches,
+        test_every=args.test_every,
+    )
+
     metadata = {
         "source_scene": str(scene_dir),
         "factor": args.factor,
@@ -225,8 +365,10 @@ def main():
         "test_every": args.test_every,
         "num_images": len(img_names),
         "num_edges": len(scene_graph["edges"]),
-        "num_train_images": len(train_names),
-        "num_test_images": len(test_names),
+        "num_train_images": official_stats["num_train_images"],
+        "num_test_images": official_stats["num_test_images"],
+        "num_train_pairs": official_stats["num_train_pairs"],
+        "max_corr_per_pair": official_stats["max_corr_per_pair"],
     }
     with open(output_dir / "metadata.json", "w") as f:
         json.dump(metadata, f, indent=2)
