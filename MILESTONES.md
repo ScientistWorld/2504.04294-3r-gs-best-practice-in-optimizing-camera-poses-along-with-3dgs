@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 22:35] - method_runs
+- Re-audited the active path and confirmed the workspace still launches the real 3R-GS algorithm rather than a surrogate: the official trainer path includes MCMC Gaussian optimization, an MLP pose refiner over camera embeddings, and correspondence-driven epipolar loss.
+- Fixed a packaging regression in [`environment/container.def`](/home/user/environment/container.def): removed the accidental inlining of the full Python setup payload into `%post`, restoring the required split where `container.def` is OS-only and `environment/setup.sh` owns Python installs.
+- Hardened the job-time CUDA backend guard in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) so small missing Python dependencies like `packaging` and `typing_extensions` are installed before probing or rebuilding `gsplat`.
+- Revalidated the package with `bash -n` on all shell entrypoints and `python3 validate.py`; the highest defensible milestone remains `method_runs` until a paired run writes real metrics into `scoring/scores.json`.
+
 ### [2026-04-12 08:58] - method_runs
 - Re-audited the latest scheduler artifacts and separated stale runtime failures from the current blocker.
 - Confirmed from [`logs/setup.log`](/home/user/logs/setup.log) that the newest environment failure occurs during `uv` extraction of the large CUDA `torch` wheel into `/home/user/tmp/uv-cache`, ending with `Transport endpoint is not connected`; this is a setup-layer I/O problem, not new evidence against the method path.

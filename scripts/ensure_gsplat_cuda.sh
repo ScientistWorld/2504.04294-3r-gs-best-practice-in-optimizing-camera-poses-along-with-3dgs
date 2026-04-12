@@ -9,6 +9,23 @@ export UV_CACHE_DIR="${UV_CACHE_DIR:-/tmp/uv-cache}"
 export TMPDIR="${TMPDIR:-$UV_CACHE_DIR/tmp}"
 mkdir -p "$UV_CACHE_DIR" "$TMPDIR"
 
+python3 - <<'PY'
+import importlib.util
+import subprocess
+import sys
+
+required = {
+    "packaging": "packaging==24.2",
+    "typing_extensions": "typing_extensions==4.15.0",
+}
+
+missing = [spec for mod, spec in required.items() if importlib.util.find_spec(mod) is None]
+if missing:
+    subprocess.check_call(
+        [sys.executable, "-m", "uv", "pip", "install", "--system", *missing]
+    )
+PY
+
 eval "$(
 python3 - <<'PY'
 import importlib

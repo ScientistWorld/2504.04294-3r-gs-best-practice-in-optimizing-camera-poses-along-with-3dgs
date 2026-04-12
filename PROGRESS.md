@@ -2,6 +2,26 @@
 
 ## What Works
 
+- The environment packaging is back in the required split for the next
+  scheduler attempt:
+  - [`environment/container.def`](/home/user/environment/container.def) is now
+    OS-only again on top of `python:3.10-slim-bookworm`
+  - the accidental inlining of the full Python setup payload into `%post` has
+    been removed, so Python dependency installation remains solely in
+    [`environment/setup.sh`](/home/user/environment/setup.sh)
+- The job-time CUDA repair path is now more robust against partial setup
+  overlays:
+  - [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+    now installs `packaging==24.2` and `typing_extensions==4.15.0` if they are
+    missing before probing or rebuilding `gsplat`
+  - this directly addresses the latest completed runtime failure mode where
+    importing `gsplat.cuda._backend` raised `ModuleNotFoundError: No module
+    named 'packaging'`
+- A fresh audit confirmed again that the active runnable path still implements
+  the paper’s actual method components:
+  - MCMC-based Gaussian optimization/state transitions
+  - shared-MLP pose refinement over learnable camera embeddings
+  - global correspondence-driven epipolar geometry loss
 - The package now explicitly provides the CUDA runtime wheel expected by the
   job-time `gsplat` rebuild path:
   - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs
@@ -128,6 +148,8 @@
 
 ## Results Achieved
 
+- No scored reproduction yet. `scoring/scores.json` is still absent because the
+  latest completed scheduler runs failed before reaching evaluation.
 - The latest concrete scheduler-side environment failure has now been pinned to
   container setup rather than the method path:
   - [`logs/setup.log`](/home/user/logs/setup.log) shows `uv` failing while
@@ -276,6 +298,11 @@
 
 ## What Remains
 
+- Complete one paired baseline-vs-3R-GS bicycle run that reaches evaluation and
+  writes `scoring/scores.json`.
+- If the next job still fails, isolate whether the remaining issue is
+  environment setup (`uv`/overlay extraction), runtime `gsplat` CUDA backend
+  loading, or a trainer/data compatibility bug.
 - Get the first completed paired run that writes real metrics into
   `scoring/scores.json`; without that artifact there is still no basis to
   restore `core_claim`.
@@ -318,6 +345,13 @@
 
 ## Issues Encountered
 
+- A packaging regression had crept into
+  [`environment/container.def`](/home/user/environment/container.def), where
+  the full Python setup payload was inlined into `%post`. That is now removed.
+- The latest concrete runtime error in a completed job was
+  `ModuleNotFoundError: No module named 'packaging'` while importing
+  `gsplat.cuda._backend`. The runtime guard now self-heals that dependency
+  before probing or rebuilding `gsplat`.
 - The most recent environment failure notification was not actionable on its
   own: the full log shows a scheduler shutdown before attempt 1, not a failing
   package build.
