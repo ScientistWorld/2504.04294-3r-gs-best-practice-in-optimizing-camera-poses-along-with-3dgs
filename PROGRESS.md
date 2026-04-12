@@ -50,6 +50,10 @@
   - the previous `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-devel` base image failed during unpack because the embedded torch tree exceeded quota before `%post` even ran
   - [`environment/container.def`](/home/user/environment/container.def) now uses `nvidia/cuda:12.1.1-devel-ubuntu22.04` and installs only OS-level Python/build tools
   - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1` and `torchvision==0.20.1` from the official cu121 wheel index, then builds `gsplat` from `/home/user/gsplat_repo`
+- The scheduler then hit the same quota signature while unpacking the CUDA devel image itself, so the container had to shrink again:
+  - [`environment/container.def`](/home/user/environment/container.def) now uses plain `ubuntu:22.04`, leaving CUDA out of the base image entirely
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `nvidia-cuda-nvcc-cu12==12.1.105` alongside the Python runtime stack
+  - [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now reconstructs a temporary `CUDA_HOME` from the wheel-installed `nvidia.cuda_nvcc` and `nvidia.cuda_runtime` package locations before rebuilding `gsplat`
 - Dataset acquisition now follows the shared-data requirement more closely:
   - [`scripts/download.sh`](/home/user/scripts/download.sh) now stages Mip-NeRF360 under `/home/user/shared/datasets/mipnerf360`
   - the same script also writes a reusable download recipe at `/home/user/shared/datasets/mipnerf360/download_mipnerf360.sh`
@@ -199,6 +203,7 @@
 - The environment package is now updated to use a CUDA `devel` base image plus a direct backend import check, so the next run will validate the actual `gsplat` CUDA path rather than failing indirectly during rasterization.
 - Because the last real failure showed that setup-time checks alone were not sufficient, the job entrypoint now repairs `gsplat` in-place if the compute node still imports a non-CUDA build. That adds startup compile time, but it is a targeted response to the observed failure and keeps the experiment scientifically unchanged.
 - The first subsequent environment attempt after that change exposed a different infrastructure-side constraint: the scheduler could not even unpack the large `pytorch/pytorch` devel image because disk quota was exceeded under the temporary rootfs path. The current packaging fix removes preinstalled PyTorch from the base image to reduce unpack size while preserving CUDA compilation support through the lighter `nvidia/cuda` devel image.
+- That lighter CUDA image was still too large for the scheduler's temporary unpack quota. The current environment removes CUDA from the base image entirely and relies on wheel-installed CUDA components plus runtime `gsplat` compilation instead.
 
 ## Deviations from Paper
 

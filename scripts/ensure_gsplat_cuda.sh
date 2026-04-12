@@ -5,22 +5,51 @@ set -euo pipefail
 
 cd /home/user
 
-export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"
-if [ ! -x "$CUDA_HOME/bin/nvcc" ] && [ -d /usr/local/cuda-12.1 ]; then
-    export CUDA_HOME=/usr/local/cuda-12.1
-fi
-export PATH="$CUDA_HOME/bin:$PATH"
-export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-/home/user/tmp/uv-cache}"
 export TMPDIR="${TMPDIR:-$UV_CACHE_DIR/tmp}"
 mkdir -p "$UV_CACHE_DIR" "$TMPDIR"
+
+eval "$(
+python3 - <<'PY'
+import importlib
+import pathlib
+
+nvcc_mod = importlib.import_module("nvidia.cuda_nvcc")
+runtime_mod = importlib.import_module("nvidia.cuda_runtime")
+site_nvidia = pathlib.Path(nvcc_mod.__file__).resolve().parents[1]
+
+lib_dirs = []
+for child in sorted(site_nvidia.iterdir()):
+    lib_dir = child / "lib"
+    if lib_dir.is_dir():
+        lib_dirs.append(str(lib_dir))
+
+print(f'CUDA_NVCC_DIR="{pathlib.Path(nvcc_mod.__file__).resolve().parent}"')
+print(f'CUDA_RUNTIME_DIR="{pathlib.Path(runtime_mod.__file__).resolve().parent}"')
+print(f'CUDA_LIB_DIRS="{":".join(lib_dirs)}"')
+PY
+)"
+
+CUDA_STAGING_ROOT="/home/user/tmp/cuda-toolkit"
+mkdir -p "$CUDA_STAGING_ROOT"
+ln -sfn "$CUDA_NVCC_DIR/bin" "$CUDA_STAGING_ROOT/bin"
+ln -sfn "$CUDA_RUNTIME_DIR/include" "$CUDA_STAGING_ROOT/include"
+ln -sfn "$CUDA_RUNTIME_DIR/lib" "$CUDA_STAGING_ROOT/lib64"
+
+export CUDA_HOME="$CUDA_STAGING_ROOT"
+export PATH="$CUDA_HOME/bin:$PATH"
+export LD_LIBRARY_PATH="$CUDA_LIB_DIRS:${LD_LIBRARY_PATH:-}"
 
 check_backend() {
 python3 - <<'PY'
 import os
 import torch
 import torch.utils.cpp_extension as jit
-from gsplat.cuda._backend import _C
+
+try:
+    from gsplat.cuda._backend import _C
+except Exception as exc:
+    raise SystemExit(f"gsplat backend import failed: {exc}")
 
 assert torch.cuda.is_available(), "Torch CUDA is unavailable"
 assert jit._find_cuda_home(), f"CUDA toolkit not found (CUDA_HOME={os.environ.get('CUDA_HOME')})"
@@ -38,7 +67,10 @@ echo "Rebuilding gsplat with CUDA support from /home/user/gsplat_repo"
 env FORCE_CUDA=1 UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$TMPDIR" \
     uv pip install --system --force-reinstall --no-build-isolation \
     /home/user/gsplat_repo \
+    jaxtyping==0.3.2 \
     packaging==24.2 \
+    rich==14.1.0 \
+    typing_extensions==4.15.0 \
     ninja==1.11.1.3
 
 check_backend

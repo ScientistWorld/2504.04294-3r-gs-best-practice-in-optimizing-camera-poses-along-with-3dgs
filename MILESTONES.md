@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-12 01:38] - method_runs
+- The quota failure repeated even after switching to the NVIDIA CUDA image: the scheduler still ran out of disk while unpacking `nvidia/cuda:12.1.1-devel-ubuntu22.04`, so the issue is the base image footprint itself rather than `%post` or the Python overlay.
+- Reworked the environment again to minimize container size in [`environment/container.def`](/home/user/environment/container.def): the base image is now plain `ubuntu:22.04` with only OS-level Python and build tools installed.
+- Moved CUDA provisioning fully into [`environment/setup.sh`](/home/user/environment/setup.sh) via wheel-installed `torch`/`torchvision` plus `nvidia-cuda-nvcc-cu12`, and updated [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) to reconstruct a temporary `CUDA_HOME` from those installed wheel packages before building `gsplat` at job runtime.
+
 ### [2026-04-12 01:34] - method_runs
 - The next environment submission did not reach setup execution: the scheduler failed while unpacking `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-devel`, with `disk quota exceeded` inside the prebundled Torch headers.
 - Fixed that quota-specific packaging issue by replacing the heavyweight PyTorch base image with the smaller CUDA-only image in [`environment/container.def`](/home/user/environment/container.def): `nvidia/cuda:12.1.1-devel-ubuntu22.04` plus explicit Python installation in `%post`.

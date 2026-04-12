@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry with a quota-safe environment: container.def now uses a smaller nvidia/cuda devel base image, setup.sh installs torch/torchvision from the cu121 wheel index and builds gsplat from /home/user/gsplat_repo, then the job runs the paired bicycle benchmark with runtime gsplat backend verification."
+notes: "Retry with a minimal Ubuntu base image: setup.sh now installs torch/torchvision plus nvidia-cuda-nvcc-cu12, ensure_gsplat_cuda.sh reconstructs CUDA_HOME from wheel-installed CUDA packages and builds gsplat at job runtime, then the paired bicycle benchmark runs with the same method/eval path."
