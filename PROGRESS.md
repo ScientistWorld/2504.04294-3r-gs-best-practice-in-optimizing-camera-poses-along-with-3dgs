@@ -2,6 +2,14 @@
 
 ## What Works
 
+- The audit confirms the active runnable path is the paper method rather than a
+  surrogate:
+  - [`scripts/method.sh`](/home/user/scripts/method.sh) launches the official
+    `mcmc` mode with `--pose_opt_type mlp` and
+    `--use_corres_epipolar_loss`.
+  - [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) launches the
+    official `default` mode with `--pose_opt_type sfm` and no epipolar loss.
+  - those switches match the paper’s core algorithmic comparison.
 - The checked-in environment package now again follows the required split:
   - [`environment/container.def`](/home/user/environment/container.def) contains only OS-level setup on top of `python:3.10-slim-bookworm`.
   - [`environment/setup.sh`](/home/user/environment/setup.sh) remains the only Python dependency installation entrypoint.
@@ -104,6 +112,10 @@
 
 ## Results Achieved
 
+- Evaluation still appears honest but incomplete:
+  - `scripts/evaluate.sh` calls only code in `eval/`.
+  - `scoring/scores.json` is still missing rather than filled with copied
+    paper numbers.
 - The current package still validates locally after the container recipe fix:
   - `python3 validate.py` passes.
   - `python3 -m py_compile data/prepare_pseudo_mast3r.py eval/run_scene_eval.py eval/export_official_predicted_poses.py` passes.
@@ -216,6 +228,9 @@
 
 ## What Remains
 
+- Get the first completed paired run that writes real metrics into
+  `scoring/scores.json`; without that artifact there is still no basis to
+  restore `core_claim`.
 - Submit a fresh 1-GPU test-node job on the repaired package so the scheduler
   evaluates the cleaned `container.def` instead of the previously bloated one.
 - Confirm that the next scheduler attempt reaches actual build/setup execution

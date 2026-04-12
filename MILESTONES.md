@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 08:00] - method_runs
+- Re-audited the inherited workspace against the paper, the official release, and the current scripts before changing anything substantial.
+- Confirmed the implementation is a real reproduction rather than a surrogate: the active method path is the official `mcmc` trainer with `pose_opt_type=mlp` and epipolar correspondence loss, while the baseline path is the official `default` trainer with direct per-camera pose optimization.
+- Confirmed evaluation remains structurally honest: `eval/` is separate from `method/`, `scripts/evaluate.sh` calls `eval.run_scene_eval`, and `scoring/scores.json` is still absent rather than populated with copied numbers.
+- Because there is still no completed paired run producing real scores, the highest justified milestone remains `method_runs`; the next required step is still a fresh GPU test-node submission on the current package.
+
 ### [2026-04-12 07:49] - method_runs
 - Re-audited the live workspace and current scheduler artifacts before another submission: the newest completed empirical run is still `2faba91c-9e6`, which failed on a missing CUDA-enabled `gsplat` backend, while the latest `logs/container_build.log` abort happened before any actual build step.
 - Found and fixed one concrete packaging bug in the checked-in environment recipe: [`environment/container.def`](/home/user/environment/container.def) had accidentally absorbed the full Python `setup.sh` payload into `%post`, violating the required OS-vs-Python split and risking another oversized or slow container build.
