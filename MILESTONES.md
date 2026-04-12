@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 23:05] - method_runs
+- Re-audited the inherited workspace instead of assuming the previous `core_claim`: the implementation is still a real 3R-GS reproduction because the active launcher path now goes through [`scripts/baseline.sh`](/home/user/scripts/baseline.sh), [`scripts/method.sh`](/home/user/scripts/method.sh), and the official [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py), while `scoring/scores.json` is still absent.
+- Fixed one concrete packaging issue exposed by the audit and the older scheduler logs: every runtime shell entrypoint plus [`environment/setup.sh`](/home/user/environment/setup.sh) now resolves and exports a single `PYTHON_BIN` instead of trusting whichever `python3` happens to be first on `PATH`, reducing the risk of mixing the intended Python 3.10 container with a stale `/opt/conda` Python 3.11 package tree.
+- Corrected [`action.yaml`](/home/user/action.yaml) after a sub-agent mistakenly flipped it to `done`, and tightened [`briefing/evaluation.md`](/home/user/briefing/evaluation.md) so the packaged benchmark is described honestly as the single-scene `mipnerf360_bicycle_core` target rather than as if the full multi-dataset evaluation were already runnable.
+- Local validation still passes (`bash -n` on the shell entrypoints and `python3 validate.py`), so the next justified action remains a fresh GPU test-node submission on the current package.
+
 ### [2026-04-12 22:44] - method_runs
 - Rechecked the latest completed job and confirmed the active blocker is still runtime `gsplat` resolution, not the method itself: the paired bicycle benchmark now reaches training under the prepared pseudo-MASt3R scene and then dies because the trainer process imports a `gsplat` build without a usable CUDA backend.
 - Hardened [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) so the repair path and the trainer share the same interpreter assumptions: it now forces `PYTHONNOUSERSITE=1`, clears `PYTHONPATH`, resolves `CUDA_HOME` from either a real system toolkit or the wheel-provided NVIDIA packages, and prints the exact interpreter / `sys.path` / `gsplat` backend path it verified.

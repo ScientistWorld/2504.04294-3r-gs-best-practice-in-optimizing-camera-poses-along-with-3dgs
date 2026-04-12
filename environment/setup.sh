@@ -3,7 +3,19 @@
 set -euo pipefail
 
 echo "=== 3R-GS setup ==="
-echo "Python version: $(python3 --version)"
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [ -z "$PYTHON_BIN" ]; then
+    if [ -x /usr/local/bin/python3 ]; then
+        PYTHON_BIN=/usr/local/bin/python3
+    elif [ -x /usr/bin/python3 ]; then
+        PYTHON_BIN=/usr/bin/python3
+    else
+        PYTHON_BIN="$(command -v python3)"
+    fi
+fi
+export PYTHON_BIN
+
+echo "Python version: $("$PYTHON_BIN" --version)"
 
 export UV_CACHE_DIR=/tmp/uv-cache
 mkdir -p "$UV_CACHE_DIR"
@@ -13,7 +25,7 @@ mkdir -p "$UV_CACHE_DIR/tmp"
 # here. The job runtime builds gsplat from the local source tree after
 # reconstructing a CUDA_HOME from the wheel-provided CUDA packages.
 if ! command -v uv >/dev/null 2>&1; then
-    python3 -m pip install --break-system-packages uv
+    "$PYTHON_BIN" -m pip install --break-system-packages uv
 fi
 
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
@@ -56,9 +68,9 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     git+https://github.com/rahul-goel/fused-ssim@1272e21a282342e89537159e4bad508b19b34157
 
-python3 -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
-python3 -c "import torchvision; print(f'torchvision {torchvision.__version__}')"
-python3 - <<'PY'
+"$PYTHON_BIN" -c "import torch; print(f'torch {torch.__version__}, cuda={torch.cuda.is_available()}')"
+"$PYTHON_BIN" -c "import torchvision; print(f'torchvision {torchvision.__version__}')"
+"$PYTHON_BIN" - <<'PY'
 import pathlib
 import nvidia.cuda_nvcc
 import nvidia.cuda_runtime
@@ -68,11 +80,11 @@ runtime_dir = pathlib.Path(nvidia.cuda_runtime.__file__).resolve().parent
 print(f"cuda_nvcc_dir={nvcc_dir}")
 print(f"cuda_runtime_dir={runtime_dir}")
 PY
-python3 -c "import packaging; print(f'packaging {packaging.__version__}')"
-python3 -c "import pycolmap; print('pycolmap OK')"
-python3 -c "import lpips; print('lpips OK')"
-python3 -c "import cv2, kornia, matplotlib, nerfview, tensorboard, tensorly, torchmetrics, tqdm, tyro, viser, yaml; print('official deps OK')"
-python3 -c "import evo, plotly, sklearn; print('eval deps OK')"
-python3 -c "import imageio, numpy, scipy, PIL; print('science OK')"
+"$PYTHON_BIN" -c "import packaging; print(f'packaging {packaging.__version__}')"
+"$PYTHON_BIN" -c "import pycolmap; print('pycolmap OK')"
+"$PYTHON_BIN" -c "import lpips; print('lpips OK')"
+"$PYTHON_BIN" -c "import cv2, kornia, matplotlib, nerfview, tensorboard, tensorly, torchmetrics, tqdm, tyro, viser, yaml; print('official deps OK')"
+"$PYTHON_BIN" -c "import evo, plotly, sklearn; print('eval deps OK')"
+"$PYTHON_BIN" -c "import imageio, numpy, scipy, PIL; print('science OK')"
 
 echo "=== Setup complete ==="

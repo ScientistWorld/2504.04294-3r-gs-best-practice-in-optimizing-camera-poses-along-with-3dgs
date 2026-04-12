@@ -5,13 +5,25 @@ set -euo pipefail
 
 cd /home/user
 
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [ -z "$PYTHON_BIN" ]; then
+    if [ -x /usr/local/bin/python3 ]; then
+        PYTHON_BIN=/usr/local/bin/python3
+    elif [ -x /usr/bin/python3 ]; then
+        PYTHON_BIN=/usr/bin/python3
+    else
+        PYTHON_BIN="$(command -v python3)"
+    fi
+fi
+export PYTHON_BIN
+
 SCENE_NAME="${1:-bicycle}"
 PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
 METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
 export NUM_ITERS="${NUM_ITERS:-600}"
-export STEPS_SCALER="${STEPS_SCALER:-$(python3 - <<'PY'
+export STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
 import os
 print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
 PY

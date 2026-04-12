@@ -1,42 +1,57 @@
 # Evaluation
 
+## Packaged Benchmark Scope
+
+The paper reports results across Tanks and Temples, Mip-NeRF360, and DTU, but
+the current packaged reproduction target is narrower: a single-scene benchmark
+named `mipnerf360_bicycle_core`. This benchmark uses the Mip-NeRF360 `bicycle`
+scene with imperfect pseudo-MASt3R camera poses and compares the paper's method
+against the paper's 3DGS-style baseline on held-out views.
+
+The full-paper tables are still recorded in `scoring/reference.json` as paper
+reference numbers, but the runnable environment currently aims to reproduce the
+paper's central claim on this one concrete scene before expanding further.
+
 ## Metrics
 
-### Novel View Synthesis (NVS) Metrics
-- **PSNR** (Peak Signal-to-Noise Ratio): Measures pixel-level accuracy of rendered images vs ground truth. Higher is better.
-- **SSIM** (Structural Similarity Index): Measures perceptual similarity of rendered images vs ground truth. Higher is better (0 to 1).
-- **LPIPS** (Learned Perceptual Image Patch Similarity): Measures perceptual similarity using deep features. Lower is better (0 to 1).
+### Novel View Synthesis Metrics
+- **PSNR**: Pixel-level fidelity between rendered held-out views and ground truth. Higher is better.
+- **SSIM**: Structural similarity between rendered held-out views and ground truth. Higher is better.
+- **LPIPS**: Perceptual feature distance between rendered held-out views and ground truth. Lower is better.
 
-### Camera Pose Estimation Metrics
-- **Rotation Error** (degrees): Average rotation angle error between estimated and ground truth camera orientations. Lower is better.
-- **ATE (Absolute Trajectory Error)** in meters: RMSE of the aligned camera position trajectory vs ground truth. Lower is better.
+### Camera Pose Metrics
+- **Rotation Error** (degrees): Mean angular error between aligned predicted and ground-truth camera orientations. Lower is better.
+- **ATE (Absolute Trajectory Error)** in meters: RMSE of aligned camera centers after similarity alignment. Lower is better.
 
-Camera poses are aligned to ground truth using Procrustes analysis on camera locations (to account for similarity transformations), following standard protocol.
+Camera poses are aligned to ground truth with Procrustes-style similarity
+alignment on camera centers before pose errors are reported.
 
-## Baselines and Targets
+## Baseline and Proposed Method
 
-### Standard Baselines
-- **3DGS with MASt3R-SfM poses**: Vanilla 3D Gaussian Splatting trained with MASt3R-SfM camera poses (the paper's baseline)
-- **Spann3R**: End-to-end 3D reconstruction method
-- **ZeroGS**: 3DGS from unposed images
-- **CF-3DGS**: COLMAP-free 3DGS with progressive training
+- **Baseline**: 3DGS-style optimization from the same imperfect pseudo-MASt3R initialization.
+- **Proposed method**: 3R-GS with MCMC Gaussian optimization, MLP pose refinement, and correspondence-driven epipolar loss.
 
-### Target Performance (from the paper on Tanks and Temples, Mip-NeRF360, and DTU datasets)
-The paper's proposed method achieves the following representative ranges:
-- NVS: PSNR 24-35, SSIM 0.77-0.94, LPIPS 0.07-0.25 (per-scene)
-- Pose: Rotation error 0.03°-0.32°, ATE 0.002-0.023m (per-scene)
+Both methods are trained on the same prepared scene bundle and scored through
+the same evaluation script.
 
-### Evaluation Conditions
-- 3DGS baseline uses the same MASt3R-SfM camera poses as input
-- Camera pose optimization is enabled for the 3DGS baseline (gsplat's built-in feature)
-- The proposed method additionally uses MLP-based pose refinement and epipolar geometric constraints
-- All methods trained on the same training views; evaluation on held-out test views
+## Evaluation Conditions
+
+- **Scene**: `/home/user/data/3rgs_prepared/bicycle_factor4_seed0`
+- **Split**: the fixed train/test split written into the prepared scene bundle
+- **Initialization**: both methods start from the same imperfect camera poses
+- **Checkpoint format**: either the local checkpoint format or the official
+  3R-GS checkpoint format exported through `eval/export_official_predicted_poses.py`
 
 ## Evaluation Protocol
 
-1. **Dataset**: Use the official splits from Tanks and Temples, Mip-NeRF360, and DTU datasets. For each scene, designate training views and test views per the standard evaluation protocol.
-2. **Input**: Images + initial camera poses from MASt3R-SfM (or COLMAP for comparison experiments). For NVS evaluation, test-time rendering optimization obtains optimal test poses.
-3. **Training**: Run each method (baseline and proposed) on each scene with the same training configuration. For fair comparison, use identical hyperparameters across methods where applicable.
-4. **NVS Evaluation**: Render all test view images using each method's trained model. Compute PSNR, SSIM, and LPIPS between rendered and ground truth test images.
-5. **Pose Evaluation**: For camera pose accuracy on training views, align estimated poses with ground truth using Procrustes, then compute rotation error and ATE.
-6. **Aggregation**: Report per-scene metrics and mean metrics across scenes within each dataset. Higher weight on the primary metrics (PSNR for NVS, rotation/ATE for pose).
+1. Train the baseline and the proposed method on the same prepared `bicycle` scene.
+2. Evaluate each checkpoint on held-out views with `scripts/evaluate.sh`.
+3. Compute PSNR, SSIM, LPIPS, rotation error, and ATE from `eval/` code only.
+4. Write the results into `scoring/scores.json` under `mipnerf360_bicycle_core`.
+
+## Paper Reference Context
+
+The paper's broader target is the same style of comparison over multiple scenes
+from Tanks and Temples, Mip-NeRF360, and DTU. Those numbers remain useful as
+reference targets, but they should not be confused with the current runnable
+benchmark scope until additional scenes are actually reproduced.

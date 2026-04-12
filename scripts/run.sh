@@ -5,6 +5,18 @@ set -euo pipefail
 
 cd /home/user
 
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [ -z "$PYTHON_BIN" ]; then
+    if [ -x /usr/local/bin/python3 ]; then
+        PYTHON_BIN=/usr/local/bin/python3
+    elif [ -x /usr/bin/python3 ]; then
+        PYTHON_BIN=/usr/bin/python3
+    else
+        PYTHON_BIN="$(command -v python3)"
+    fi
+fi
+export PYTHON_BIN
+
 export PYTHONNOUSERSITE=1
 unset PYTHONPATH || true
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"
@@ -29,7 +41,7 @@ echo "=== 3R-GS paired experiment ==="
 date
 echo "Source scene: $SOURCE_SCENE"
 echo "Prepared scene: $PREPARED_SCENE"
-python3 - <<'PY'
+"$PYTHON_BIN" - <<'PY'
 import importlib.util
 import site
 import sys
@@ -41,7 +53,7 @@ PY
 
 bash /home/user/scripts/ensure_gsplat_cuda.sh
 
-python3 /home/user/data/prepare_pseudo_mast3r.py \
+"$PYTHON_BIN" /home/user/data/prepare_pseudo_mast3r.py \
     --scene_dir "$SOURCE_SCENE" \
     --output_dir "$PREPARED_SCENE" \
     --factor 4 \
@@ -54,7 +66,7 @@ rm -rf "$BASELINE_DIR" "$METHOD_DIR"
 rm -f /home/user/scoring/scores.json
 
 export NUM_ITERS="${NUM_ITERS:-600}"
-export STEPS_SCALER="${STEPS_SCALER:-$(python3 - <<'PY'
+export STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
 import os
 print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
 PY
@@ -71,4 +83,4 @@ METHOD_CKPT="$(ls -t "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
 bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3dgs_mast3r" "$BASELINE_CKPT" "$PREPARED_SCENE"
 bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3rgs" "$METHOD_CKPT" "$PREPARED_SCENE"
 
-python3 /home/user/validate.py --compare
+"$PYTHON_BIN" /home/user/validate.py --compare

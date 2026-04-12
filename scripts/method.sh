@@ -5,10 +5,22 @@ set -euo pipefail
 
 cd /home/user
 
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [ -z "$PYTHON_BIN" ]; then
+    if [ -x /usr/local/bin/python3 ]; then
+        PYTHON_BIN=/usr/local/bin/python3
+    elif [ -x /usr/bin/python3 ]; then
+        PYTHON_BIN=/usr/bin/python3
+    else
+        PYTHON_BIN="$(command -v python3)"
+    fi
+fi
+export PYTHON_BIN
+
 SCENE_PATH="${1:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
 OUTPUT_DIR="${2:-/home/user/checkpoints/bicycle_3rgs}"
 NUM_ITERS="${NUM_ITERS:-600}"
-STEPS_SCALER="${STEPS_SCALER:-$(python3 - <<'PY'
+STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
 import os
 print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
 PY
@@ -18,7 +30,7 @@ mkdir -p "$OUTPUT_DIR"
 
 cd /home/user/method/official_3rgs
 
-python3 src/trainer.py mcmc \
+"$PYTHON_BIN" src/trainer.py mcmc \
     --data_dir "$SCENE_PATH" \
     --data_factor 1 \
     --result_dir "$OUTPUT_DIR" \

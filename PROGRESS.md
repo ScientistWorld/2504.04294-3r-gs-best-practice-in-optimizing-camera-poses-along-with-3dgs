@@ -2,6 +2,29 @@
 
 ## What Works
 
+- The current launcher path is aligned with the official paper release rather
+  than the older local trainer:
+  - [`scripts/run.sh`](/home/user/scripts/run.sh),
+    [`scripts/baseline.sh`](/home/user/scripts/baseline.sh), and
+    [`scripts/method.sh`](/home/user/scripts/method.sh) drive the official
+    [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py)
+    in `default` and `mcmc` modes
+  - the local [`method/train.py`](/home/user/method/train.py) path still exists
+    but is no longer the intended benchmark entrypoint
+- The run path is now stricter about Python interpreter selection:
+  - every shell entrypoint and [`environment/setup.sh`](/home/user/environment/setup.sh)
+    now resolves the same `PYTHON_BIN`, preferring the container's own Python
+    executable over an arbitrary `python3` from `PATH`
+  - this directly targets the old mismatch where scheduler logs showed
+    `/opt/conda/lib/python3.11/...` for `gsplat` even though the intended
+    container recipe is based on `python:3.10-slim-bookworm`
+- The benchmark documentation is now consistent with the runnable scope:
+  - [`briefing/evaluation.md`](/home/user/briefing/evaluation.md) now states
+    explicitly that the packaged target is the single-scene
+    `mipnerf360_bicycle_core` benchmark
+  - the broader tables in [`scoring/reference.json`](/home/user/scoring/reference.json)
+    remain paper reference numbers only, not claims that the full suite has
+    already been reproduced
 - The runtime `gsplat` repair path is now deterministic about interpreter and
   package resolution:
   - [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
@@ -169,6 +192,12 @@
 
 - No scored reproduction yet. `scoring/scores.json` is still absent because the
   latest completed scheduler runs failed before reaching evaluation.
+- A fresh audit on this turn confirms that `core_claim` still cannot be restored
+  honestly yet:
+  - the method path is real and the evaluation path is structurally honest
+  - however, there is still no run-produced `scoring/scores.json`
+  - the correct next action is still to submit a repaired GPU job rather than
+    to relabel the milestone
 - The latest completed paired job still provides useful evidence that the paper
   method path itself is live:
   - the prepared pseudo-MASt3R bicycle scene loads correctly

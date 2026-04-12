@@ -5,13 +5,25 @@ set -euo pipefail
 
 cd /home/user
 
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [ -z "$PYTHON_BIN" ]; then
+    if [ -x /usr/local/bin/python3 ]; then
+        PYTHON_BIN=/usr/local/bin/python3
+    elif [ -x /usr/bin/python3 ]; then
+        PYTHON_BIN=/usr/bin/python3
+    else
+        PYTHON_BIN="$(command -v python3)"
+    fi
+fi
+export PYTHON_BIN
+
 export PYTHONNOUSERSITE=1
 unset PYTHONPATH || true
 export UV_CACHE_DIR="${UV_CACHE_DIR:-/tmp/uv-cache}"
 export TMPDIR="${TMPDIR:-$UV_CACHE_DIR/tmp}"
 mkdir -p "$UV_CACHE_DIR" "$TMPDIR"
 
-python3 - <<'PY'
+"$PYTHON_BIN" - <<'PY'
 import importlib.util
 import subprocess
 import sys
@@ -46,7 +58,7 @@ resolve_cuda_home() {
     done
 
     eval "$(
-    python3 - <<'PY'
+    "$PYTHON_BIN" - <<'PY'
 import importlib
 import pathlib
 
@@ -83,8 +95,8 @@ export CUDA_HOME
 export PATH="$CUDA_HOME/bin:$PATH"
 export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
 
-echo "ensure_gsplat_cuda: python=$(command -v python3)"
-python3 - <<'PY'
+echo "ensure_gsplat_cuda: python=$PYTHON_BIN"
+"$PYTHON_BIN" - <<'PY'
 import site
 import sys
 print(f"ensure_gsplat_cuda: sys.executable={sys.executable}")
@@ -96,7 +108,7 @@ echo "ensure_gsplat_cuda: CUDA_HOME=$CUDA_HOME"
 echo "ensure_gsplat_cuda: nvcc=$("$CUDA_HOME/bin/nvcc" --version | tail -n 1)"
 
 check_backend() {
-python3 - <<'PY'
+"$PYTHON_BIN" - <<'PY'
 import os
 import pathlib
 import torch
@@ -126,7 +138,7 @@ if check_backend; then
 fi
 
 echo "Rebuilding gsplat with CUDA support from /home/user/gsplat_repo"
-python3 -m pip uninstall -y gsplat || true
+"$PYTHON_BIN" -m pip uninstall -y gsplat || true
 env FORCE_CUDA=1 UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$TMPDIR" \
     CUDA_HOME="$CUDA_HOME" \
     uv pip install --system --force-reinstall --no-build-isolation \
