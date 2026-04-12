@@ -128,6 +128,25 @@
 
 ## Results Achieved
 
+- The latest concrete scheduler-side environment failure has now been pinned to
+  container setup rather than the method path:
+  - [`logs/setup.log`](/home/user/logs/setup.log) shows `uv` failing while
+    extracting the large `torch==2.5.1+cu121` wheel into
+    `/home/user/tmp/uv-cache/...` with `Transport endpoint is not connected`
+  - this happened before the job reached the current runtime guard in
+    [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+    or the repaired `packaging` dependency path
+- The environment package is now adjusted to avoid that workspace-mount I/O
+  failure:
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now places
+    `UV_CACHE_DIR` under `/tmp/uv-cache`, moving large wheel download and
+    extraction onto node-local temporary storage during setup
+- The end-to-end deliverable path is now aligned with the runtime job path:
+  - [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now calls
+    [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+    before baseline/method training, so the packaged reproduction uses the same
+    CUDA-enabled `gsplat` preflight as scheduled jobs
+
 - A fresh audit on this turn confirms the previous agent's core structural work
   is intact:
   - the runnable method path still targets the official 3R-GS code rather than

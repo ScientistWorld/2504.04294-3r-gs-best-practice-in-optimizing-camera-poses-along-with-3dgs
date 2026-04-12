@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Resubmit the 1-GPU paired bicycle benchmark after explicitly installing nvidia-cuda-runtime-cu12 and pinning the fallback gsplat source tree to the official commit; goal is to verify a working CUDA-enabled gsplat rebuild and finish the baseline plus 3R-GS run end-to-end."
+notes: "Resubmit the 1-GPU paired bicycle benchmark after moving uv setup cache extraction to /tmp and aligning reproduce.sh with the gsplat CUDA preflight. Goal: get past container setup and complete the official baseline-vs-3R-GS run to produce scores.json."

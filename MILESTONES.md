@@ -4,6 +4,13 @@
 
 ## Progress Log
 
+### [2026-04-12 08:58] - method_runs
+- Re-audited the latest scheduler artifacts and separated stale runtime failures from the current blocker.
+- Confirmed from [`logs/setup.log`](/home/user/logs/setup.log) that the newest environment failure occurs during `uv` extraction of the large CUDA `torch` wheel into `/home/user/tmp/uv-cache`, ending with `Transport endpoint is not connected`; this is a setup-layer I/O problem, not new evidence against the method path.
+- Fixed the setup cache location in [`environment/setup.sh`](/home/user/environment/setup.sh) to use `/tmp/uv-cache`, moving large wheel extraction onto node-local temporary storage for the next submission.
+- Brought the packaged end-to-end path into line with the job path by making [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) run [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) before training.
+- The highest defensible milestone remains `method_runs` because there is still no completed paired run writing `scoring/scores.json`.
+
 ### [2026-04-12 08:46] - method_runs
 - Audited the inherited workspace against the paper and the checked-in runnable path before making further changes.
 - Confirmed the implementation is still a real reproduction rather than a surrogate: the active run path uses the official `src/trainer.py` with `mcmc` for the method and `default` for the baseline, `pose_opt_type=mlp` for 3R-GS, and correspondence-driven epipolar loss enabled only on the method side.

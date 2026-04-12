@@ -5,7 +5,7 @@ set -euo pipefail
 echo "=== 3R-GS setup ==="
 echo "Python version: $(python3 --version)"
 
-export UV_CACHE_DIR=/home/user/tmp/uv-cache
+export UV_CACHE_DIR=/tmp/uv-cache
 mkdir -p "$UV_CACHE_DIR"
 mkdir -p "$UV_CACHE_DIR/tmp"
 

@@ -24,6 +24,8 @@ if [ ! -f "$PREPARED_SCENE/camera_params.json" ]; then
     exit 1
 fi
 
+bash /home/user/scripts/ensure_gsplat_cuda.sh
+
 bash scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
 bash scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 
