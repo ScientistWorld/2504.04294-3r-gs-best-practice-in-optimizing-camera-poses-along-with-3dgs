@@ -403,6 +403,11 @@
 - The next environment build failed earlier in dependency resolution instead of package extraction: `nerfview==0.0.2` requires `jaxtyping==0.2.29`, while the environment had been pinned to `jaxtyping==0.3.2`.
 - The fix is to align the shared pin with the official 3R-GS viewer stack rather than remove `nerfview`, because the released trainer imports `nerfview` unconditionally even when `--disable_viewer` is set. [`environment/setup.sh`](/home/user/environment/setup.sh) and [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now both pin `jaxtyping==0.2.29`.
 
+### [2026-04-12 10:09] - method_runs
+- Re-audited the workspace and confirmed the latest completed scheduler result still predates the current `gsplat` hardening commits, so the runtime repair path for `packaging` and CUDA-enabled `gsplat` has not actually been exercised on cluster yet.
+- Tightened [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) again so a stale broken `gsplat` wheel cannot survive into the next job: after a failed backend probe it now uninstalls any existing `gsplat` package before reinstalling the exact pinned source tree from [`/home/user/gsplat_repo`](/home/user/gsplat_repo), and the probe now prints the resolved package path for postmortem debugging.
+- The next submission remains a single-scene paired `bicycle` benchmark on the official release code path, with the immediate goal of obtaining the first real `scoring/scores.json` and restoring `core_claim` if the run finishes successfully.
+
 ## Deviations from Paper
 
 - MASt3R-SfM outputs are not available in this workspace. I replaced them with a deterministic pseudo-MASt3R export generated from COLMAP:

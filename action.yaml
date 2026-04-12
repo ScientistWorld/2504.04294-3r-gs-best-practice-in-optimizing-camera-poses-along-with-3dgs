@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Resubmit after restoring container.def to OS-only packaging and hardening scripts/ensure_gsplat_cuda.sh to self-install missing packaging/typing_extensions before probing or rebuilding gsplat. Goal: complete the official 1-GPU paired bicycle benchmark and produce scoring/scores.json."
+notes: "Run the official 1-GPU paired bicycle benchmark after making gsplat runtime repair deterministic: uninstall stale gsplat on probe failure, rebuild the pinned local source tree with CUDA, then evaluate baseline and 3R-GS into scoring/scores.json."

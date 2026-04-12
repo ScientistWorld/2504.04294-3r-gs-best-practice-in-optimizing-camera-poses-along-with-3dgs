@@ -60,10 +60,12 @@ export LD_LIBRARY_PATH="$CUDA_LIB_DIRS:${LD_LIBRARY_PATH:-}"
 check_backend() {
 python3 - <<'PY'
 import os
+import pathlib
 import torch
 import torch.utils.cpp_extension as jit
 
 try:
+    import gsplat
     from gsplat.cuda._backend import _C
 except Exception as exc:
     raise SystemExit(f"gsplat backend import failed: {exc}")
@@ -72,7 +74,10 @@ assert torch.cuda.is_available(), "Torch CUDA is unavailable"
 assert jit._find_cuda_home(), f"CUDA toolkit not found (CUDA_HOME={os.environ.get('CUDA_HOME')})"
 assert _C is not None, "gsplat CUDA backend failed to load"
 assert hasattr(_C, "CameraModelType"), "gsplat CUDA backend is incomplete"
-print(f"gsplat CUDA backend OK (CUDA_HOME={os.environ.get('CUDA_HOME')})")
+print(
+    "gsplat CUDA backend OK "
+    f"(CUDA_HOME={os.environ.get('CUDA_HOME')}, package={pathlib.Path(gsplat.__file__).resolve()})"
+)
 PY
 }
 
@@ -81,6 +86,7 @@ if check_backend; then
 fi
 
 echo "Rebuilding gsplat with CUDA support from /home/user/gsplat_repo"
+python3 -m pip uninstall -y gsplat || true
 env FORCE_CUDA=1 UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$TMPDIR" \
     uv pip install --system --force-reinstall --no-build-isolation \
     /home/user/gsplat_repo \
