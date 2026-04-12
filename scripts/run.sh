@@ -28,17 +28,7 @@ date
 echo "Source scene: $SOURCE_SCENE"
 echo "Prepared scene: $PREPARED_SCENE"
 
-python3 - <<'PY'
-import os
-import torch
-import torch.utils.cpp_extension as jit
-from gsplat.cuda._backend import _C
-
-assert torch.cuda.is_available(), "Torch CUDA is unavailable"
-assert jit._find_cuda_home(), f"CUDA toolkit not found (CUDA_HOME={os.environ.get('CUDA_HOME')})"
-assert _C is not None, "gsplat CUDA backend failed to load"
-print(f"Preflight OK: torch CUDA available, CUDA_HOME={os.environ.get('CUDA_HOME')}, find_cuda_home={jit._find_cuda_home()}")
-PY
+bash /home/user/scripts/ensure_gsplat_cuda.sh
 
 python3 /home/user/data/prepare_pseudo_mast3r.py \
     --scene_dir "$SOURCE_SCENE" \

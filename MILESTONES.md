@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-12 01:31] - method_runs
+- Re-audited the live job state before making more method changes: `scoring/scores.json` is still absent, the stale queued job `96dea681-849` still never started, and the latest completed failure is still the real `gsplat` CUDA-backend crash from `jobs/2faba91c-9e6`.
+- Fixed that blocker at the runtime entrypoint instead of only in setup: new helper [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now checks `gsplat.cuda._backend._C` plus `CameraModelType` inside the job and force-reinstalls `gsplat` from `/home/user/gsplat_repo` with CUDA enabled if the node still resolves to a CPU-only build.
+- Updated [`scripts/run.sh`](/home/user/scripts/run.sh) to call the new backend guard before scene preparation or training, and revalidated the touched shell/Python path locally with `bash -n` and `python3 -m py_compile`.
+
 ### [2026-04-12 01:55] - method_runs
 - Revalidated the live workspace rather than relying on stale scheduler notes: `scripts/run.sh` still targets the paired prepared-scene bicycle benchmark, `environment/setup.sh` now installs `gsplat` from `/home/user/gsplat_repo`, and `environment/container.def` now uses the CUDA 12.1 PyTorch `devel` image with `CUDA_HOME` exported.
 - Confirmed the last completed failure (`jobs/2faba91c-9e6`) is still the same honest blocker: runtime reached training and then crashed on the first `gsplat` rasterization call because the scheduled environment had no usable CUDA backend, so no checkpoint or `scoring/scores.json` was produced.

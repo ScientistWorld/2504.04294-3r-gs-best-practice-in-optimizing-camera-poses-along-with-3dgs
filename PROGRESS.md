@@ -42,6 +42,10 @@
   - the latest failed run (`2faba91c-9e6`) showed that the baseline entered training and then crashed on the first `gsplat` rasterization call because the CUDA backend was unavailable
   - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `gsplat` from the local source tree so the CUDA extension is built during setup instead of relying on lazy runtime JIT
   - [`environment/container.def`](/home/user/environment/container.def) and [`scripts/run.sh`](/home/user/scripts/run.sh) now export `CUDA_HOME` explicitly and assert that PyTorch/`torch.utils.cpp_extension` can discover the CUDA toolkit before training starts
+- The runtime submission path is now hardened against stale or CPU-only `gsplat` installs on compute nodes:
+  - new helper [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) verifies `gsplat.cuda._backend._C` and `CameraModelType` inside the job
+  - if the backend is still missing, the helper force-reinstalls `gsplat` from `/home/user/gsplat_repo` with CUDA enabled before any training starts
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) now calls that guard ahead of scene preparation, so the next scheduler attempt directly tests the repaired backend path rather than crashing later at first rasterization
 - Dataset acquisition now follows the shared-data requirement more closely:
   - [`scripts/download.sh`](/home/user/scripts/download.sh) now stages Mip-NeRF360 under `/home/user/shared/datasets/mipnerf360`
   - the same script also writes a reusable download recipe at `/home/user/shared/datasets/mipnerf360/download_mipnerf360.sh`
@@ -189,6 +193,7 @@
 - The latest scheduled test run (`2faba91c-9e6`) moved one step further: dataset preparation completed, Gaussian initialization completed, and the baseline trainer entered the first training step on the compute node.
 - That run still failed before any checkpoint or score output because `gsplat` did not load a CUDA backend inside the current container, logging `No CUDA toolkit found` before crashing in `gsplat.cuda._wrapper`.
 - The environment package is now updated to use a CUDA `devel` base image plus a direct backend import check, so the next run will validate the actual `gsplat` CUDA path rather than failing indirectly during rasterization.
+- Because the last real failure showed that setup-time checks alone were not sufficient, the job entrypoint now repairs `gsplat` in-place if the compute node still imports a non-CUDA build. That adds startup compile time, but it is a targeted response to the observed failure and keeps the experiment scientifically unchanged.
 
 ## Deviations from Paper
 
