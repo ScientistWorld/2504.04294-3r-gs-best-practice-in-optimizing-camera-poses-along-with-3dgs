@@ -67,7 +67,7 @@ echo "Rebuilding gsplat with CUDA support from /home/user/gsplat_repo"
 env FORCE_CUDA=1 UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$TMPDIR" \
     uv pip install --system --force-reinstall --no-build-isolation \
     /home/user/gsplat_repo \
-    jaxtyping==0.3.2 \
+    jaxtyping==0.2.29 \
     packaging==24.2 \
     rich==14.1.0 \
     typing_extensions==4.15.0 \

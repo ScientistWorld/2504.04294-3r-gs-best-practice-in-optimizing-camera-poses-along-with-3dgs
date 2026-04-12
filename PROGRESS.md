@@ -366,6 +366,8 @@
 - That lighter CUDA image was still too large for the scheduler's temporary unpack quota. The current environment removes CUDA from the base image entirely and relies on wheel-installed CUDA components plus runtime `gsplat` compilation instead.
 - A fresh audit of the still-pending resubmission found one remaining path back to the same infrastructure bug: [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) still defaulted its `uv` cache and CUDA staging area to `/home/user/tmp`, the same workspace mount that previously failed with `Transport endpoint is not connected` during wheel extraction.
 - That runtime repair path now uses node-local `/tmp` defaults as well, so both environment setup and any in-job `gsplat` rebuild avoid the fragile workspace-backed temporary mount.
+- The next environment build failed earlier in dependency resolution instead of package extraction: `nerfview==0.0.2` requires `jaxtyping==0.2.29`, while the environment had been pinned to `jaxtyping==0.3.2`.
+- The fix is to align the shared pin with the official 3R-GS viewer stack rather than remove `nerfview`, because the released trainer imports `nerfview` unconditionally even when `--disable_viewer` is set. [`environment/setup.sh`](/home/user/environment/setup.sh) and [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now both pin `jaxtyping==0.2.29`.
 
 ## Deviations from Paper
 

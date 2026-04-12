@@ -222,4 +222,9 @@
 - Confirmed again that the runnable path is the paper's real algorithm through the official trainer (`mcmc` + MLP pose refiner + epipolar loss) and that evaluation remains separated under [`eval/`](/home/user/eval).
 - Fixed one more concrete runtime packaging risk before resubmitting: [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now stages its `uv` cache and temporary CUDA toolkit under node-local `/tmp` instead of `/home/user/tmp`, matching the earlier `/tmp` fix in [`environment/setup.sh`](/home/user/environment/setup.sh).
 
+### [2026-04-12 09:55] - method_runs
+- The resubmission still did not reach a compute node because environment setup failed again, but this time on a fully diagnosed dependency conflict instead of the earlier extraction error.
+- Confirmed from the scheduler log that `nerfview==0.0.2` requires `jaxtyping==0.2.29`, while the environment had been pinned to `jaxtyping==0.3.2`.
+- Aligned both [`environment/setup.sh`](/home/user/environment/setup.sh) and [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) to `jaxtyping==0.2.29`, preserving the official trainer's unmodified viewer import path while resolving the environment conflict.
+
 ## Stop Justification

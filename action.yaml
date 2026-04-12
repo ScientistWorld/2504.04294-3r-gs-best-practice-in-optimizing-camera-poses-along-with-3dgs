@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Resubmit the 1-GPU paired bicycle benchmark after moving both setup-time and runtime gsplat uv caches onto node-local /tmp. Goal: get past environment/runtime extraction failures and complete the official baseline-vs-3R-GS run to produce scores.json."
+notes: "Resubmit after resolving the setup conflict between nerfview==0.0.2 and jaxtyping by pinning jaxtyping==0.2.29 across setup and runtime gsplat repair. Goal: get through environment build and complete the official 1-GPU bicycle benchmark to produce scores.json."
