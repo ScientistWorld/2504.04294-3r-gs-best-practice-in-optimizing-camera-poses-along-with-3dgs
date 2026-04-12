@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Run the paired bicycle GPU test with runtime gsplat self-healing: scripts/run.sh now verifies the CUDA backend inside the job, force-reinstalls gsplat from /home/user/gsplat_repo if needed, then trains baseline and 3R-GS and attempts to write the first real scores.json."
+notes: "Retry with a quota-safe environment: container.def now uses a smaller nvidia/cuda devel base image, setup.sh installs torch/torchvision from the cu121 wheel index and builds gsplat from /home/user/gsplat_repo, then the job runs the paired bicycle benchmark with runtime gsplat backend verification."

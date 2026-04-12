@@ -15,9 +15,18 @@ fi
 export PATH="$CUDA_HOME/bin:$PATH"
 export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
 
-# PyTorch and torchvision are provided by the base container. Install gsplat
-# from the local source tree so the CUDA extension is built during setup
-# instead of relying on a runtime JIT fallback.
+# Keep the base image small and install Python packages here. We install
+# PyTorch from the official cu121 wheel index and build gsplat from the local
+# source tree so the CUDA extension exists before jobs start.
+if ! command -v uv >/dev/null 2>&1; then
+    python3 -m pip install --break-system-packages uv
+fi
+
+env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
+    --index-url https://download.pytorch.org/whl/cu121 \
+    torch==2.5.1 \
+    torchvision==0.20.1
+
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     /home/user/gsplat_repo \
     ninja==1.11.1.3 \

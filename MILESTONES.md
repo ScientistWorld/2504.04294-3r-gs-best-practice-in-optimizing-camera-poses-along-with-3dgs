@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-12 01:34] - method_runs
+- The next environment submission did not reach setup execution: the scheduler failed while unpacking `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-devel`, with `disk quota exceeded` inside the prebundled Torch headers.
+- Fixed that quota-specific packaging issue by replacing the heavyweight PyTorch base image with the smaller CUDA-only image in [`environment/container.def`](/home/user/environment/container.def): `nvidia/cuda:12.1.1-devel-ubuntu22.04` plus explicit Python installation in `%post`.
+- Moved PyTorch back into [`environment/setup.sh`](/home/user/environment/setup.sh) using the official cu121 wheel index while keeping `gsplat` built from `/home/user/gsplat_repo`, so the container build stays small but the runtime still has `nvcc` and a compiled CUDA backend.
+
 ### [2026-04-12 01:31] - method_runs
 - Re-audited the live job state before making more method changes: `scoring/scores.json` is still absent, the stale queued job `96dea681-849` still never started, and the latest completed failure is still the real `gsplat` CUDA-backend crash from `jobs/2faba91c-9e6`.
 - Fixed that blocker at the runtime entrypoint instead of only in setup: new helper [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now checks `gsplat.cuda._backend._C` plus `CameraModelType` inside the job and force-reinstalls `gsplat` from `/home/user/gsplat_repo` with CUDA enabled if the node still resolves to a CPU-only build.

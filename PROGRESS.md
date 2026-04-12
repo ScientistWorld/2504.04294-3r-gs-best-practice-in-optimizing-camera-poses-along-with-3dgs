@@ -46,6 +46,10 @@
   - new helper [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) verifies `gsplat.cuda._backend._C` and `CameraModelType` inside the job
   - if the backend is still missing, the helper force-reinstalls `gsplat` from `/home/user/gsplat_repo` with CUDA enabled before any training starts
   - [`scripts/run.sh`](/home/user/scripts/run.sh) now calls that guard ahead of scene preparation, so the next scheduler attempt directly tests the repaired backend path rather than crashing later at first rasterization
+- The environment packaging is now adjusted for the scheduler's disk quota:
+  - the previous `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-devel` base image failed during unpack because the embedded torch tree exceeded quota before `%post` even ran
+  - [`environment/container.def`](/home/user/environment/container.def) now uses `nvidia/cuda:12.1.1-devel-ubuntu22.04` and installs only OS-level Python/build tools
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1` and `torchvision==0.20.1` from the official cu121 wheel index, then builds `gsplat` from `/home/user/gsplat_repo`
 - Dataset acquisition now follows the shared-data requirement more closely:
   - [`scripts/download.sh`](/home/user/scripts/download.sh) now stages Mip-NeRF360 under `/home/user/shared/datasets/mipnerf360`
   - the same script also writes a reusable download recipe at `/home/user/shared/datasets/mipnerf360/download_mipnerf360.sh`
@@ -194,6 +198,7 @@
 - That run still failed before any checkpoint or score output because `gsplat` did not load a CUDA backend inside the current container, logging `No CUDA toolkit found` before crashing in `gsplat.cuda._wrapper`.
 - The environment package is now updated to use a CUDA `devel` base image plus a direct backend import check, so the next run will validate the actual `gsplat` CUDA path rather than failing indirectly during rasterization.
 - Because the last real failure showed that setup-time checks alone were not sufficient, the job entrypoint now repairs `gsplat` in-place if the compute node still imports a non-CUDA build. That adds startup compile time, but it is a targeted response to the observed failure and keeps the experiment scientifically unchanged.
+- The first subsequent environment attempt after that change exposed a different infrastructure-side constraint: the scheduler could not even unpack the large `pytorch/pytorch` devel image because disk quota was exceeded under the temporary rootfs path. The current packaging fix removes preinstalled PyTorch from the base image to reduce unpack size while preserving CUDA compilation support through the lighter `nvidia/cuda` devel image.
 
 ## Deviations from Paper
 
