@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 08:43] - method_runs
+- Rechecked the latest real failure against the current package and confirmed the blocker is still the CUDA backend path for `gsplat`, not the benchmark code: the last completed paired run entered training and then crashed on first rasterization after logging `gsplat: No CUDA toolkit found.`
+- Fixed one concrete packaging gap before resubmission: [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `nvidia-cuda-runtime-cu12==12.1.105` explicitly instead of assuming `nvidia.cuda_runtime` will appear transitively.
+- Aligned the runtime fallback build dependency with the official release more closely by pinning [`gsplat_repo`](/home/user/gsplat_repo) to the exact commit referenced in [`method/official_3rgs/requirements.txt`](/home/user/method/official_3rgs/requirements.txt).
+- Revalidated the package structure with `python3 validate.py`; the next justified action remains a fresh 1-GPU test-node submission to verify the repaired CUDA-enabled `gsplat` path and produce real scores.
+
 ### [2026-04-12 08:00] - method_runs
 - Re-audited the inherited workspace against the paper, the official release, and the current scripts before changing anything substantial.
 - Confirmed the implementation is a real reproduction rather than a surrogate: the active method path is the official `mcmc` trainer with `pose_opt_type=mlp` and epipolar correspondence loss, while the baseline path is the official `default` trainer with direct per-camera pose optimization.

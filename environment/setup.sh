@@ -23,6 +23,7 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
 
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     nvidia-cuda-nvcc-cu12==12.1.105 \
+    nvidia-cuda-runtime-cu12==12.1.105 \
     ninja==1.11.1.3 \
     lpips==0.1.4 \
     jaxtyping==0.3.2 \

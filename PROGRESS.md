@@ -2,6 +2,22 @@
 
 ## What Works
 
+- The package now explicitly provides the CUDA runtime wheel expected by the
+  job-time `gsplat` rebuild path:
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs
+    `nvidia-cuda-runtime-cu12==12.1.105` alongside
+    `nvidia-cuda-nvcc-cu12==12.1.105`
+  - this removes an implicit dependency from
+    [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh),
+    which imports both `nvidia.cuda_nvcc` and `nvidia.cuda_runtime` before
+    reconstructing `CUDA_HOME`
+- The local `gsplat` source tree used for the runtime fallback rebuild is now
+  aligned with the official 3R-GS dependency declaration:
+  - [`method/official_3rgs/requirements.txt`](/home/user/method/official_3rgs/requirements.txt)
+    pins `gsplat` commit `ec3e715f5733df90d804843c7246e725582df10c`
+  - [`gsplat_repo`](/home/user/gsplat_repo) is now checked out at that same
+    commit, reducing mismatch risk between the official trainer and the
+    fallback `uv pip install /home/user/gsplat_repo` path
 - The audit confirms the active runnable path is the paper method rather than a
   surrogate:
   - [`scripts/method.sh`](/home/user/scripts/method.sh) launches the official
@@ -112,6 +128,11 @@
 
 ## Results Achieved
 
+- The latest submission diagnosis is now more precise:
+  - the newest completed paired job still fails at first rasterization because
+    `gsplat` loads without a CUDA backend
+  - the package now explicitly addresses the highest-probability missing runtime
+    dependency for the fallback rebuild path (`nvidia.cuda_runtime`)
 - Evaluation still appears honest but incomplete:
   - `scripts/evaluate.sh` calls only code in `eval/`.
   - `scoring/scores.json` is still missing rather than filled with copied
