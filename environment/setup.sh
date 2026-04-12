@@ -60,8 +60,8 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
     plyfile==1.1 \
     easydict==1.13 \
     plotly==5.24.1 \
-    evo==1.31.1 \
-    viser==0.2.23 \
+    evo==1.11.0 \
+    viser==0.2.1 \
     nerfview==0.0.2 \
     "torchmetrics[image]==1.6.0"
 

@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-12 23:12] - method_runs
+- The fresh environment attempt failed before job submission in [`logs/setup.log`](/home/user/logs/setup.log), so there is still no new empirical result and no basis to raise the milestone.
+- Fixed the concrete dependency conflict in [`environment/setup.sh`](/home/user/environment/setup.sh): `nerfview==0.0.2` requires `viser==0.2.1`, but the package set had been forcing `viser==0.2.23`. The setup script now pins `viser==0.2.1` and also aligns `evo` with the official release requirements.
+- The next action remains another 1-GPU test submission on the repaired environment package.
+
 ### [2026-04-12 23:05] - method_runs
 - Re-audited the inherited workspace instead of assuming the previous `core_claim`: the implementation is still a real 3R-GS reproduction because the active launcher path now goes through [`scripts/baseline.sh`](/home/user/scripts/baseline.sh), [`scripts/method.sh`](/home/user/scripts/method.sh), and the official [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py), while `scoring/scores.json` is still absent.
 - Fixed one concrete packaging issue exposed by the audit and the older scheduler logs: every runtime shell entrypoint plus [`environment/setup.sh`](/home/user/environment/setup.sh) now resolves and exports a single `PYTHON_BIN` instead of trusting whichever `python3` happens to be first on `PATH`, reducing the risk of mixing the intended Python 3.10 container with a stale `/opt/conda` Python 3.11 package tree.

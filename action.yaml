@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Audit confirmed the official 3R-GS path is live but no real scores exist yet. Retry the 1-GPU paired bicycle benchmark after pinning every script and setup step to a single Python executable and clarifying the packaged evaluation target as mipnerf360_bicycle_core."
+notes: "Retry the 1-GPU paired bicycle benchmark after fixing the setup-time dependency conflict (`nerfview==0.0.2` now paired with `viser==0.2.1`), while keeping the pinned Python runtime path and the clarified mipnerf360_bicycle_core benchmark scope."

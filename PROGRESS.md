@@ -2,6 +2,13 @@
 
 ## What Works
 
+- The latest environment failure is now concretely diagnosed and patched:
+  - [`logs/setup.log`](/home/user/logs/setup.log) showed an unsatisfiable
+    dependency set because `nerfview==0.0.2` depends on `viser==0.2.1`, while
+    [`environment/setup.sh`](/home/user/environment/setup.sh) had been forcing
+    `viser==0.2.23`
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now pins
+    `viser==0.2.1` and aligns `evo` to the official release requirement
 - The current launcher path is aligned with the official paper release rather
   than the older local trainer:
   - [`scripts/run.sh`](/home/user/scripts/run.sh),
@@ -192,6 +199,12 @@
 
 - No scored reproduction yet. `scoring/scores.json` is still absent because the
   latest completed scheduler runs failed before reaching evaluation.
+- The newest failure happened at environment setup time rather than during
+  training:
+  - the job was not submitted because dependency resolution failed inside
+    [`environment/setup.sh`](/home/user/environment/setup.sh)
+  - the blocker is now patched locally and should be re-tested with another
+    scheduler submission
 - A fresh audit on this turn confirms that `core_claim` still cannot be restored
   honestly yet:
   - the method path is real and the evaluation path is structurally honest
