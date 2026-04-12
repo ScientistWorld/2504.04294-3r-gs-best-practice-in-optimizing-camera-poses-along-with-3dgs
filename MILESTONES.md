@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 07:49] - method_runs
+- Re-audited the live workspace and current scheduler artifacts before another submission: the newest completed empirical run is still `2faba91c-9e6`, which failed on a missing CUDA-enabled `gsplat` backend, while the latest `logs/container_build.log` abort happened before any actual build step.
+- Found and fixed one concrete packaging bug in the checked-in environment recipe: [`environment/container.def`](/home/user/environment/container.def) had accidentally absorbed the full Python `setup.sh` payload into `%post`, violating the required OS-vs-Python split and risking another oversized or slow container build.
+- Restored [`environment/container.def`](/home/user/environment/container.def) to a minimal OS-only recipe based on `python:3.10-slim-bookworm`; Python dependencies remain exclusively in [`environment/setup.sh`](/home/user/environment/setup.sh).
+- Revalidated the package after the fix with `python3 validate.py` and `python3 -m py_compile data/prepare_pseudo_mast3r.py eval/run_scene_eval.py eval/export_official_predicted_poses.py`, so the next justified step is a fresh GPU test-node submission on the repaired environment package.
+
 ### [2026-04-12 06:10] - method_runs
 - The first submission after restoring a self-contained slim-base `container.def` did not reach an actual build attempt: `logs/container_build.log` ends at `ABORTED before attempt 1 (shutdown)` immediately after the cached `python:3.10-slim-bookworm` base SIF is resolved.
 - Because the scheduler stopped before running `%post` or `setup.sh`, there is no evidence of a local environment bug from that failure and no justified change to `container.def` or `setup.sh` yet.

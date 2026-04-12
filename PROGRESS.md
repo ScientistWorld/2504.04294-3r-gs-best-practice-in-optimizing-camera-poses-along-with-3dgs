@@ -2,6 +2,9 @@
 
 ## What Works
 
+- The checked-in environment package now again follows the required split:
+  - [`environment/container.def`](/home/user/environment/container.def) contains only OS-level setup on top of `python:3.10-slim-bookworm`.
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) remains the only Python dependency installation entrypoint.
 - The runnable training path is now wired to the released official
   implementation in [`method/official_3rgs`](/home/user/method/official_3rgs):
   - [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) calls the official
@@ -101,6 +104,13 @@
 
 ## Results Achieved
 
+- The current package still validates locally after the container recipe fix:
+  - `python3 validate.py` passes.
+  - `python3 -m py_compile data/prepare_pseudo_mast3r.py eval/run_scene_eval.py eval/export_official_predicted_poses.py` passes.
+- The latest completed empirical evidence is still job [`2faba91c-9e6`](/home/user/jobs/2faba91c-9e6/meta.json):
+  - the prepared pseudo-MASt3R bicycle scene loaded correctly on a GPU test node;
+  - the official baseline trainer initialized and entered training;
+  - the run then failed at first rasterization because `gsplat` still resolved without a usable CUDA backend.
 - The latest scheduler result is not an environment diagnosis yet:
   - `logs/container_build.log` shows the cached
     `python:3.10-slim-bookworm` base image being selected
@@ -206,6 +216,11 @@
 
 ## What Remains
 
+- Submit a fresh 1-GPU test-node job on the repaired package so the scheduler
+  evaluates the cleaned `container.def` instead of the previously bloated one.
+- Confirm that the next scheduler attempt reaches actual build/setup execution
+  and that `scripts/ensure_gsplat_cuda.sh` recovers a working CUDA-enabled
+  `gsplat` backend on the compute node.
 - Resubmit the current package unchanged, because the previous scheduler event
   did not reach any real build or setup step.
 - Only change `environment/container.def` or `environment/setup.sh` again if

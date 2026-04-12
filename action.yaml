@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Resubmit the official 3R-GS bicycle test unchanged after the previous scheduler event aborted before build attempt 1; no local container or setup error was reached."
+notes: "Submit a fresh 1-GPU test-node run of the official paired bicycle benchmark after restoring container.def to an OS-only slim-base recipe; goal is to reach real setup/build execution and recover a CUDA-enabled gsplat backend."
