@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-12 01:55] - method_runs
+- Revalidated the live workspace rather than relying on stale scheduler notes: `scripts/run.sh` still targets the paired prepared-scene bicycle benchmark, `environment/setup.sh` now installs `gsplat` from `/home/user/gsplat_repo`, and `environment/container.def` now uses the CUDA 12.1 PyTorch `devel` image with `CUDA_HOME` exported.
+- Confirmed the last completed failure (`jobs/2faba91c-9e6`) is still the same honest blocker: runtime reached training and then crashed on the first `gsplat` rasterization call because the scheduled environment had no usable CUDA backend, so no checkpoint or `scoring/scores.json` was produced.
+- Verified that the saved `logs/setup.log` and `logs/container_build.log` are from the older packaging path (`gsplat==1.5.3` wheel install on Python 3.11 with `cuda=False`) and therefore do not reflect the current on-disk environment recipe; the next justified action remains a fresh 1-GPU test-node submission on the repaired build-from-source CUDA setup.
+
 ### [2026-04-11 20:39] - method_runs
 - Audited the existing workspace again before restoring any milestone: the implementation is still the paper method rather than a surrogate, but `core_claim` remains unsupported because the latest scheduled run (`2faba91c-9e6`) still failed before writing `scoring/scores.json`.
 - Isolated the concrete blocker from real job logs: `gsplat` was installed without a usable compiled CUDA backend, so training died on the first rasterization call after logging `gsplat: No CUDA toolkit found`.

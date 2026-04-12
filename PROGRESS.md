@@ -48,6 +48,20 @@
 
 ## Results Achieved
 
+- The current workspace has been revalidated against the files on disk immediately before submission rather than through inherited notes:
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) still performs the paired `3dgs_mast3r` versus `3rgs` bicycle benchmark and writes results through [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh).
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `gsplat` from the local source tree `/home/user/gsplat_repo` and explicitly checks `from gsplat.cuda._backend import _C`.
+  - [`environment/container.def`](/home/user/environment/container.def) now targets `pytorch/pytorch:2.5.1-cuda12.1-cudnn9-devel`, which is materially different from the older runtime-only environment reflected in the saved scheduler logs.
+- `python3 validate.py` still passes structurally with the expected condition that `scoring/scores.json` is absent.
+- The newest completed runtime evidence is still job [`2faba91c-9e6`](/home/user/jobs/2faba91c-9e6/meta.json):
+  - it prepared the pseudo-MASt3R bicycle scene and entered training on the compute node;
+  - it then failed at the first `gsplat` rasterization call after printing `gsplat: No CUDA toolkit found. gsplat will be disabled.`
+  - no checkpoint and no `scoring/scores.json` were written.
+- The queued job [`96dea681-849`](/home/user/jobs/96dea681-849/meta.json) never started, so it provides no new empirical evidence and does not change the supported milestone.
+- The scheduler-side logs in [`logs/setup.log`](/home/user/logs/setup.log) and [`logs/container_build.log`](/home/user/logs/container_build.log) are now known to be stale relative to the current environment files:
+  - they show the superseded path that installed `gsplat==1.5.3` from the package index under Python 3.11 with `torch ... cuda=False`;
+  - they do not reflect the current local-source `gsplat` build path or the current CUDA `devel` base image.
+
 - The current on-disk submission package has been revalidated directly before resubmission:
   - `python3 -m py_compile` passes for the full runnable Python path.
   - `python3 validate.py` passes with the same expected condition that `scoring/scores.json` is still absent.
@@ -121,6 +135,7 @@
 
 ## What Remains
 
+- Submit the current repaired environment package so the scheduler actually tests the local-source `gsplat` CUDA build path instead of the stale wheel-based environment shown in the old logs.
 - Submit the current validated package so the scheduler actually exercises the newer base-container-plus-lightweight-setup environment rather than the older local-wheel build path shown in stale logs.
 - Run the paired baseline-vs-3R-GS job and inspect whether the method improves PSNR and pose error on the prepared `bicycle` scene.
 - Convert the now-audited runnable pipeline into actual evidence by completing one scheduled end-to-end paired run that writes `scoring/scores.json`.
@@ -142,6 +157,13 @@
 
 ## Issues Encountered
 
+- A fresh official-release audit found additional fidelity gaps that matter for results interpretation even if they do not block the next `method_runs` submission:
+  - the local pseudo-MASt3R loader format does not match the official release bundle format exactly;
+  - the local epipolar-loss implementation is not a line-for-line match to the official trainer;
+  - train/test split handling differs from the official explicit split files;
+  - the local training schedule is simpler than the official release in areas like progressive SH behavior.
+- These gaps reinforce why the current honest milestone remains `method_runs` until a runnable environment is recovered and then the reproduction can be tightened toward a valid `core_claim`.
+- The persisted scheduler logs are from an older environment build path and can be misleading if treated as the current state of the workspace. In particular, [`logs/setup.log`](/home/user/logs/setup.log) shows the previous `uv pip install gsplat==1.5.3` path with `torch ... cuda=False`, while the current checked-in setup installs `gsplat` from the local source tree on top of a CUDA `devel` base image.
 - Parallel inspection has to be treated carefully around end-of-turn files: one sub-agent rewrote `action.yaml` to `done` during an audit-only task, which would have terminated the paper incorrectly if left uncorrected.
 - Some scheduler artifacts in `logs/` still reflect the superseded local-wheel setup path, so they cannot be treated as the state of the current workspace without re-reading `environment/setup.sh` and `environment/container.def`.
 - The original workspace scripts were not scientifically usable as submitted:
