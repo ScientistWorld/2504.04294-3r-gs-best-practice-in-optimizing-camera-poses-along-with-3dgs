@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Run the paired bicycle baseline-vs-3R-GS test again after tightening prepared-scene fidelity: pseudo-MASt3R export now writes images_train.txt/images_test.txt and both training and evaluation honor those explicit splits while the existing CUDA/gsplat repair path stays unchanged."
+notes: "Resubmit the official 3R-GS bicycle test unchanged after the previous scheduler event aborted before build attempt 1; no local container or setup error was reached."
