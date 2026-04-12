@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Submit the repaired CUDA-build environment for the paired bicycle GPU test: build gsplat from /home/user/gsplat_repo during setup on the CUDA devel base image, run the backend preflight in scripts/run.sh, and try to produce the first real scores.json."
+notes: "Run the paired bicycle GPU test with runtime gsplat self-healing: scripts/run.sh now verifies the CUDA backend inside the job, force-reinstalls gsplat from /home/user/gsplat_repo if needed, then trains baseline and 3R-GS and attempts to write the first real scores.json."
