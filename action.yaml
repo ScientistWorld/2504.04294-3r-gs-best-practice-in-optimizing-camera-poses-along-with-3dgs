@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry with a minimal Ubuntu base image: setup.sh now installs torch/torchvision plus nvidia-cuda-nvcc-cu12, ensure_gsplat_cuda.sh reconstructs CUDA_HOME from wheel-installed CUDA packages and builds gsplat at job runtime, then the paired bicycle benchmark runs with the same method/eval path."
+notes: "Run the paired bicycle baseline-vs-3R-GS test again after tightening prepared-scene fidelity: pseudo-MASt3R export now writes images_train.txt/images_test.txt and both training and evaluation honor those explicit splits while the existing CUDA/gsplat repair path stays unchanged."

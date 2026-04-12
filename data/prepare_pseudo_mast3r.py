@@ -96,6 +96,12 @@ def main():
     parser.add_argument("--rotation_noise_deg", default=3.0, type=float)
     parser.add_argument("--translation_noise_std", default=0.02, type=float)
     parser.add_argument("--min_pair_matches", default=24, type=int)
+    parser.add_argument(
+        "--test_every",
+        default=8,
+        type=int,
+        help="Write official-style split files by holding out every N-th frame for test.",
+    )
     args = parser.parse_args()
 
     scene_dir = Path(args.scene_dir)
@@ -184,6 +190,22 @@ def main():
     with open(output_dir / "scene_graph.json", "w") as f:
         json.dump(scene_graph, f)
 
+    train_names = []
+    test_names = []
+    for idx, name in enumerate(img_names):
+        if args.test_every > 0 and idx % args.test_every == 0:
+            test_names.append(name)
+        else:
+            train_names.append(name)
+
+    with open(output_dir / "images_train.txt", "w") as f:
+        for name in train_names:
+            f.write(f"{name}\n")
+
+    with open(output_dir / "images_test.txt", "w") as f:
+        for name in test_names:
+            f.write(f"{name}\n")
+
     gt_viewmats = np.stack(gt_viewmats, axis=0)
     gt_camtoworlds = np.linalg.inv(gt_viewmats)
     np.save(output_dir / "pose_gt_viewmats.npy", gt_viewmats)
@@ -200,8 +222,11 @@ def main():
         "seed": args.seed,
         "rotation_noise_deg": args.rotation_noise_deg,
         "translation_noise_std": args.translation_noise_std,
+        "test_every": args.test_every,
         "num_images": len(img_names),
         "num_edges": len(scene_graph["edges"]),
+        "num_train_images": len(train_names),
+        "num_test_images": len(test_names),
     }
     with open(output_dir / "metadata.json", "w") as f:
         json.dump(metadata, f, indent=2)

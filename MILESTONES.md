@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-12 05:03] - method_runs
+- Tightened prepared-scene fidelity to the official release format by making `data/prepare_pseudo_mast3r.py` write `images_train.txt` and `images_test.txt` alongside the pseudo-MASt3R bundle.
+- Updated `method/data_utils.py` and `eval/run_scene_eval.py` to prefer those explicit split files whenever they are present, so training and evaluation now use the same held-out views instead of an ad hoc fractional split.
+- Re-ran lightweight validation: `python3 -m py_compile data/prepare_pseudo_mast3r.py method/data_utils.py eval/run_scene_eval.py` succeeds, and `python3 validate.py` still passes structurally with only the expected missing-results condition.
+
 ### [2026-04-12 01:38] - method_runs
 - The quota failure repeated even after switching to the NVIDIA CUDA image: the scheduler still ran out of disk while unpacking `nvidia/cuda:12.1.1-devel-ubuntu22.04`, so the issue is the base image footprint itself rather than `%post` or the Python overlay.
 - Reworked the environment again to minimize container size in [`environment/container.def`](/home/user/environment/container.def): the base image is now plain `ubuntu:22.04` with only OS-level Python and build tools installed.

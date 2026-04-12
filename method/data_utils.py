@@ -29,6 +29,50 @@ except ImportError:
     _HAVE_PYCOLMAP = False
 
 
+def load_named_split_indices(
+    scene_dir: str | Path,
+    img_names: List[str],
+) -> Optional[Tuple[List[int], List[int]]]:
+    """Load official-style split files when they are available.
+
+    The released 3R-GS code expects `images_train.txt` and `images_test.txt`.
+    Prepared scenes generated from COLMAP can mirror that format so training
+    and evaluation use the same held-out views.
+    """
+    scene_dir = Path(scene_dir)
+    train_path = scene_dir / "images_train.txt"
+    test_path = scene_dir / "images_test.txt"
+    if not train_path.exists() or not test_path.exists():
+        return None
+
+    def _read_names(path: Path) -> List[str]:
+        with open(path, "r") as f:
+            return [line.strip() for line in f if line.strip()]
+
+    name_to_idx = {name: idx for idx, name in enumerate(img_names)}
+    train_names = _read_names(train_path)
+    test_names = _read_names(test_path)
+
+    unknown = [name for name in train_names + test_names if name not in name_to_idx]
+    if unknown:
+        raise ValueError(
+            f"Split files in {scene_dir} reference unknown images: {sorted(set(unknown))[:5]}"
+        )
+
+    train_indices = [name_to_idx[name] for name in train_names]
+    test_indices = [name_to_idx[name] for name in test_names]
+    if not train_indices:
+        raise ValueError(f"{train_path} did not contain any training images.")
+    if not test_indices:
+        raise ValueError(f"{test_path} did not contain any test images.")
+
+    overlap = set(train_indices).intersection(test_indices)
+    if overlap:
+        raise ValueError(f"Train/test split overlap detected in {scene_dir}: {sorted(overlap)[:5]}")
+
+    return train_indices, test_indices
+
+
 # =============================================================================
 # MASt3R-SfM Camera Parameter Loading
 # =============================================================================
@@ -819,7 +863,11 @@ class SceneDataset(torch.utils.data.Dataset):
 
         # --- Train/test split ---
         N = self.num_cameras
-        if test_every is not None:
+        named_split = load_named_split_indices(scene_dir, self.img_names)
+        if named_split is not None:
+            self.train_indices, test_list = named_split
+            self.test_indices = set(test_list)
+        elif test_every is not None:
             # test_every mode: every test_every-th image is a test image
             all_indices = list(range(N))
             self.test_indices = set(all_indices[::test_every])
@@ -833,7 +881,7 @@ class SceneDataset(torch.utils.data.Dataset):
             self.train_indices = list(range(start_idx, end_idx))
             self.test_indices = set(i for i in range(N) if i < start_idx or i >= end_idx)
 
-        if test_every is not None:
+        if named_split is None and test_every is not None:
             self.train_indices = [i for i in range(N) if i not in self.test_indices]
         self.all_indices = list(range(N))
 

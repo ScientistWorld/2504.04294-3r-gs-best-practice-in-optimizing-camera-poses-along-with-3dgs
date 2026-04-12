@@ -31,6 +31,33 @@ def load_prepared_scene(scene_dir: Path):
     return img_names, image_paths, Ks, gt_camtoworlds
 
 
+def load_named_split_indices(scene_dir: Path, img_names: list[str]) -> tuple[list[int], list[int]] | None:
+    train_path = scene_dir / "images_train.txt"
+    test_path = scene_dir / "images_test.txt"
+    if not train_path.exists() or not test_path.exists():
+        return None
+
+    name_to_idx = {name: idx for idx, name in enumerate(img_names)}
+
+    def _read_indices(path: Path) -> list[int]:
+        indices = []
+        with open(path, "r") as f:
+            for raw in f:
+                name = raw.strip()
+                if not name:
+                    continue
+                if name not in name_to_idx:
+                    raise ValueError(f"Split file {path} references unknown image '{name}'.")
+                indices.append(name_to_idx[name])
+        return indices
+
+    train_indices = _read_indices(train_path)
+    test_indices = _read_indices(test_path)
+    if not train_indices or not test_indices:
+        raise ValueError(f"Explicit split files in {scene_dir} must define both train and test images.")
+    return train_indices, test_indices
+
+
 def load_predicted_train_poses(
     checkpoint_path: Path,
     checkpoint_meta: dict,
@@ -241,7 +268,11 @@ def main():
     output_path = Path(args.output_json)
 
     img_names, image_paths, Ks, gt_camtoworlds = load_prepared_scene(scene_dir)
-    train_indices, test_indices = split_indices(len(img_names), tuple(args.train_split))
+    named_split = load_named_split_indices(scene_dir, img_names)
+    if named_split is not None:
+        train_indices, test_indices = named_split
+    else:
+        train_indices, test_indices = split_indices(len(img_names), tuple(args.train_split))
     if not test_indices:
         raise ValueError("No test indices found for evaluation.")
 

@@ -2,6 +2,12 @@
 
 ## What Works
 
+- Prepared pseudo-MASt3R scenes now export official-style split files:
+  - `images_train.txt`
+  - `images_test.txt`
+- The training loader and evaluator now prefer those explicit split files when
+  they are present, which removes the earlier ad hoc 80/20 split heuristic from
+  the paired bicycle benchmark.
 - The paper and official repository were reviewed closely enough to recover the intended algorithmic structure:
   - 3DGS-MCMC for robust Gaussian optimization
   - global MLP pose refiner for the paper method
@@ -214,4 +220,7 @@
 - This is a data/input substitution, not an algorithm substitution. The submitted method still runs the paper’s three-part optimization recipe; only the source of the imperfect initialization and correspondences differs.
 - The minimum benchmark is now tied to the paper’s single-scene bicycle numbers instead of the paper’s 12-scene averages. This is intentional: the current reproduction target is a concrete core-claim check, not a claim of reproducing the full aggregate tables yet.
 - The evaluation protocol is now closer to the paper because held-out views undergo test-time pose refinement, but the initialization is still a simple nearest-training-pose heuristic on the prepared benchmark rather than the paper’s exact released MASt3R-SfM assets.
+- The prepared benchmark now mirrors the official repository’s explicit split
+  file layout, but the scene contents are still generated from COLMAP rather
+  than the released MASt3R-SfM tarballs.
 - Pose accuracy on the scaled-down benchmark is now reported on training cameras only, while held-out images are reserved for test-time refined novel-view evaluation. This matches the split actually used by the runnable benchmark more faithfully than scoring all cameras with the stored training-time poses.
