@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the official 1-GPU paired bicycle benchmark after fixing the setup conflict between jaxtyping 0.2.29 and tyro by pinning tyro to 0.8.8, while keeping the deterministic gsplat CUDA runtime repair in place."
+notes: "Retry the official 1-GPU paired bicycle benchmark after hardening the gsplat CUDA runtime repair: force the job onto the same python path with PYTHONNOUSERSITE, resolve CUDA_HOME from system or wheel toolkits, and log the exact interpreter and gsplat package/backend paths before training."

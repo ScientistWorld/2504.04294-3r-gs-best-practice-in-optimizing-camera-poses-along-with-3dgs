@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 22:44] - method_runs
+- Rechecked the latest completed job and confirmed the active blocker is still runtime `gsplat` resolution, not the method itself: the paired bicycle benchmark now reaches training under the prepared pseudo-MASt3R scene and then dies because the trainer process imports a `gsplat` build without a usable CUDA backend.
+- Hardened [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) so the repair path and the trainer share the same interpreter assumptions: it now forces `PYTHONNOUSERSITE=1`, clears `PYTHONPATH`, resolves `CUDA_HOME` from either a real system toolkit or the wheel-provided NVIDIA packages, and prints the exact interpreter / `sys.path` / `gsplat` backend path it verified.
+- Hardened [`scripts/run.sh`](/home/user/scripts/run.sh) to export the same Python isolation flags and log the active `python3` plus `gsplat` spec before training, so the next scheduler result will show whether a stale site-package path is still winning over the rebuilt CUDA-enabled `gsplat`.
+- Revalidated the submission package with `bash -n` on the shell entrypoints and `python3 validate.py`; the highest defensible milestone remains `method_runs` until a fresh job writes real metrics into `scoring/scores.json`.
+
 ### [2026-04-12 22:35] - method_runs
 - Re-audited the active path and confirmed the workspace still launches the real 3R-GS algorithm rather than a surrogate: the official trainer path includes MCMC Gaussian optimization, an MLP pose refiner over camera embeddings, and correspondence-driven epipolar loss.
 - Fixed a packaging regression in [`environment/container.def`](/home/user/environment/container.def): removed the accidental inlining of the full Python setup payload into `%post`, restoring the required split where `container.def` is OS-only and `environment/setup.sh` owns Python installs.

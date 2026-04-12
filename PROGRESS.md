@@ -2,6 +2,25 @@
 
 ## What Works
 
+- The runtime `gsplat` repair path is now deterministic about interpreter and
+  package resolution:
+  - [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+    now forces `PYTHONNOUSERSITE=1` and clears `PYTHONPATH` before probing or
+    rebuilding `gsplat`
+  - it now resolves `CUDA_HOME` from either a real system toolkit
+    (`/usr/local/cuda*`) or the installed NVIDIA Python packages instead of
+    assuming the wheel-provided modules are always present
+  - it logs the exact `python3`, `sys.executable`, leading `sys.path`, resolved
+    `CUDA_HOME`, `nvcc` version, and verified `gsplat` backend path that the
+    trainer process should inherit
+- The job launcher now uses the same Python isolation assumptions as the repair
+  script:
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) now exports
+    `PYTHONNOUSERSITE=1`, clears `PYTHONPATH`, and prints the active `python3`
+    plus the discovered `gsplat` import spec before the CUDA repair step
+  - this should make the next scheduler log decisive about whether the trainer
+    is still importing a stale CPU-only `gsplat` from an unexpected site-packages
+    location
 - The environment packaging is back in the required split for the next
   scheduler attempt:
   - [`environment/container.def`](/home/user/environment/container.def) is now
@@ -150,6 +169,19 @@
 
 - No scored reproduction yet. `scoring/scores.json` is still absent because the
   latest completed scheduler runs failed before reaching evaluation.
+- The latest completed paired job still provides useful evidence that the paper
+  method path itself is live:
+  - the prepared pseudo-MASt3R bicycle scene loads correctly
+  - baseline initialization completes and training starts
+  - the current failure occurs at first rasterization because the training
+    interpreter still resolves a `gsplat` package without a usable CUDA backend
+    (`AttributeError: 'NoneType' object has no attribute 'CameraModelType'`)
+- The next submission is now targeted specifically at that path-resolution
+  blocker rather than at the method or dataset:
+  - if the new diagnostics show the wrong interpreter or package path, the next
+    fix will be a packaging-path correction
+  - if the diagnostics show the correct rebuilt package and backend path, then
+    the remaining issue is deeper in `gsplat` build/runtime compatibility
 - The latest concrete scheduler-side environment failure has now been pinned to
   container setup rather than the method path:
   - [`logs/setup.log`](/home/user/logs/setup.log) shows `uv` failing while
