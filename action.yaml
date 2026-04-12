@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Submit a fresh 1-GPU test-node run of the official paired bicycle benchmark after restoring container.def to an OS-only slim-base recipe; goal is to reach real setup/build execution and recover a CUDA-enabled gsplat backend."
+notes: "Resubmit the 1-GPU paired bicycle benchmark after explicitly installing nvidia-cuda-runtime-cu12 and pinning the fallback gsplat source tree to the official commit; goal is to verify a working CUDA-enabled gsplat rebuild and finish the baseline plus 3R-GS run end-to-end."

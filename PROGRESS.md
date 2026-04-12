@@ -128,6 +128,14 @@
 
 ## Results Achieved
 
+- A fresh audit on this turn confirms the previous agent's core structural work
+  is intact:
+  - the runnable method path still targets the official 3R-GS code rather than
+    a surrogate implementation
+  - `scripts/evaluate.sh` still evaluates through `eval/` and
+    `python3 validate.py --compare` passes the schema/separation checks
+  - the only missing evidence remains an actual completed paired run producing
+    `scoring/scores.json`
 - The latest submission diagnosis is now more precise:
   - the newest completed paired job still fails at first rasterization because
     `gsplat` loads without a CUDA backend

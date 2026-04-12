@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-12 08:46] - method_runs
+- Audited the inherited workspace against the paper and the checked-in runnable path before making further changes.
+- Confirmed the implementation is still a real reproduction rather than a surrogate: the active run path uses the official `src/trainer.py` with `mcmc` for the method and `default` for the baseline, `pose_opt_type=mlp` for 3R-GS, and correspondence-driven epipolar loss enabled only on the method side.
+- Confirmed evaluation remains honest and method-independent enough for the benchmark contract: `scripts/evaluate.sh` still calls only `eval.run_scene_eval`, and `validate.py --compare` passes with the only missing artifact being `scoring/scores.json`.
+- Because no new job artifacts or score file exist beyond the previously failed CUDA-backend run, the highest defensible milestone remains `method_runs`; the correct next action is to resubmit the repaired 1-GPU paired bicycle benchmark without rewriting the current environment again.
+
 ### [2026-04-12 08:43] - method_runs
 - Rechecked the latest real failure against the current package and confirmed the blocker is still the CUDA backend path for `gsplat`, not the benchmark code: the last completed paired run entered training and then crashed on first rasterization after logging `gsplat: No CUDA toolkit found.`
 - Fixed one concrete packaging gap before resubmission: [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `nvidia-cuda-runtime-cu12==12.1.105` explicitly instead of assuming `nvidia.cuda_runtime` will appear transitively.
