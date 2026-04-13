@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 04:35] - method_runs
+- Reviewed completed job [`4a360e22-4d6`](/home/user/jobs/4a360e22-4d6/stdout.log) and confirmed that the run now gets through CUDA backend setup, pseudo-MASt3R scene preparation, and into the official paired training wrapper before failing.
+- Fixed the next concrete blocker in the official code: [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py) and [`method/official_3rgs/src/datasets/colmap.py`](/home/user/method/official_3rgs/src/datasets/colmap.py) now support the installed `pycolmap==4.0.3` reconstruction API instead of assuming `SceneManager` exists.
+- The highest justified milestone remains `method_runs` because the paired benchmark still has not completed and no real `scoring/scores.json` has been written yet.
+
 ### [2026-04-13 04:29] - method_runs
 - Reviewed completed job [`34c5d0b4-031`](/home/user/jobs/34c5d0b4-031/stdout.log) and confirmed that the runtime environment now gets further than before: `gsplat` successfully set up and loaded a CUDA backend on the GPU node.
 - Fixed the remaining control-flow bug in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh): when sourced from [`scripts/run.sh`](/home/user/scripts/run.sh), the script now returns immediately after a successful backend check instead of falling through into the rebuild path and attempting an offline `pip` install.

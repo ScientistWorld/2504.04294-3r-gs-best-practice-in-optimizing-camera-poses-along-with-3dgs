@@ -2,6 +2,21 @@
 
 ## What Works
 
+- The latest job advanced the run all the way into the official 3R-GS trainer:
+  - job [`4a360e22-4d6`](/home/user/jobs/4a360e22-4d6/stdout.log) completed
+    the CUDA `gsplat` setup, prepared the pseudo-MASt3R bicycle scene, and
+    entered the paired baseline-vs-method run before failing inside the
+    official dataset loader
+  - the blocker is now an environment/API mismatch rather than a method or
+    packaging failure: [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
+    expected the older `pycolmap.SceneManager` API, but the installed
+    `pycolmap==4.0.3` only exposes `Reconstruction`
+  - the official dataset loaders in
+    [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
+    and [`method/official_3rgs/src/datasets/colmap.py`](/home/user/method/official_3rgs/src/datasets/colmap.py)
+    now support both APIs via a small compatibility shim that reads cameras,
+    images, and world-to-camera transforms from either backend without changing
+    the paper method
 - The latest job moved the environment closer to a real benchmark run:
   - job [`34c5d0b4-031`](/home/user/jobs/34c5d0b4-031/stdout.log) showed `scripts/run.sh` reaching the paired experiment, sourcing the runtime `gsplat` guard, and successfully loading a CUDA-capable `gsplat` backend on the compute node after a 156.98-second extension setup
   - the failure was then narrowed to a shell control-flow bug in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh): after `check_backend` succeeded, the sourced script continued into the rebuild branch instead of returning early, which triggered an offline-node `pip install jaxtyping==0.2.29` attempt and failed against PyPI

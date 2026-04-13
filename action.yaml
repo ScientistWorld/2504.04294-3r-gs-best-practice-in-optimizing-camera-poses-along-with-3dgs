@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after fixing ensure_gsplat_cuda.sh to return immediately once the CUDA backend loads, so the job proceeds into preparation and training instead of falling into an offline pip rebuild."
+notes: "Retry the 1-GPU paired bicycle benchmark after patching the official dataset loaders for pycolmap 4.0.3, so the run can get past SceneManager import failures and continue into training."
