@@ -9,14 +9,6 @@ is_sourced() {
     [ "${BASH_SOURCE[0]}" != "$0" ]
 }
 
-finish() {
-    local code="${1:-0}"
-    if is_sourced; then
-        return "$code"
-    fi
-    exit "$code"
-}
-
 PYTHON_BIN="${PYTHON_BIN:-}"
 if [ -z "$PYTHON_BIN" ]; then
     if [ -x /usr/local/bin/python3 ]; then
@@ -181,7 +173,10 @@ PY
 }
 
 if check_backend; then
-    finish 0
+    if is_sourced; then
+        return 0
+    fi
+    exit 0
 fi
 
 if "$PYTHON_BIN" - <<'PY'
@@ -196,7 +191,10 @@ fi
 
 if [ -z "$CUDA_HOME" ] || [ ! -x "$CUDA_HOME/bin/nvcc" ]; then
     echo "No usable nvcc found; cannot rebuild gsplat from source on this node." >&2
-    finish 1
+    if is_sourced; then
+        return 1
+    fi
+    exit 1
 fi
 
 echo "Rebuilding gsplat with CUDA support from /home/user/gsplat_repo"
@@ -224,4 +222,7 @@ FORCE_CUDA=1 CUDA_HOME="$CUDA_HOME" MAX_JOBS="${MAX_JOBS:-1}" \
     ninja==1.11.1.3
 
 check_backend
-finish 0
+if is_sourced; then
+    return 0
+fi
+exit 0

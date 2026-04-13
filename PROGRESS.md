@@ -2,6 +2,11 @@
 
 ## What Works
 
+- The latest job moved the environment closer to a real benchmark run:
+  - job [`34c5d0b4-031`](/home/user/jobs/34c5d0b4-031/stdout.log) showed `scripts/run.sh` reaching the paired experiment, sourcing the runtime `gsplat` guard, and successfully loading a CUDA-capable `gsplat` backend on the compute node after a 156.98-second extension setup
+  - the failure was then narrowed to a shell control-flow bug in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh): after `check_backend` succeeded, the sourced script continued into the rebuild branch instead of returning early, which triggered an offline-node `pip install jaxtyping==0.2.29` attempt and failed against PyPI
+  - the guard script now returns immediately once the CUDA backend is verified, so the next job should continue into scene preparation and training instead of attempting any unnecessary networked package install
+
 - The latest compute failure is now narrowed to a job-time package shadowing issue, and the runtime repair path has been patched accordingly:
   - job [`87355e9c-622`](/home/user/jobs/87355e9c-622/stderr.log) proved that `nvcc` is now present on the compute node, so the explicit CUDA compiler install in [`environment/container.def`](/home/user/environment/container.def) worked
   - the remaining failure was not method-side: `gsplat` tried to compile inside `/tmp/uv-cache/tmp` and ran out of space, then `pip uninstall gsplat` failed because the preinstalled package lives on a read-only filesystem

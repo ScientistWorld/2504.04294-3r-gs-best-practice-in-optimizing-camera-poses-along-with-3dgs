@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 04:29] - method_runs
+- Reviewed completed job [`34c5d0b4-031`](/home/user/jobs/34c5d0b4-031/stdout.log) and confirmed that the runtime environment now gets further than before: `gsplat` successfully set up and loaded a CUDA backend on the GPU node.
+- Fixed the remaining control-flow bug in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh): when sourced from [`scripts/run.sh`](/home/user/scripts/run.sh), the script now returns immediately after a successful backend check instead of falling through into the rebuild path and attempting an offline `pip` install.
+- The highest justified milestone remains `method_runs` because the paired baseline-vs-method benchmark still has not completed and no real `scoring/scores.json` exists yet.
+
 ### [2026-04-13 04:23] - method_runs
 - Reviewed completed job [`87355e9c-622`](/home/user/jobs/87355e9c-622/stderr.log) and confirmed the previous `nvcc` fix worked: the compute node now exposes `/usr/local/cuda/bin/nvcc`, so the remaining blocker is no longer missing CUDA tooling.
 - Fixed the concrete runtime failures in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh): rebuild temp files now go under `/home/user/tmp` instead of `/tmp`, the rebuilt `gsplat` package is installed into a writable shadow site-packages directory instead of trying to uninstall the read-only system package, and the script no longer relies on unsupported `pip --break-system-packages`.
