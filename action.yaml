@@ -1,5 +1,5 @@
 action: submit
 gpus: 1
-test: false
+test: true
 milestone: method_runs
-notes: "Run a longer fair paired rerun from scratch on the prepared bicycle scene. The 600-step job 1de1cda8-a01 produced valid scores and showed better rendering for 3R-GS but worse pose accuracy than the baseline, so scripts/run.sh now retrains both baseline and method for 1200 iterations before reevaluating."
+notes: "Evaluate the saved step-279 baseline and 3R-GS checkpoints on the prepared bicycle scene. The completed 1200-step rerun (job d59913bf-10d) produced worse method scores, so this test checks whether an earlier checkpoint gives a better rendering-vs-pose tradeoff without another expensive retrain."

@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 09:28] - method_runs
+- Reviewed completed job [`d59913bf-10d`](/home/user/jobs/d59913bf-10d/stdout.log), which finished the fair 1200-step paired rerun from scratch and wrote real 1199-step scores into [`scoring/scores.json`](/home/user/scoring/scores.json).
+- Confirmed this longer schedule does not restore the paper's core claim on the prepared bicycle scene: the baseline improved to `avg_psnr=14.05` / `avg_rot_error=4.79`, while 3R-GS regressed to `avg_psnr=8.33` / `avg_rot_error=23.78`.
+- Switched [`scripts/run.sh`](/home/user/scripts/run.sh) from retraining to an evaluation-only checkpoint comparison on the saved `ckpt_279_rank0.pt` files so the next job can test an earlier method state without spending more training budget first.
+
 ### [2026-04-13 09:13] - method_runs
 - Reviewed completed job [`1de1cda8-a01`](/home/user/jobs/1de1cda8-a01/stdout.log), which successfully evaluated both the baseline and 3R-GS checkpoints and wrote real numbers into [`scoring/scores.json`](/home/user/scoring/scores.json).
 - Fixed the remaining schema blocker in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) so evaluator outputs now match the metrics declared in [`scoring/reference.json`](/home/user/scoring/reference.json); removed the stale `num_gaussians` target from [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md) for consistency.

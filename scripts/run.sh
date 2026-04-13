@@ -1,5 +1,5 @@
 #!/bin/bash
-# Paired baseline-vs-3R-GS job on a prepared perturbed-pose Mip-NeRF360 scene.
+# Evaluation-only checkpoint comparison on a prepared perturbed-pose Mip-NeRF360 scene.
 
 set -euo pipefail
 
@@ -36,9 +36,8 @@ PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
 METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
-SKIP_BASELINE="${SKIP_BASELINE:-0}"
-SKIP_METHOD="${SKIP_METHOD:-0}"
 FORCE_PREPARE="${FORCE_PREPARE:-0}"
+TARGET_STEP="${TARGET_STEP:-279}"
 
 echo "=== 3R-GS paired experiment ==="
 date
@@ -73,54 +72,23 @@ else
     echo "=== Reusing prepared scene in $PREPARED_SCENE ==="
 fi
 
-if [ "$SKIP_BASELINE" = "auto" ]; then
-    if ls "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt >/dev/null 2>&1; then
-        SKIP_BASELINE=1
-    else
-        SKIP_BASELINE=0
-    fi
-fi
-if [ "$SKIP_METHOD" = "auto" ]; then
-    if ls "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt >/dev/null 2>&1; then
-        SKIP_METHOD=1
-    else
-        SKIP_METHOD=0
-    fi
-fi
-
 rm -f /home/user/scoring/scores.json
-if [ "$SKIP_BASELINE" != "1" ]; then
-    rm -rf "$BASELINE_DIR"
-fi
-if [ "$SKIP_METHOD" != "1" ]; then
-    rm -rf "$METHOD_DIR"
-fi
-
-export NUM_ITERS="${NUM_ITERS:-1200}"
-export STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
-import os
-print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
-PY
-)}"
 export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-25}"
-export MCMC_CAP_MAX="${MCMC_CAP_MAX:-250000}"
-export MCMC_EFFECTIVE_REFINE_EVERY="${MCMC_EFFECTIVE_REFINE_EVERY:-10}"
-export MCMC_EFFECTIVE_REFINE_STOP="${MCMC_EFFECTIVE_REFINE_STOP:-450}"
+BASELINE_CKPT="$BASELINE_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
+METHOD_CKPT="$METHOD_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
 
-echo "=== Full paired run (${NUM_ITERS} effective iterations per method, steps_scaler=${STEPS_SCALER}, pose_refine_steps=${POSE_REFINE_STEPS}, skip_baseline=${SKIP_BASELINE}, skip_method=${SKIP_METHOD}) ==="
-if [ "$SKIP_BASELINE" != "1" ]; then
-    bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
-else
-    echo "=== Reusing existing baseline checkpoint in $BASELINE_DIR ==="
+if [ ! -f "$BASELINE_CKPT" ]; then
+    echo "Missing baseline checkpoint: $BASELINE_CKPT" >&2
+    exit 1
 fi
-if [ "$SKIP_METHOD" != "1" ]; then
-    bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
-else
-    echo "=== Reusing existing method checkpoint in $METHOD_DIR ==="
+if [ ! -f "$METHOD_CKPT" ]; then
+    echo "Missing method checkpoint: $METHOD_CKPT" >&2
+    exit 1
 fi
 
-BASELINE_CKPT="$(ls -t "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
-METHOD_CKPT="$(ls -t "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
+echo "=== Evaluation-only checkpoint comparison (target_step=${TARGET_STEP}, pose_refine_steps=${POSE_REFINE_STEPS}) ==="
+echo "Baseline checkpoint: $BASELINE_CKPT"
+echo "Method checkpoint: $METHOD_CKPT"
 
 bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3dgs_mast3r" "$BASELINE_CKPT" "$PREPARED_SCENE"
 bash /home/user/scripts/evaluate.sh "$EXPERIMENT_NAME" "3rgs" "$METHOD_CKPT" "$PREPARED_SCENE"

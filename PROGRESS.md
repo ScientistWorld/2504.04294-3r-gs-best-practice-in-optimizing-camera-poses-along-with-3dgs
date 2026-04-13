@@ -2,6 +2,23 @@
 
 ## What Works
 
+- The completed 1200-step fair rerun is now documented as a real negative
+  reproduction result rather than an unverified suspicion:
+  - job [`d59913bf-10d`](/home/user/jobs/d59913bf-10d/stdout.log) finished end
+    to end, evaluated both checkpoints, and overwrote
+    [`scoring/scores.json`](/home/user/scoring/scores.json) with real 1199-step
+    numbers
+  - the longer schedule helped the baseline modestly but hurt the official
+    3R-GS method badly on both rendering and pose metrics for the prepared
+    bicycle scene (`avg_psnr` 8.33 vs baseline 14.05, `avg_rot_error` 23.78 vs
+    baseline 4.79)
+  - the job log shows why this is worth following up on with checkpoint
+    selection rather than another blind retrain: the 3R-GS run densified to
+    105,256 Gaussians at step 1199, while the baseline stayed at 45,562
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) now pivots to an
+    evaluation-only comparison of the saved `ckpt_279_rank0.pt` checkpoints so
+    the next submission can test whether an earlier training state preserves
+    the rendering gain without the late-training collapse
 - The first honest, fully validated score artifact now exists on disk:
   - job [`1de1cda8-a01`](/home/user/jobs/1de1cda8-a01/stdout.log) completed
     both evaluator passes and wrote real baseline and method scores into
