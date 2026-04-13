@@ -81,9 +81,13 @@ except ImportError:
 # gsplat imports
 try:
     from gsplat import rasterization, RasterizeMode
-except ImportError as e:
-    print(f"Warning: Could not import gsplat: {e}")
-    rasterization = None
+except ImportError:
+    try:
+        from gsplat import rasterization
+    except ImportError as e:
+        print(f"Warning: Could not import gsplat: {e}")
+        rasterization = None
+    RasterizeMode = str
 
 # Local imports
 from eval.metrics import LPIPSMetric, compute_image_metrics, psnr_metric, ssim_metric
@@ -92,6 +96,27 @@ from eval.pose_metrics import compute_camera_ate, compute_pose_metrics, compute_
 # Constants
 DEFAULT_SH_DEGREE = 3
 DEFAULT_BATCH_SIZE = 1
+
+
+def _normalize_splats_dict(raw_splats: Dict[str, torch.Tensor]) -> Dict[str, torch.Tensor]:
+    """Map checkpoint-specific splat keys into the evaluator's canonical names."""
+    splats = dict(raw_splats)
+
+    if "features_dc" in splats and "sh0" not in splats:
+        splats["sh0"] = splats["features_dc"]
+    if "features_rest" in splats and "shN" not in splats:
+        splats["shN"] = splats["features_rest"]
+
+    if "means" not in splats and "means3d" in splats:
+        splats["means"] = splats["means3d"]
+    if "quats" not in splats and "rotations" in splats:
+        splats["quats"] = splats["rotations"]
+    if "scales" not in splats and "log_scales" in splats:
+        splats["scales"] = splats["log_scales"]
+    if "opacities" not in splats and "logit_opacities" in splats:
+        splats["opacities"] = splats["logit_opacities"]
+
+    return splats
 
 
 def load_checkpoint(
@@ -122,17 +147,17 @@ def load_checkpoint(
     # Support both "splats" wrapper format and direct format
     if "splats" in checkpoint:
         # gsplat format
-        splats = checkpoint["splats"]
+        splats = _normalize_splats_dict(checkpoint["splats"])
         metadata = {k: v for k, v in checkpoint.items() if k != "splats"}
     else:
         # 3R-GS / direct format: top-level keys are the splats
-        splats = {
+        splats = _normalize_splats_dict({
             "means": checkpoint["means"],
             "colors": checkpoint["colors"],
             "quats": checkpoint["quats"],
             "scales": checkpoint["scales"],
             "opacities": checkpoint["opacities"],
-        }
+        })
         metadata = {k: v for k, v in checkpoint.items()
                     if k not in ("means", "colors", "quats", "scales", "opacities")}
 

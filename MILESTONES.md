@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 05:23] - method_runs
+- Reviewed completed job [`92f2e5ad-13c`](/home/user/jobs/92f2e5ad-13c/stderr.log) and confirmed the evaluation-only retry now reuses both finished checkpoints and reaches renderer-side checkpoint loading before failing.
+- Fixed the next concrete evaluation blocker in [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) and [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): official 3R-GS checkpoints with `features_dc` / `features_rest` are now normalized into canonical evaluator keys, and rendering works with either SH features or direct colors.
+- Added a small compatibility fallback in [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) so `gsplat` imports still work when the installed package exposes `rasterization` without `RasterizeMode`.
+- The highest justified milestone remains `method_runs` because `scoring/scores.json` still has not been written, but the remaining issues are now confined to evaluation compatibility rather than training.
+
 ### [2026-04-13 05:16] - method_runs
 - Reviewed completed job [`a3fbd96d-3bf`](/home/user/jobs/a3fbd96d-3bf/stderr.log) and confirmed the official 3R-GS method now trains through the full 600-step bicycle run and writes `ckpt_599_rank{0,1}.pt`.
 - Fixed the next concrete blocker in [`eval/export_official_predicted_poses.py`](/home/user/eval/export_official_predicted_poses.py): evaluation no longer calls `yaml.safe_load()` on the official `cfg.yml` with Python-specific tags, and instead reads `pose_opt_type` directly from the text config.

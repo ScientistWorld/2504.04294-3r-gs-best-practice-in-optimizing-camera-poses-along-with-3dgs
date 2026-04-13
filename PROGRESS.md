@@ -2,6 +2,25 @@
 
 ## What Works
 
+- The latest evaluation-only retry got past training reuse and failed deeper in
+  renderer-side checkpoint loading:
+  - job [`92f2e5ad-13c`](/home/user/jobs/92f2e5ad-13c/stderr.log) correctly
+    reused both completed checkpoints, exported the baseline train poses, and
+    entered [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
+  - the blocker was another official-checkpoint schema mismatch rather than a
+    training problem: the evaluator assumed every checkpoint contains a
+    `colors` tensor, but the official 3R-GS release stores SH features as
+    `features_dc` and `features_rest`
+  - [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) now
+    normalizes official checkpoint splat dictionaries into canonical evaluator
+    keys (`sh0`, `shN`, `means`, `quats`, `scales`, `opacities`) before any
+    downstream rendering or metric code runs
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now renders
+    from either direct `colors` or concatenated `sh0`/`shN`, and it infers the
+    SH degree from either representation
+  - [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) also now
+    tolerates `gsplat` builds that expose `rasterization` without exporting
+    `RasterizeMode`, matching the compute-node package layout seen in the logs
 - The latest job completed the full official 3R-GS method training run:
   - job [`a3fbd96d-3bf`](/home/user/jobs/a3fbd96d-3bf/stdout.log) reused the
     finished baseline checkpoint, ran the official MCMC + MLP + epipolar-loss

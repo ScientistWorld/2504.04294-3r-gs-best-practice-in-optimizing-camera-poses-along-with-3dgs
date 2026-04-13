@@ -166,12 +166,21 @@ def render_checkpoint_view(
     sh_degree: int | None,
 ) -> torch.Tensor:
     bg = torch.zeros(3, device=viewmat.device, dtype=viewmat.dtype)
+    if "colors" in splats:
+        colors = splats["colors"].to(viewmat.device)
+    elif "sh0" in splats and "shN" in splats:
+        colors = torch.cat(
+            [splats["sh0"].to(viewmat.device), splats["shN"].to(viewmat.device)],
+            dim=1,
+        )
+    else:
+        raise KeyError("Checkpoint splats must contain either 'colors' or ('sh0', 'shN').")
     rendered, _, _ = rasterization(
         means=splats["means"].to(viewmat.device),
         quats=splats["quats"].to(viewmat.device),
         scales=splats["scales"].to(viewmat.device),
         opacities=splats["opacities"].to(viewmat.device),
-        colors=splats["colors"].to(viewmat.device),
+        colors=colors,
         viewmats=viewmat.unsqueeze(0),
         Ks=K.unsqueeze(0),
         width=width,
@@ -280,9 +289,13 @@ def main():
     splats, checkpoint_meta = load_checkpoint(args.checkpoint, device=device)
     checkpoint_args = checkpoint_meta.get("args", {})
     checkpoint_sh_degree = checkpoint_args.get("sh_degree")
-    if checkpoint_sh_degree is None and splats["colors"].dim() == 3:
-        num_bases = int(splats["colors"].shape[1])
-        checkpoint_sh_degree = int(round(np.sqrt(num_bases) - 1))
+    if checkpoint_sh_degree is None:
+        if "colors" in splats and splats["colors"].dim() == 3:
+            num_bases = int(splats["colors"].shape[1])
+            checkpoint_sh_degree = int(round(np.sqrt(num_bases) - 1))
+        elif "sh0" in splats and "shN" in splats:
+            num_bases = int(splats["sh0"].shape[1] + splats["shN"].shape[1])
+            checkpoint_sh_degree = int(round(np.sqrt(num_bases) - 1))
     sh_degree = checkpoint_sh_degree
 
     pred_camtoworlds = load_predicted_train_poses(
