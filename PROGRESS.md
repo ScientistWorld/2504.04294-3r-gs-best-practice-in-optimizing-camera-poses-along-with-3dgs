@@ -909,6 +909,10 @@
 - Verified locally with `uv pip --dry-run` that the official repo's looser `tyro>=0.8.8` requirement still resolves cleanly against `jaxtyping==0.2.29` when pinned to `tyro==0.8.8`.
 - Updated [`environment/setup.sh`](/home/user/environment/setup.sh) to use `tyro==0.8.8`, which preserves the released trainer's CLI dependency while making the environment satisfiable again.
 
+- The first official released-bundle test run (`ebe152e7-e48`) finally switched off the pseudo benchmark and launched against `/home/user/data/mipnerf360_official/bicycle`, but the Ray actor was killed immediately after the fresh train+eval banner and before the trainer logged dataset statistics.
+- That failure is consistent with startup-memory pressure rather than an algorithmic error: the released bicycle MASt3R bundle includes large dense correspondence arrays, while the official trainer still hardcoded `num_workers=4` and `persistent_workers=True` for the training DataLoader.
+- The official trainer now exposes `train_num_workers` and `train_persistent_workers` as explicit config fields, and the launch scripts pass a conservative `0/false` setting so the next scheduled run can test the paper method on the released inputs without changing the optimization algorithm.
+
 ## Deviations from Paper
 
 - MASt3R-SfM outputs are not available in this workspace. I replaced them with a deterministic pseudo-MASt3R export generated from COLMAP:

@@ -21,6 +21,8 @@ SCENE_PATH="${1:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
 OUTPUT_DIR="${2:-/home/user/checkpoints/bicycle_baseline}"
 NUM_ITERS="${NUM_ITERS:-600}"
 EVAL_STEPS="${EVAL_STEPS:-1000000}"
+TRAIN_NUM_WORKERS="${TRAIN_NUM_WORKERS:-0}"
+TRAIN_PERSISTENT_WORKERS="${TRAIN_PERSISTENT_WORKERS:-false}"
 STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
 import os
 print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
@@ -35,6 +37,8 @@ cd /home/user/method/official_3rgs
     --data_dir "$SCENE_PATH" \
     --data_factor 1 \
     --result_dir "$OUTPUT_DIR" \
+    --train_num_workers "$TRAIN_NUM_WORKERS" \
+    --train_persistent_workers "$TRAIN_PERSISTENT_WORKERS" \
     --pose_opt_type sfm \
     --no-use_corres_epipolar_loss \
     --disable_viewer \

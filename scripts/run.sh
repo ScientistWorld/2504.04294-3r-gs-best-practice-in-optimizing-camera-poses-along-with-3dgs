@@ -36,6 +36,8 @@ USE_OFFICIAL_MAST3R="${USE_OFFICIAL_MAST3R:-auto}"
 RUN_MODE="${RUN_MODE:-auto}"
 TARGET_STEP="${TARGET_STEP:-279}"
 FORCE_PREPARE="${FORCE_PREPARE:-0}"
+TRAIN_NUM_WORKERS="${TRAIN_NUM_WORKERS:-0}"
+TRAIN_PERSISTENT_WORKERS="${TRAIN_PERSISTENT_WORKERS:-false}"
 
 if [ "$USE_OFFICIAL_MAST3R" = "auto" ]; then
     if { [ -d "$SHARED_SCENE/mast3r" ] && [ -f "$SHARED_SCENE/pose_gt_train.npy" ]; } || \
@@ -83,6 +85,8 @@ echo "Source scene: $SOURCE_SCENE"
 echo "Scene used for training/eval: $PREPARED_SCENE"
 echo "use_official_mast3r=$USE_OFFICIAL_MAST3R"
 echo "run_mode=$RUN_MODE"
+echo "train_num_workers=$TRAIN_NUM_WORKERS"
+echo "train_persistent_workers=$TRAIN_PERSISTENT_WORKERS"
 echo "CUDA_HOME=$CUDA_HOME"
 ls -ld "$CUDA_HOME" "$CUDA_HOME/bin" 2>/dev/null || true
 ls -l "$CUDA_HOME/bin/nvcc" 2>/dev/null || true

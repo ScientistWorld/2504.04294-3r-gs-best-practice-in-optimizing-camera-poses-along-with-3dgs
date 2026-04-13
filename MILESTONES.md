@@ -397,5 +397,10 @@
 - Verified locally with `uv pip --dry-run` that the official repo's looser `tyro>=0.8.8` requirement still resolves cleanly against `jaxtyping==0.2.29` when pinned to `tyro==0.8.8`.
 - Updated [`environment/setup.sh`](/home/user/environment/setup.sh) to use `tyro==0.8.8`, which preserves the released trainer's CLI dependency while making the environment satisfiable again.
 
+### [2026-04-13 09:32] - method_runs
+- The first official released-bundle training job (`ebe152e7-e48`) selected `/home/user/data/mipnerf360_official/bicycle` correctly and reached the fresh paired train+eval launch banner before the Ray actor died with exit code `-9`.
+- The failure happened before any trainer-side dataset logging, which points to startup resource pressure on the official MASt3R correspondence tensors rather than a metric or evaluator bug.
+- Reduced that startup pressure without changing the paper method by exposing train DataLoader worker controls in the official trainer and forcing the scheduled wrappers to use `train_num_workers=0` and `train_persistent_workers=false` for the next official retry.
+
 ## Stop Justification
 - Completed at milestone `method_runs`.
