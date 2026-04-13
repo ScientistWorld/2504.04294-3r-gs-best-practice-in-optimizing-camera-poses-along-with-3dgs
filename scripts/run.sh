@@ -36,6 +36,7 @@ USE_OFFICIAL_MAST3R="${USE_OFFICIAL_MAST3R:-auto}"
 RUN_MODE="${RUN_MODE:-auto}"
 TARGET_STEP="${TARGET_STEP:-279}"
 FORCE_PREPARE="${FORCE_PREPARE:-0}"
+FORCE_RETRAIN="${FORCE_RETRAIN:-0}"
 TRAIN_NUM_WORKERS="${TRAIN_NUM_WORKERS:-0}"
 TRAIN_PERSISTENT_WORKERS="${TRAIN_PERSISTENT_WORKERS:-false}"
 
@@ -69,8 +70,25 @@ else
     METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
 fi
 
+latest_checkpoint_path() {
+    local ckpt_dir="$1"
+    ls -t "$ckpt_dir"/ckpts/ckpt_*_rank0.pt 2>/dev/null | head -1 || true
+}
+
+extract_checkpoint_step() {
+    local ckpt_path="$1"
+    basename "$ckpt_path" | sed -E 's/^ckpt_([0-9]+)_rank0\.pt$/\1/'
+}
+
+EXISTING_BASELINE_CKPT="$(latest_checkpoint_path "$BASELINE_DIR")"
+EXISTING_METHOD_CKPT="$(latest_checkpoint_path "$METHOD_DIR")"
+
 if [ "$RUN_MODE" = "auto" ]; then
-    if [ "$USE_OFFICIAL_MAST3R" = "1" ]; then
+    if [ "$USE_OFFICIAL_MAST3R" = "1" ] && [ "$FORCE_RETRAIN" != "1" ] && \
+       [ -n "$EXISTING_BASELINE_CKPT" ] && [ -n "$EXISTING_METHOD_CKPT" ]; then
+        RUN_MODE="eval_only"
+        TARGET_STEP="$(extract_checkpoint_step "$EXISTING_BASELINE_CKPT")"
+    elif [ "$USE_OFFICIAL_MAST3R" = "1" ]; then
         RUN_MODE="train_eval"
     else
         RUN_MODE="eval_only"
@@ -85,6 +103,7 @@ echo "Source scene: $SOURCE_SCENE"
 echo "Scene used for training/eval: $PREPARED_SCENE"
 echo "use_official_mast3r=$USE_OFFICIAL_MAST3R"
 echo "run_mode=$RUN_MODE"
+echo "force_retrain=$FORCE_RETRAIN"
 echo "train_num_workers=$TRAIN_NUM_WORKERS"
 echo "train_persistent_workers=$TRAIN_PERSISTENT_WORKERS"
 echo "CUDA_HOME=$CUDA_HOME"
@@ -137,8 +156,13 @@ PY
     BASELINE_CKPT="$(ls -t "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
     METHOD_CKPT="$(ls -t "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
 else
-    BASELINE_CKPT="$BASELINE_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
-    METHOD_CKPT="$METHOD_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
+    if [ -n "$EXISTING_BASELINE_CKPT" ] && [ -n "$EXISTING_METHOD_CKPT" ] && [ "$TARGET_STEP" = "latest" ]; then
+        BASELINE_CKPT="$EXISTING_BASELINE_CKPT"
+        METHOD_CKPT="$EXISTING_METHOD_CKPT"
+    else
+        BASELINE_CKPT="$BASELINE_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
+        METHOD_CKPT="$METHOD_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
+    fi
 
     if [ ! -f "$BASELINE_CKPT" ]; then
         echo "Missing baseline checkpoint: $BASELINE_CKPT" >&2

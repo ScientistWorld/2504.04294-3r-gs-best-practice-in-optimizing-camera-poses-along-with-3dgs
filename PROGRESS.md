@@ -914,6 +914,10 @@
 - The official trainer now exposes `train_num_workers` and `train_persistent_workers` as explicit config fields, and the launch scripts pass a conservative `0/false` setting so the next scheduled run can test the paper method on the released inputs without changing the optimization algorithm.
 - The immediate retry (`dc8a880e-5c1`) confirmed that the worker-control patch reached the scheduled environment, but the run failed in CLI parsing before trainer startup because Tyro treats booleans as toggle flags rather than `--flag false` key-value pairs.
 - Updated [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) and [`scripts/method.sh`](/home/user/scripts/method.sh) so they now emit `--train_persistent_workers` or `--no-train_persistent_workers` explicitly, matching the official trainer's Tyro CLI contract.
+- The next official retry (`da854b4f-50b`) is the first one that actually finished both training jobs on the released `bicycle` MASt3R-SfM bundle and produced real baseline and 3R-GS checkpoints at step 599.
+- That means the paper's actual baseline and method now execute end-to-end on the official input regime, which is stronger evidence than the earlier pseudo-scene runs; the remaining blocker is evaluation packaging, not trainer execution.
+- The run still exited nonzero because [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) only understood the older `camera_params.json` prepared-scene format and crashed on the official bundle with `FileNotFoundError: camera_params.json`.
+- Fixed the evaluator to detect the official release layout directly (`images_train.txt`, `images_test.txt`, `pose_gt_{train,test}.npy`, `mast3r/*.npy`, `sparse/`) and to mirror the official parser's sorted filename ordering and COLMAP intrinsics without importing from `method/`.
 
 ## Deviations from Paper
 

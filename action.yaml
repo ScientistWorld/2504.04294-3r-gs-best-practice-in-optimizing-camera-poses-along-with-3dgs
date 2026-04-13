@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the fresh 600-step official bicycle baseline-vs-3R-GS comparison after fixing the Tyro boolean CLI for train_persistent_workers on the released MASt3R-SfM bundle."
+notes: "Rerun the official bicycle baseline-vs-3R-GS comparison with the evaluator patched for the released MASt3R-SfM scene layout so the completed step-599 checkpoints can be scored."

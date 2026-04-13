@@ -407,5 +407,10 @@
 - That retry failed immediately afterward with a Tyro parsing error, `Unrecognized arguments: false`, so the next blocker is only the wrapper CLI syntax rather than the method itself.
 - Fixed the wrappers to pass boolean toggles in Tyro's expected form (`--train_persistent_workers` or `--no-train_persistent_workers`) before resubmitting the same released-bundle experiment.
 
+### [2026-04-13 09:43] - method_runs
+- The next official retry (`da854b4f-50b`) completed both the baseline and 3R-GS 600-step training jobs on `/home/user/data/mipnerf360_official/bicycle` and wrote checkpoints `ckpt_599_rank0.pt` for each run.
+- This is the first scheduler result in this workspace where the paper method itself runs end-to-end on the released MASt3R-SfM bundle rather than only on the pseudo-scene substitute.
+- The job still exited nonzero because the evaluator assumed the older `camera_params.json` prepared-scene format and failed on the official bundle; the scorer has now been patched to load the official scene layout directly while remaining independent of `method/`.
+
 ## Stop Justification
 - Completed at milestone `method_runs`.

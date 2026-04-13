@@ -11,6 +11,7 @@ import imageio.v2 as imageio
 import numpy as np
 import torch
 import torch.nn.functional as F
+import pycolmap
 
 from gsplat import rasterization
 
@@ -19,8 +20,77 @@ from eval.metrics import LPIPSMetric, psnr_metric, ssim_metric
 from eval.pose_metrics import compute_pose_metrics
 
 
+def load_colmap_camera_matrix(colmap_dir: Path, factor: int) -> np.ndarray:
+    if hasattr(pycolmap, "SceneManager"):
+        manager = pycolmap.SceneManager(str(colmap_dir))
+        manager.load_cameras()
+        cameras = manager.cameras
+    else:
+        cameras = pycolmap.Reconstruction(str(colmap_dir)).cameras
+
+    camera_id = min(cameras.keys())
+    cam = cameras[camera_id]
+    params = np.asarray(cam.params, dtype=np.float64)
+    focal_idxs = list(cam.focal_length_idxs())
+    principal_idxs = list(cam.principal_point_idxs())
+    fx = params[focal_idxs[0]]
+    fy = params[focal_idxs[-1]]
+    cx = params[principal_idxs[0]]
+    cy = params[principal_idxs[-1]]
+    K = np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]], dtype=np.float32)
+    K[:2, :] /= float(factor)
+    return K
+
+
+def load_official_scene(scene_dir: Path):
+    images_dir = scene_dir / "images"
+    if not images_dir.exists():
+        raise FileNotFoundError(f"Missing official scene images directory: {images_dir}")
+
+    image_files = sorted(path.name for path in images_dir.iterdir() if path.is_file())
+    if not image_files:
+        raise FileNotFoundError(f"No images found in {images_dir}")
+    image_ext = Path(image_files[0]).suffix
+
+    with open(scene_dir / "images_train.txt", "r") as f:
+        train_stems = [line.strip() for line in f if line.strip()]
+    with open(scene_dir / "images_test.txt", "r") as f:
+        test_stems = [line.strip() for line in f if line.strip()]
+
+    intrinsics_train = np.load(scene_dir / "mast3r" / "camera_intrinsics.npy").astype(np.float32)
+    camtoworlds_train_gt = np.load(scene_dir / "pose_gt_train.npy").astype(np.float32)
+    camtoworlds_test_gt = np.load(scene_dir / "pose_gt_test.npy").astype(np.float32)
+
+    filelist = [f"{stem}{image_ext}" for stem in train_stems + test_stems]
+    inds = np.argsort(filelist)
+    img_names = [filelist[i] for i in inds]
+    image_paths = [images_dir / name for name in img_names]
+
+    gt_camtoworlds = np.concatenate([camtoworlds_train_gt, camtoworlds_test_gt], axis=0)[inds]
+
+    colmap_dir = scene_dir / "sparse" / "0"
+    if not colmap_dir.exists():
+        colmap_dir = scene_dir / "sparse"
+    if not colmap_dir.exists():
+        raise FileNotFoundError(f"Missing COLMAP sparse directory under {scene_dir}")
+    K = load_colmap_camera_matrix(colmap_dir, factor=1)
+    Ks = np.repeat(K[None, ...], len(img_names), axis=0).astype(np.float32)
+
+    if len(train_stems) != len(intrinsics_train):
+        raise ValueError(
+            f"Official scene intrinsics count mismatch: {len(intrinsics_train)} intrinsics "
+            f"for {len(train_stems)} train images."
+        )
+
+    return img_names, image_paths, Ks, gt_camtoworlds
+
+
 def load_prepared_scene(scene_dir: Path):
-    with open(scene_dir / "camera_params.json", "r") as f:
+    camera_params_path = scene_dir / "camera_params.json"
+    if not camera_params_path.exists():
+        return load_official_scene(scene_dir)
+
+    with open(camera_params_path, "r") as f:
         camera_params = json.load(f)
 
     img_names = camera_params["img_name"]
