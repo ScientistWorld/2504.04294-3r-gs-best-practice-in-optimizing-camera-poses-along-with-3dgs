@@ -2,6 +2,19 @@
 
 ## What Works
 
+- The latest retry isolated one more evaluation-only indexing bug:
+  - job [`65322d6e-883`](/home/user/jobs/65322d6e-883/stderr.log) now reuses
+    both finished checkpoints, loads the baseline checkpoint through the
+    normalized official-checkpoint adapter, and enters held-out evaluation
+  - the remaining failure was not method-side: the exported
+    `ckpt_599_rank0_optimized_camtoworlds.npy` file contains only the optimized
+    training poses (169 entries), but
+    [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) still treated
+    it like a full-dataset array and indexed it by absolute image ids
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now normalizes
+    predicted pose arrays into explicit train-split order, accepting either a
+    train-only pose export or a full per-image array before initializing test
+    poses and computing train-pose metrics
 - The latest evaluation-only retry got past training reuse and failed deeper in
   renderer-side checkpoint loading:
   - job [`92f2e5ad-13c`](/home/user/jobs/92f2e5ad-13c/stderr.log) correctly

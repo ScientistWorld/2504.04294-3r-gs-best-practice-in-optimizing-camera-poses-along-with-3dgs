@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 05:28] - method_runs
+- Reviewed completed job [`65322d6e-883`](/home/user/jobs/65322d6e-883/stderr.log) and confirmed the evaluation-only retry now loads the normalized official checkpoint and reaches predicted-pose handling before failing.
+- Fixed the next concrete evaluation bug in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): predicted pose sidecars are now accepted in either train-only or full-dataset format and normalized into explicit train-split order before test-pose initialization and pose-metric computation.
+- The highest justified milestone remains `method_runs` because `scoring/scores.json` still has not been produced, but the remaining failures are increasingly narrow evaluation assumptions rather than missing method execution.
+
 ### [2026-04-13 05:23] - method_runs
 - Reviewed completed job [`92f2e5ad-13c`](/home/user/jobs/92f2e5ad-13c/stderr.log) and confirmed the evaluation-only retry now reuses both finished checkpoints and reaches renderer-side checkpoint loading before failing.
 - Fixed the next concrete evaluation blocker in [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) and [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): official 3R-GS checkpoints with `features_dc` / `features_rest` are now normalized into canonical evaluator keys, and rendering works with either SH features or direct colors.

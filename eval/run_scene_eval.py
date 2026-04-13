@@ -141,6 +141,29 @@ def initialize_test_poses_from_train_predictions(
     return np.asarray(init_poses, dtype=np.float32)
 
 
+def align_predicted_train_poses(
+    pred_camtoworlds: np.ndarray,
+    train_indices: list[int],
+    total_num_images: int,
+) -> np.ndarray:
+    """Normalize predicted train poses to the explicit train split ordering.
+
+    Sidecar pose exports may contain either:
+    - only the optimized train views, in train-split order, or
+    - a full per-image array aligned to the dataset ordering.
+    """
+    pred_camtoworlds = np.asarray(pred_camtoworlds, dtype=np.float32)
+    if len(pred_camtoworlds) == len(train_indices):
+        return pred_camtoworlds
+    if len(pred_camtoworlds) == total_num_images:
+        return pred_camtoworlds[train_indices]
+    raise ValueError(
+        "Predicted train poses must have either the train-split length "
+        f"({len(train_indices)}) or the full dataset length ({total_num_images}), "
+        f"but got {len(pred_camtoworlds)}."
+    )
+
+
 def merge_scores(output_path: Path, experiment_name: str, method_name: str, metrics: dict):
     if output_path.exists():
         with open(output_path, "r") as f:
@@ -303,9 +326,14 @@ def main():
         checkpoint_meta=checkpoint_meta,
         explicit_path=args.pred_train_poses,
     )
+    pred_train_camtoworlds = align_predicted_train_poses(
+        pred_camtoworlds=pred_camtoworlds,
+        train_indices=train_indices,
+        total_num_images=len(img_names),
+    )
 
     pred_test_init = initialize_test_poses_from_train_predictions(
-        pred_train_camtoworlds=pred_camtoworlds[train_indices],
+        pred_train_camtoworlds=pred_train_camtoworlds,
         train_indices=train_indices,
         test_indices=test_indices,
     )
@@ -351,7 +379,7 @@ def main():
         lpips_values.append(float(lpips_metric(rendered_cpu, gt_tensor)))
 
     pose_metrics = compute_pose_metrics(
-        pred_camtoworlds[train_indices],
+        pred_train_camtoworlds,
         gt_camtoworlds[train_indices],
         scale_aligned=True,
         pose_convention="c2w",
