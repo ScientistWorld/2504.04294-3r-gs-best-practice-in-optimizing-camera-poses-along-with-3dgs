@@ -109,6 +109,14 @@ class LPIPSMetric:
         # loss is [B, 1, 1, 1] or similar, return mean or single scalar
         return loss.mean()
 
+    def __call__(
+        self,
+        images_pred: torch.Tensor,
+        images_gt: torch.Tensor,
+    ) -> torch.Tensor:
+        """Allow call-style use in older evaluation code paths."""
+        return self.compute(images_pred, images_gt)
+
 
 def psnr_metric(
     images_pred: torch.Tensor,

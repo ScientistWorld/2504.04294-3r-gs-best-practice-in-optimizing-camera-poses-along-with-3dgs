@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 08:58] - method_runs
+- Reviewed completed job [`c1e58468-ea5`](/home/user/jobs/c1e58468-ea5/stderr.log), which confirmed the environment rebuild worked and the evaluator now reaches metric computation on the reused baseline checkpoint.
+- Fixed the next scorer-side API mismatch: [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now calls `LPIPSMetric.compute(...)` explicitly, and [`eval/metrics.py`](/home/user/eval/metrics.py) also implements `__call__` for compatibility with older call sites.
+- Revalidated the touched files with `python3 -m py_compile`, `bash -n`, and `python3 validate.py --compare`; `scoring/scores.json` is still absent, so another evaluation-focused retry is required before `core_claim` can be restored.
+
 ### [2026-04-13 08:49] - method_runs
 - Reviewed the scheduler's environment-build failure and confirmed it was local to the workspace rather than a transient cluster issue.
 - Fixed [`environment/container.def`](/home/user/environment/container.def) so `%post` again contains only OS-level setup; the accidental Python-package block from [`environment/setup.sh`](/home/user/environment/setup.sh) was removed.

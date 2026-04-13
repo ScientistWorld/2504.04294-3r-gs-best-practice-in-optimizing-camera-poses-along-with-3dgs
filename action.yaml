@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the evaluation-focused 1-GPU test job after fixing the environment packaging regression: container.def now contains only OS-level setup again and setup.sh owns all Python installs. Reuse the prepared bicycle scene plus existing baseline and method checkpoints and try to complete scripts/evaluate.sh so core_claim can be judged from real scores."
+notes: "Retry the evaluation-focused 1-GPU test job after fixing the last scorer-side API mismatch from job c1e58468-ea5. Reuse the prepared bicycle scene plus existing baseline and method checkpoints and try to complete scripts/evaluate.sh now that LPIPSMetric is invoked through its supported interface."

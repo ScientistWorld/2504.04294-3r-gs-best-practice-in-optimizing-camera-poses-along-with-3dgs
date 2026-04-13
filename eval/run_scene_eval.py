@@ -377,7 +377,7 @@ def main():
         gt_tensor = torch.from_numpy(gt_image).float().unsqueeze(0) / 255.0
         psnr_values.append(float(psnr_metric(rendered_cpu, gt_tensor)))
         ssim_values.append(float(ssim_metric(rendered_cpu, gt_tensor)))
-        lpips_values.append(float(lpips_metric(rendered_cpu, gt_tensor)))
+        lpips_values.append(float(lpips_metric.compute(rendered_cpu, gt_tensor)))
 
     pose_metrics = compute_pose_metrics(
         pred_train_camtoworlds,

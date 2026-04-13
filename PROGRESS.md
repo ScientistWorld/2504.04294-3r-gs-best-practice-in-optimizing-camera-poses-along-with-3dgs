@@ -2,6 +2,23 @@
 
 ## What Works
 
+- The latest retry confirms the repaired environment now gets back into the
+  evaluator on the compute node:
+  - job [`c1e58468-ea5`](/home/user/jobs/c1e58468-ea5/stderr.log) rebuilt the
+    container successfully, reused the prepared bicycle scene plus both
+    finished checkpoints, loaded LPIPS weights, and entered held-out scoring
+  - the next failure was a narrow evaluator API mismatch rather than a method
+    or packaging issue: [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
+    treated `LPIPSMetric` like a callable object even though the wrapper
+    exposes `.compute(...)`
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now calls
+    `lpips_metric.compute(...)` explicitly, and
+    [`eval/metrics.py`](/home/user/eval/metrics.py) now also implements
+    `LPIPSMetric.__call__` so either interface works
+  - lightweight validation now passes again:
+    `python3 -m py_compile eval/metrics.py eval/run_scene_eval.py`,
+    `bash -n scripts/run.sh scripts/evaluate.sh`, and
+    `python3 validate.py --compare`
 - The latest failure was an environment packaging regression, not a method or
   evaluation regression:
   - the scheduler rejected the submission during container build because
