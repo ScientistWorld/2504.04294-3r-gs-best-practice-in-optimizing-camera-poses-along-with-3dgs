@@ -918,6 +918,9 @@
 - That means the paper's actual baseline and method now execute end-to-end on the official input regime, which is stronger evidence than the earlier pseudo-scene runs; the remaining blocker is evaluation packaging, not trainer execution.
 - The run still exited nonzero because [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) only understood the older `camera_params.json` prepared-scene format and crashed on the official bundle with `FileNotFoundError: camera_params.json`.
 - Fixed the evaluator to detect the official release layout directly (`images_train.txt`, `images_test.txt`, `pose_gt_{train,test}.npy`, `mast3r/*.npy`, `sparse/`) and to mirror the official parser's sorted filename ordering and COLMAP intrinsics without importing from `method/`.
+- The following evaluation-only retry (`ae812f33-880`) succeeded and wrote real scores from the official released-bundle step-599 checkpoints, confirming that the environment is now usable end-to-end on the paper's actual method path.
+- That result also exposed one remaining scorer issue: ATE was low while rotation error was catastrophically high for both methods, which is the signature of evaluating rotation before applying the same global pose alignment already used for trajectory error.
+- [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) now computes rotation error on Procrustes-aligned predicted poses, matching the translation-side alignment logic and avoiding a spurious global-frame penalty.
 
 ## Deviations from Paper
 

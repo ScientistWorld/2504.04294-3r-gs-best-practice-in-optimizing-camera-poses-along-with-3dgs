@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Rerun the official bicycle baseline-vs-3R-GS comparison with the evaluator patched for the released MASt3R-SfM scene layout so the completed step-599 checkpoints can be scored."
+notes: "Rescore the existing official bicycle step-599 baseline and 3R-GS checkpoints after fixing rotation-error evaluation to use the same Procrustes pose alignment as ATE."

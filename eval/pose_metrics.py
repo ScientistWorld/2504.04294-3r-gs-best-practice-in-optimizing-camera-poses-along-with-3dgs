@@ -411,8 +411,17 @@ def compute_pose_metrics(
         pose_convention=pose_convention,
     )
 
-    # Rotation error
-    rot_err_avg, rot_per_frame = compute_rotation_error(poses_pred, poses_gt)
+    # Rotation error should be measured after the same global pose alignment used
+    # for trajectory comparison; otherwise a consistent global frame offset can
+    # inflate all rotations while ATE remains low.
+    align_method = "similarity" if scale_aligned else "rigid"
+    poses_pred_aligned = align_poses_procrustes(
+        poses_pred,
+        poses_gt,
+        method=align_method,
+        pose_convention=pose_convention,
+    )
+    rot_err_avg, rot_per_frame = compute_rotation_error(poses_pred_aligned, poses_gt)
 
     num_poses = poses_pred_np.shape[0]
 

@@ -412,5 +412,10 @@
 - This is the first scheduler result in this workspace where the paper method itself runs end-to-end on the released MASt3R-SfM bundle rather than only on the pseudo-scene substitute.
 - The job still exited nonzero because the evaluator assumed the older `camera_params.json` prepared-scene format and failed on the official bundle; the scorer has now been patched to load the official scene layout directly while remaining independent of `method/`.
 
+### [2026-04-13 09:50] - method_runs
+- The next job (`ae812f33-880`) succeeded in evaluation-only mode on the existing official step-599 checkpoints and wrote `scoring/scores.json` for both the baseline and 3R-GS on the released `bicycle` bundle.
+- Those scores already show the intended rendering-side improvement and better ATE for 3R-GS over the baseline, but they also revealed an inconsistent pose metric state: ATE was low while rotation error was ~86 degrees for both methods.
+- Fixed that scorer bug by computing rotation error after the same Procrustes pose alignment already used for ATE, then queued one more evaluation-only rescore on the unchanged official checkpoints.
+
 ## Stop Justification
 - Completed at milestone `method_runs`.
