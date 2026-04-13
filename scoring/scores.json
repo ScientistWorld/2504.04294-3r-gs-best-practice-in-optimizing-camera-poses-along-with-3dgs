@@ -7,20 +7,14 @@
           "avg_ssim": 0.24193965822458266,
           "avg_lpips": 0.978756353855133,
           "avg_rot_error": 4.795849897647696,
-          "avg_ate_m": 0.2743799329228304,
-          "num_gaussians": 35842,
-          "num_pose_views": 169,
-          "num_test_views": 25
+          "avg_ate_m": 0.2743799329228304
         },
         "3rgs": {
           "avg_psnr": 14.140221061706542,
           "avg_ssim": 0.27359447479248045,
           "avg_lpips": 0.9783927536010742,
           "avg_rot_error": 21.168478762953967,
-          "avg_ate_m": 0.37923554405326726,
-          "num_gaussians": 221093,
-          "num_pose_views": 169,
-          "num_test_views": 25
+          "avg_ate_m": 0.37923554405326726
         }
       }
     }

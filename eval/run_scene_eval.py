@@ -391,9 +391,6 @@ def main():
         "avg_lpips": float(np.mean(lpips_values)),
         "avg_rot_error": float(pose_metrics["rotation_error_avg"]),
         "avg_ate_m": float(pose_metrics["ate_rmse"]),
-        "num_gaussians": int(checkpoint_meta.get("num_gaussians", len(splats["means"]))),
-        "num_pose_views": len(train_indices),
-        "num_test_views": len(test_indices),
     }
 
     merge_scores(output_path, args.experiment_name, args.method_name, result)

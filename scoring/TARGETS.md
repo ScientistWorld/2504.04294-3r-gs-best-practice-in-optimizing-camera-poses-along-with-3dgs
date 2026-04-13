@@ -19,8 +19,8 @@ Tests whether the same run also improves camera registration quality instead of
   same experiment entry in `scoring/scores.json`
 
 ## Secondary Constraint: mipnerf360_bicycle_core
-Tracks perceptual image quality and model size so improvements are not judged
- only on pixel PSNR.
-- **Metrics**: `avg_lpips` (lower is better when available) and `num_gaussians`
-- **How to run**: same evaluation command; LPIPS is reference-only for now,
-  while `num_gaussians` is always reported from the checkpoint
+Tracks perceptual image quality so improvements are not judged only on pixel
+ PSNR.
+- **Metrics**: `avg_lpips` (lower is better when available)
+- **How to run**: same evaluation command; LPIPS is written into the same
+  experiment entry in `scoring/scores.json`

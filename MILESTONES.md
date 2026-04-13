@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 09:13] - method_runs
+- Reviewed completed job [`1de1cda8-a01`](/home/user/jobs/1de1cda8-a01/stdout.log), which successfully evaluated both the baseline and 3R-GS checkpoints and wrote real numbers into [`scoring/scores.json`](/home/user/scoring/scores.json).
+- Fixed the remaining schema blocker in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) so evaluator outputs now match the metrics declared in [`scoring/reference.json`](/home/user/scoring/reference.json); removed the stale `num_gaussians` target from [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md) for consistency.
+- Validated the cleaned score artifact with `python3 validate.py --compare`; the reproduction still stays at `method_runs` because the 600-step 3R-GS run improves NVS metrics over the baseline but still underperforms it on pose accuracy, so the paper's joint core claim is not yet supported.
+
 ### [2026-04-13 08:58] - method_runs
 - Reviewed completed job [`c1e58468-ea5`](/home/user/jobs/c1e58468-ea5/stderr.log), which confirmed the environment rebuild worked and the evaluator now reaches metric computation on the reused baseline checkpoint.
 - Fixed the next scorer-side API mismatch: [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now calls `LPIPSMetric.compute(...)` explicitly, and [`eval/metrics.py`](/home/user/eval/metrics.py) also implements `__call__` for compatibility with older call sites.

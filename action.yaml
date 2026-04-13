@@ -1,5 +1,5 @@
 action: submit
 gpus: 1
-test: true
+test: false
 milestone: method_runs
-notes: "Retry the evaluation-focused 1-GPU test job after fixing the last scorer-side API mismatch from job c1e58468-ea5. Reuse the prepared bicycle scene plus existing baseline and method checkpoints and try to complete scripts/evaluate.sh now that LPIPSMetric is invoked through its supported interface."
+notes: "Run a longer fair paired rerun from scratch on the prepared bicycle scene. The 600-step job 1de1cda8-a01 produced valid scores and showed better rendering for 3R-GS but worse pose accuracy than the baseline, so scripts/run.sh now retrains both baseline and method for 1200 iterations before reevaluating."

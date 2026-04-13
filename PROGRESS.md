@@ -2,6 +2,28 @@
 
 ## What Works
 
+- The first honest, fully validated score artifact now exists on disk:
+  - job [`1de1cda8-a01`](/home/user/jobs/1de1cda8-a01/stdout.log) completed
+    both evaluator passes and wrote real baseline and method scores into
+    [`scoring/scores.json`](/home/user/scoring/scores.json)
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now writes
+    only the metrics declared in
+    [`scoring/reference.json`](/home/user/scoring/reference.json), so
+    `python3 validate.py --compare` passes cleanly
+  - the current 600-step scaled run shows the official 3R-GS method improving
+    held-out rendering metrics over the baseline on the bicycle scene
+    (`avg_psnr` 14.14 vs 13.12, `avg_ssim` 0.274 vs 0.242, `avg_lpips`
+    0.9784 vs 0.9788)
+  - the same run still misses the paper's joint pose-quality claim because the
+    exported optimized train poses are worse than the baseline on both pose
+    metrics (`avg_rot_error` 21.17 vs 4.80, `avg_ate_m` 0.379 vs 0.274)
+- The next submission is therefore aimed at method quality rather than tooling:
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) now defaults to a fair longer
+    rerun from scratch for both baseline and method (`NUM_ITERS=1200`,
+    `SKIP_BASELINE=0`, `SKIP_METHOD=0`) while still reusing the prepared scene
+  - the goal of the next job is to test whether the short 600-step schedule was
+    the reason the method failed to realize the paper's joint rendering-plus-pose
+    advantage
 - The latest retry confirms the repaired environment now gets back into the
   evaluator on the compute node:
   - job [`c1e58468-ea5`](/home/user/jobs/c1e58468-ea5/stderr.log) rebuilt the

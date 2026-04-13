@@ -36,8 +36,8 @@ PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
 METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
-SKIP_BASELINE="${SKIP_BASELINE:-auto}"
-SKIP_METHOD="${SKIP_METHOD:-auto}"
+SKIP_BASELINE="${SKIP_BASELINE:-0}"
+SKIP_METHOD="${SKIP_METHOD:-0}"
 FORCE_PREPARE="${FORCE_PREPARE:-0}"
 
 echo "=== 3R-GS paired experiment ==="
@@ -96,7 +96,7 @@ if [ "$SKIP_METHOD" != "1" ]; then
     rm -rf "$METHOD_DIR"
 fi
 
-export NUM_ITERS="${NUM_ITERS:-600}"
+export NUM_ITERS="${NUM_ITERS:-1200}"
 export STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
 import os
 print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
