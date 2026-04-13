@@ -2,6 +2,19 @@
 
 ## What Works
 
+- The workspace is now ready to probe the paper's component contributions on
+  the same official bicycle scene that already supports `core_claim`:
+  - [`scripts/method.sh`](/home/user/scripts/method.sh) now exposes the
+    official trainer's three key switches at the shell level: densification
+    strategy (`default` vs `mcmc`), pose optimizer (`sfm` vs `mlp`), and
+    correspondence epipolar loss on/off
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) now has an
+    `ablation_components` job mode that reuses the finished official baseline
+    and full 3R-GS checkpoints, trains only the missing `3dgs_plus_mcmc` and
+    `3dgs_plus_mcmc_mlp` variants when needed, and then scores all four rows
+    into the paper-aligned `ablation_components` experiment
+  - the same job can also rescore `mipnerf360_bicycle_core` from the reused
+    baseline/full checkpoints so the main on-disk benchmark result is retained
 - The minimum official reproduction now supports the paper's central claim on a
   released real-scene benchmark:
   - job [`da685a88-20c`](/home/user/jobs/da685a88-20c/stdout.log) rescored the
@@ -127,6 +140,8 @@
 
 - `core_claim_plus` would require reproducing the same effect on at least one
   additional released scene or on an ablation setting from the paper.
+- The new ablation job still needs to finish before any higher milestone can be
+  claimed; this turn only prepared and submitted that wider experiment.
 - `secondary_claims` and above would require packaging more of the paper's
   tables, especially the ablation comparisons and additional Mip-NeRF360,
   Tanks and Temples, or DTU scenes.

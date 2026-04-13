@@ -1,3 +1,5 @@
-action: done
+action: submit
+gpus: 1
+test: false
 milestone: core_claim
-notes: "Verification passed: core_claim remains justified, benchmark docs are now method-safe, and the packaged gym is ready around the official bicycle scene."
+notes: "Run the official bicycle component ablation: reuse the finished baseline/full checkpoints, train the missing +MCMC and +MCMC+MLP variants through the same released trainer path, score ablation_components, and rescore mipnerf360_bicycle_core."

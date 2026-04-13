@@ -31,6 +31,27 @@ ALEXNET_URL="https://download.pytorch.org/models/alexnet-owt-7be5be79.pth"
 DOWNLOAD_OFFICIAL_MAST3R="${DOWNLOAD_OFFICIAL_MAST3R:-1}"
 PREPARE_PSEUDO_IF_NEEDED="${PREPARE_PSEUDO_IF_NEEDED:-1}"
 
+ensure_raw_archive() {
+    if [ ! -f "$ARCHIVE_PATH" ]; then
+        echo "Downloading Mip-NeRF360 archive to $ARCHIVE_PATH"
+        wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
+    fi
+
+    echo "Extracting Mip-NeRF360 archive into /home/user/data"
+    mkdir -p /home/user/data
+    unzip -n "$ARCHIVE_PATH" -d /home/user/data
+}
+
+link_raw_assets_into_official_scene() {
+    local scene_dir="$1"
+    local raw_scene_dir="$2"
+    for path_name in images images_2 images_4 images_8 sparse poses_bounds.npy; do
+        if [ ! -e "$scene_dir/$path_name" ] && [ -e "$raw_scene_dir/$path_name" ]; then
+            ln -s "$raw_scene_dir/$path_name" "$scene_dir/$path_name"
+        fi
+    done
+}
+
 mkdir -p "$DATA_ROOT"
 
 cat > "$RECIPE_PATH" <<'EOF'
@@ -58,22 +79,16 @@ if [ "$DOWNLOAD_OFFICIAL_MAST3R" = "1" ] && [ ! -d "$SOURCE_SCENE/mast3r" ]; the
     tar -xzf "$OFFICIAL_ARCHIVE_PATH" --strip-components=1 -C "$DATA_ROOT"
 fi
 
+if [ -d "$SOURCE_SCENE/mast3r" ] && [ ! -d "$RAW_SCENE" ]; then
+    ensure_raw_archive
+fi
+
 if [ -d "$SOURCE_SCENE/mast3r" ] && [ -d "$RAW_SCENE" ]; then
-    for path_name in images images_2 images_4 images_8 sparse poses_bounds.npy; do
-        if [ ! -e "$SOURCE_SCENE/$path_name" ] && [ -e "$RAW_SCENE/$path_name" ]; then
-            ln -s "$RAW_SCENE/$path_name" "$SOURCE_SCENE/$path_name"
-        fi
-    done
+    link_raw_assets_into_official_scene "$SOURCE_SCENE" "$RAW_SCENE"
 fi
 
 if [ ! -d "$SOURCE_SCENE" ] && [ "$PREPARE_PSEUDO_IF_NEEDED" = "1" ]; then
-    if [ ! -f "$ARCHIVE_PATH" ]; then
-        echo "Downloading Mip-NeRF360 archive to $ARCHIVE_PATH"
-        wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
-    fi
-
-    echo "Extracting Mip-NeRF360 archive into $DATA_ROOT"
-    unzip -n "$ARCHIVE_PATH" -d "$DATA_ROOT"
+    ensure_raw_archive
 fi
 
 mkdir -p /home/user/data/3rgs_prepared

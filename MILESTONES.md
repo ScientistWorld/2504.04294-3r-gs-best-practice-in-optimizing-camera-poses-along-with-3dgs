@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 10:33] - core_claim
+- Prepared the next paper-aligned expansion step without overclaiming progress: [`scripts/method.sh`](/home/user/scripts/method.sh) now parameterizes the official trainer's strategy, pose optimizer, and epipolar-loss switch so the missing Table-6 intermediate variants can be run through the same released code path.
+- Updated [`scripts/run.sh`](/home/user/scripts/run.sh) to submit an `ablation_components` job on the official `bicycle` bundle that reuses the completed baseline/full checkpoints, trains only the missing `3dgs_plus_mcmc` and `3dgs_plus_mcmc_mlp` runs, and then scores the full four-row progression plus a fresh `mipnerf360_bicycle_core` rescore.
+- Extended the benchmark-facing docs in [`scoring/EXPERIMENTS.md`](/home/user/scoring/EXPERIMENTS.md) and [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md) so the new experiment is described before the job writes it into [`scoring/scores.json`](/home/user/scoring/scores.json).
+
 ### [2026-04-13 10:20] - core_claim
 - Final verification confirmed that the claimed `core_claim` milestone is still justified: [`scoring/scores.json`](/home/user/scoring/scores.json) matches the paper-grounded `mipnerf360_bicycle_core` experiment and `python3 validate.py --compare` passes.
 - Fixed gym-packaging issues rather than method issues: [`briefing/evaluation.md`](/home/user/briefing/evaluation.md), [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md), [`scoring/EXPERIMENTS.md`](/home/user/scoring/EXPERIMENTS.md), and [`scoring/DIRECTION.md`](/home/user/scoring/DIRECTION.md) are now method-safe for from-scratch scientist agents and no longer describe the paper's implementation recipe.

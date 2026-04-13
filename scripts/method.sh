@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run the released 3R-GS trainer (MCMC + MLP pose refiner + epipolar loss).
+# Run the released 3R-GS trainer with configurable ablation switches.
 
 set -euo pipefail
 
@@ -23,6 +23,9 @@ NUM_ITERS="${NUM_ITERS:-600}"
 EVAL_STEPS="${EVAL_STEPS:-1000000}"
 TRAIN_NUM_WORKERS="${TRAIN_NUM_WORKERS:-0}"
 TRAIN_PERSISTENT_WORKERS="${TRAIN_PERSISTENT_WORKERS:-false}"
+TRAINER_STRATEGY="${TRAINER_STRATEGY:-mcmc}"
+POSE_OPT_TYPE="${POSE_OPT_TYPE:-mlp}"
+USE_CORRES_EPIPOLAR_LOSS="${USE_CORRES_EPIPOLAR_LOSS:-1}"
 STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
 import os
 print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
@@ -54,22 +57,45 @@ mkdir -p "$OUTPUT_DIR"
 
 cd /home/user/method/official_3rgs
 
-echo "3R-GS MCMC overrides: cap_max=${MCMC_CAP_MAX}, effective_refine_every=${MCMC_EFFECTIVE_REFINE_EVERY}, effective_refine_stop=${MCMC_EFFECTIVE_REFINE_STOP}"
+if [ "$TRAINER_STRATEGY" != "default" ] && [ "$TRAINER_STRATEGY" != "mcmc" ]; then
+    echo "Unsupported TRAINER_STRATEGY: $TRAINER_STRATEGY" >&2
+    exit 1
+fi
+
+if [ "$POSE_OPT_TYPE" != "sfm" ] && [ "$POSE_OPT_TYPE" != "mlp" ]; then
+    echo "Unsupported POSE_OPT_TYPE: $POSE_OPT_TYPE" >&2
+    exit 1
+fi
+
+echo "Trainer strategy: ${TRAINER_STRATEGY}"
+echo "Pose optimizer: ${POSE_OPT_TYPE}"
+echo "Use epipolar loss: ${USE_CORRES_EPIPOLAR_LOSS}"
 
 TRAINER_ARGS=(
     --data_dir "$SCENE_PATH"
     --data_factor 1
     --result_dir "$OUTPUT_DIR"
     --train_num_workers "$TRAIN_NUM_WORKERS"
-    --pose_opt_type mlp
-    --use_corres_epipolar_loss
+    --pose_opt_type "$POSE_OPT_TYPE"
     --disable_viewer
     --eval_steps "$EVAL_STEPS"
     --steps_scaler "$STEPS_SCALER"
-    --strategy.cap_max "$MCMC_CAP_MAX"
-    --strategy.refine_every "$MCMC_REFINE_EVERY_RAW"
-    --strategy.refine_stop_iter "$MCMC_REFINE_STOP_RAW"
 )
+
+if [ "$USE_CORRES_EPIPOLAR_LOSS" = "1" ]; then
+    TRAINER_ARGS+=(--use_corres_epipolar_loss)
+else
+    TRAINER_ARGS+=(--no-use_corres_epipolar_loss)
+fi
+
+if [ "$TRAINER_STRATEGY" = "mcmc" ]; then
+    echo "MCMC overrides: cap_max=${MCMC_CAP_MAX}, effective_refine_every=${MCMC_EFFECTIVE_REFINE_EVERY}, effective_refine_stop=${MCMC_EFFECTIVE_REFINE_STOP}"
+    TRAINER_ARGS+=(
+        --strategy.cap_max "$MCMC_CAP_MAX"
+        --strategy.refine_every "$MCMC_REFINE_EVERY_RAW"
+        --strategy.refine_stop_iter "$MCMC_REFINE_STOP_RAW"
+    )
+fi
 
 if [ "$TRAIN_PERSISTENT_WORKERS" = "true" ]; then
     TRAINER_ARGS+=(--train_persistent_workers)
@@ -77,5 +103,5 @@ else
     TRAINER_ARGS+=(--no-train_persistent_workers)
 fi
 
-"$PYTHON_BIN" src/trainer.py mcmc \
+"$PYTHON_BIN" src/trainer.py "$TRAINER_STRATEGY" \
     "${TRAINER_ARGS[@]}"
