@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -417,5 +417,10 @@
 - Those scores already show the intended rendering-side improvement and better ATE for 3R-GS over the baseline, but they also revealed an inconsistent pose metric state: ATE was low while rotation error was ~86 degrees for both methods.
 - Fixed that scorer bug by computing rotation error after the same Procrustes pose alignment already used for ATE, then queued one more evaluation-only rescore on the unchanged official checkpoints.
 
+### [2026-04-13 10:02] - core_claim
+- The corrected evaluation-only rescore (`da685a88-20c`) succeeded on the unchanged official `bicycle` step-599 checkpoints and rewrote [`scoring/scores.json`](/home/user/scoring/scores.json) with consistent pose metrics.
+- On the released MASt3R-SfM bundle, the paper method now beats the baseline on every scored metric for `mipnerf360_bicycle_core`: `avg_psnr` 13.06 vs 12.41, `avg_ssim` 0.452 vs 0.369, `avg_lpips` 0.952 vs 0.965, `avg_rot_error` 0.277 vs 1.085, and `avg_ate_m` 0.0219 vs 0.0422.
+- This is enough to restore `core_claim`: the official 3R-GS algorithm runs end-to-end on released paper-style inputs and demonstrates the claimed joint rendering-plus-pose advantage over the matched baseline on a real scene.
+
 ## Stop Justification
-- Completed at milestone `method_runs`.
+- Completed at milestone `core_claim`.

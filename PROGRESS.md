@@ -2,6 +2,28 @@
 
 ## What Works
 
+- The minimum official reproduction now supports the paper's central claim on a
+  released real-scene benchmark:
+  - job [`da685a88-20c`](/home/user/jobs/da685a88-20c/stdout.log) rescored the
+    released-bundle `bicycle` step-599 checkpoints after the pose-alignment fix
+    and wrote the current [`scoring/scores.json`](/home/user/scoring/scores.json)
+  - on `mipnerf360_bicycle_core`, 3R-GS now improves over the matched baseline
+    on every scored metric:
+    `avg_psnr` 13.06 vs 12.41,
+    `avg_ssim` 0.452 vs 0.369,
+    `avg_lpips` 0.952 vs 0.965,
+    `avg_rot_error` 0.277 vs 1.085,
+    `avg_ate_m` 0.0219 vs 0.0422
+  - this uses the paper's actual released method path and the released
+    MASt3R-SfM input bundle rather than the earlier pseudo-scene substitute
+- The official-scene evaluation stack is now internally consistent:
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) accepts both
+    the older prepared-scene JSON layout and the released official scene layout
+  - [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) now computes
+    rotation error after the same Procrustes alignment used for ATE, which
+    removes the earlier false 86-degree rotation penalty while keeping the pose
+    comparison method-independent
+
 - The workspace now has the paper's released MASt3R-SfM input bundle for
   Mip-NeRF360 bicycle staged locally instead of relying only on the synthetic
   substitute:
