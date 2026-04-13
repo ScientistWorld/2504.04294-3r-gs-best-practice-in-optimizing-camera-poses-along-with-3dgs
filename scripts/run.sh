@@ -38,6 +38,7 @@ METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
 SKIP_BASELINE="${SKIP_BASELINE:-auto}"
 SKIP_METHOD="${SKIP_METHOD:-auto}"
+FORCE_PREPARE="${FORCE_PREPARE:-0}"
 
 echo "=== 3R-GS paired experiment ==="
 date
@@ -59,14 +60,18 @@ PY
 
 source /home/user/scripts/ensure_gsplat_cuda.sh
 
-"$PYTHON_BIN" /home/user/data/prepare_pseudo_mast3r.py \
-    --scene_dir "$SOURCE_SCENE" \
-    --output_dir "$PREPARED_SCENE" \
-    --factor 4 \
-    --seed 0 \
-    --rotation_noise_deg 3.0 \
-    --translation_noise_std 0.02 \
-    --min_pair_matches 24
+if [ "$FORCE_PREPARE" = "1" ] || [ ! -f "$PREPARED_SCENE/camera_params.json" ]; then
+    "$PYTHON_BIN" /home/user/data/prepare_pseudo_mast3r.py \
+        --scene_dir "$SOURCE_SCENE" \
+        --output_dir "$PREPARED_SCENE" \
+        --factor 4 \
+        --seed 0 \
+        --rotation_noise_deg 3.0 \
+        --translation_noise_std 0.02 \
+        --min_pair_matches 24
+else
+    echo "=== Reusing prepared scene in $PREPARED_SCENE ==="
+fi
 
 if [ "$SKIP_BASELINE" = "auto" ]; then
     if ls "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt >/dev/null 2>&1; then

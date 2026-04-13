@@ -2,6 +2,15 @@
 
 ## What Works
 
+- The workspace is back in a runnable submission state instead of the stale
+  permanent `done` state:
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) now reuses the prepared
+    `bicycle_factor4_seed0` scene by default unless `FORCE_PREPARE=1`, so the
+    next test-node retry spends less time on scene preparation and more time on
+    evaluation
+  - [`action.yaml`](/home/user/action.yaml) is being restored to `submit` with
+    a 1-GPU test job that reuses the finished baseline and method checkpoints
+    and targets `scoring/scores.json`
 - The system stopped further submissions after 10 consecutive failed jobs.
   - the workspace therefore ends at an honest `method_runs` milestone rather
     than `core_claim`

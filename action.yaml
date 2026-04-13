@@ -1,5 +1,5 @@
-action: done
-gpus: 0
-test: false
+action: submit
+gpus: 1
+test: true
 milestone: method_runs
-notes: "System stopped the paper after 10 consecutive failed jobs. The official 3R-GS method ran and produced checkpoints, but evaluation never completed scoring/scores.json, so the final honest milestone remains method_runs."
+notes: "Evaluation-focused retry on the existing bicycle baseline and 3R-GS checkpoints after the gsplat single-view background-shape fix. Reuse prepared scene and checkpoints; goal is to complete scripts/evaluate.sh and write scoring/scores.json."
