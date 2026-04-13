@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the bicycle benchmark with the baseline checkpoint reused, the LPIPS AlexNet weights pre-cached, and a stabilized official 3R-GS MCMC schedule (cap_max/refine_every/refine_stop) to get the method run through training and evaluation."
+notes: "Reuse the completed baseline and 3R-GS checkpoints, rerun only the evaluation path after fixing official cfg parsing in export_official_predicted_poses.py, and write scoring/scores.json for the bicycle core benchmark."
