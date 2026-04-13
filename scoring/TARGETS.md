@@ -1,9 +1,10 @@
 # Evaluation Targets
 
-The current runnable targets are the single-scene core experiment
-`mipnerf360_bicycle_core` and the component study `ablation_components`. Both
-use the released official `bicycle` MASt3R-SfM bundle so a future scientist can
-either improve the headline result directly or study which components drive it.
+The current scored target is the single-scene core experiment
+`mipnerf360_bicycle_core`. It uses the released official `bicycle`
+MASt3R-SfM bundle and is the only experiment currently present in
+`scoring/scores.json`, so this is the benchmark future scientist agents are
+actually judged on today.
 
 ## Primary: mipnerf360_bicycle_core
 Tests whether a method improves held-out novel view synthesis quality on a
@@ -25,12 +26,3 @@ Tracks perceptual image quality so improvements are not judged only on pixel
 - **Metrics**: `avg_lpips` (lower is better when available)
 - **How to run**: same evaluation command; LPIPS is written into the same
   experiment entry in `scoring/scores.json`
-
-## Secondary: ablation_components
-Tests whether intermediate variants close the gap progressively rather than the
-full result appearing only as an isolated endpoint.
-- **Metrics**: `avg_psnr`, `avg_ssim`, `avg_lpips`, `avg_rot_error`,
-  `avg_ate_m`
-- **How to run**: submit `scripts/run.sh` with `JOB_KIND=ablation_components`
-  or evaluate matching checkpoints through repeated `bash scripts/evaluate.sh`
-  calls using the method names in `scoring/reference.json`

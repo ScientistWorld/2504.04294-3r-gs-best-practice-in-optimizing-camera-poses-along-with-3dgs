@@ -1,5 +1,3 @@
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim
-notes: "Run the official bicycle component ablation: reuse the finished baseline/full checkpoints, train the missing +MCMC and +MCMC+MLP variants through the same released trainer path, score ablation_components, and rescore mipnerf360_bicycle_core."
+notes: "Verification passed: the core_claim result is real, benchmark docs now match the active scored experiment, and the workspace is ready for gym use."

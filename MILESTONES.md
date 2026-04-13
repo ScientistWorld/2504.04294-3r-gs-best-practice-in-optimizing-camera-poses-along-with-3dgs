@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 10:45] - core_claim
+- Final verification kept the milestone at `core_claim`: the active score artifact in [`scoring/scores.json`](/home/user/scoring/scores.json) is still valid, `python3 validate.py --compare` still passes, and the paper-faithful method path remains intact.
+- Tightened the benchmark-facing docs so they match the actually scored gym surface: [`scoring/EXPERIMENTS.md`](/home/user/scoring/EXPERIMENTS.md) and [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md) now describe only the active `mipnerf360_bicycle_core` experiment rather than a future ablation that has not been run yet.
+- Closed out the workspace with a refreshed [`VERIFICATION.md`](/home/user/VERIFICATION.md) and a final `done` action instead of launching another compute job from the stale ablation submission state.
+
 ### [2026-04-13 10:33] - core_claim
 - Prepared the next paper-aligned expansion step without overclaiming progress: [`scripts/method.sh`](/home/user/scripts/method.sh) now parameterizes the official trainer's strategy, pose optimizer, and epipolar-loss switch so the missing Table-6 intermediate variants can be run through the same released code path.
 - Updated [`scripts/run.sh`](/home/user/scripts/run.sh) to submit an `ablation_components` job on the official `bicycle` bundle that reuses the completed baseline/full checkpoints, trains only the missing `3dgs_plus_mcmc` and `3dgs_plus_mcmc_mlp` runs, and then scores the full four-row progression plus a fresh `mipnerf360_bicycle_core` rescore.
