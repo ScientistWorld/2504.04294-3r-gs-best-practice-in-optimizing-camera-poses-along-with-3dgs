@@ -2,6 +2,27 @@
 
 ## What Works
 
+- A fresh audit confirms the runnable path is a real 3R-GS reproduction rather
+  than a surrogate:
+  - [`scripts/method.sh`](/home/user/scripts/method.sh) launches the official
+    `mcmc` trainer with `--pose_opt_type mlp` and
+    `--use_corres_epipolar_loss`
+  - [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) launches the
+    official `default` trainer with `--pose_opt_type sfm` and without the
+    epipolar loss
+  - the official trainer code in
+    [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py)
+    contains the paper’s MCMC mode, shared MLP pose refiner, and
+    correspondence-driven epipolar loss
+- A fresh audit also confirms the evaluation path is method-independent:
+  - [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh) calls only code in
+    `eval/`
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) loads
+    checkpoints, renders held-out views, runs test-time pose refinement for
+    evaluation, computes PSNR/SSIM/LPIPS and pose metrics, and writes
+    `scoring/scores.json`
+  - no hardcoded reproduction scores are present because `scoring/scores.json`
+    is still absent
 - The next environment retry now forces a real CUDA compiler into the container
   recipe instead of relying on the base image alone:
   - [`environment/container.def`](/home/user/environment/container.def) now

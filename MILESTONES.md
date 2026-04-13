@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 04:14] - method_runs
+- Re-audited the workspace before restoring any milestone: the implementation is still the paper’s actual algorithmic family rather than a surrogate because the active method path uses the official `mcmc` trainer with the shared MLP pose refiner and correspondence epipolar loss, while the baseline path uses the official `default` trainer with direct pose optimization.
+- Rechecked evaluation integrity: [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh) remains method-independent and delegates scoring to `eval/` only; there is still no [`scoring/scores.json`](/home/user/scoring/scores.json), so no evidence exists yet to honestly restore `core_claim`.
+- The highest justified milestone therefore remains `method_runs`, and the correct next action is still the pending 1-GPU test submission on the paired bicycle benchmark with the explicit `cuda-nvcc-12-1` container fix.
+
 ### [2026-04-13 04:09] - method_runs
 - Rechecked the latest completed job and confirmed the blocker is still infrastructure rather than method fidelity: the official paired benchmark reaches the runtime preflight but exits before training because `gsplat` finds no usable CUDA toolkit or `nvcc`.
 - Strengthened the container recipe in [`environment/container.def`](/home/user/environment/container.def) by explicitly installing `cuda-nvcc-12-1` and creating `/usr/local/cuda` from `/usr/local/cuda-12.1` when needed, so the next build does not depend on the base image exposing that symlink correctly.
