@@ -36,6 +36,7 @@ PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
 METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
+SKIP_BASELINE="${SKIP_BASELINE:-auto}"
 
 echo "=== 3R-GS paired experiment ==="
 date
@@ -66,8 +67,19 @@ source /home/user/scripts/ensure_gsplat_cuda.sh
     --translation_noise_std 0.02 \
     --min_pair_matches 24
 
-rm -rf "$BASELINE_DIR" "$METHOD_DIR"
+if [ "$SKIP_BASELINE" = "auto" ]; then
+    if ls "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt >/dev/null 2>&1; then
+        SKIP_BASELINE=1
+    else
+        SKIP_BASELINE=0
+    fi
+fi
+
 rm -f /home/user/scoring/scores.json
+if [ "$SKIP_BASELINE" != "1" ]; then
+    rm -rf "$BASELINE_DIR"
+fi
+rm -rf "$METHOD_DIR"
 
 export NUM_ITERS="${NUM_ITERS:-600}"
 export STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
@@ -76,9 +88,16 @@ print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
 PY
 )}"
 export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-25}"
+export MCMC_CAP_MAX="${MCMC_CAP_MAX:-250000}"
+export MCMC_EFFECTIVE_REFINE_EVERY="${MCMC_EFFECTIVE_REFINE_EVERY:-10}"
+export MCMC_EFFECTIVE_REFINE_STOP="${MCMC_EFFECTIVE_REFINE_STOP:-450}"
 
-echo "=== Full paired run (${NUM_ITERS} effective iterations per method, steps_scaler=${STEPS_SCALER}, pose_refine_steps=${POSE_REFINE_STEPS}) ==="
-bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
+echo "=== Full paired run (${NUM_ITERS} effective iterations per method, steps_scaler=${STEPS_SCALER}, pose_refine_steps=${POSE_REFINE_STEPS}, skip_baseline=${SKIP_BASELINE}) ==="
+if [ "$SKIP_BASELINE" != "1" ]; then
+    bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
+else
+    echo "=== Reusing existing baseline checkpoint in $BASELINE_DIR ==="
+fi
 bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
 
 BASELINE_CKPT="$(ls -t "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"

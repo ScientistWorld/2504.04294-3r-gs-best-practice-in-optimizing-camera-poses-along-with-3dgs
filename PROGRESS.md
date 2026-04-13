@@ -2,6 +2,33 @@
 
 ## What Works
 
+- The latest job reached the official 3R-GS MCMC training loop on GPU and ran
+  substantially before failing:
+  - job [`57bd9c28-2e9`](/home/user/jobs/57bd9c28-2e9/stderr.log) reused the
+    repaired `gsplat` CUDA backend, regenerated the prepared bicycle scene, and
+    completed the baseline run to `ckpt_599_rank{0,1}.pt`
+  - the failure is now a scale/schedule issue inside the official MCMC
+    strategy, not an environment or surrogate-path problem: after `steps_scaler`
+    shrank the original `refine_every=100` down to `2`, the method run
+    densified toward one million Gaussians and crashed inside
+    `gsplat.strategy.ops._multinomial_sample` with `RuntimeError: CUDA error:
+    invalid configuration argument`
+  - [`scripts/method.sh`](/home/user/scripts/method.sh) now keeps the official
+    MCMC algorithm but overrides the small-scale schedule with explicit
+    `strategy.cap_max`, `strategy.refine_every`, and
+    `strategy.refine_stop_iter` settings so the 600-step reproduction target
+    stays in a stable regime
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) and
+    [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now reuse an
+    existing completed baseline checkpoint by default, so the next submission
+    can spend its test-node budget on the unstable 3R-GS method path instead of
+    rerunning the already-finished baseline
+- The download path now pre-caches the LPIPS backbone needed by evaluation:
+  - [`scripts/download.sh`](/home/user/scripts/download.sh) now downloads the
+    AlexNet checkpoint used by `lpips` into
+    `/home/user/shared/hf_cache/torch/hub/checkpoints`, removing another
+    avoidable network dependency from compute-time evaluation
+
 - The latest job reached distributed trainer startup and dataset construction:
   - job [`59e75c21-790`](/home/user/jobs/59e75c21-790/stdout.log) got through
     the `gsplat` CUDA setup, scene preparation, and distributed worker launch,

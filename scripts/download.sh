@@ -13,6 +13,9 @@ PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 ARCHIVE_PATH="${DATA_ROOT}/360_v2.zip"
 ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
 RECIPE_PATH="${DATA_ROOT}/download_mipnerf360.sh"
+TORCH_CACHE_ROOT="/home/user/shared/hf_cache/torch/hub/checkpoints"
+ALEXNET_WEIGHTS="${TORCH_CACHE_ROOT}/alexnet-owt-7be5be79.pth"
+ALEXNET_URL="https://download.pytorch.org/models/alexnet-owt-7be5be79.pth"
 
 mkdir -p "$DATA_ROOT"
 
@@ -42,6 +45,12 @@ if [ ! -d "$SOURCE_SCENE" ]; then
 fi
 
 mkdir -p /home/user/data/3rgs_prepared
+mkdir -p "$TORCH_CACHE_ROOT"
+
+if [ ! -f "$ALEXNET_WEIGHTS" ]; then
+    echo "Caching LPIPS AlexNet weights to $ALEXNET_WEIGHTS"
+    wget -O "$ALEXNET_WEIGHTS" "$ALEXNET_URL"
+fi
 
 python3 /home/user/data/prepare_pseudo_mast3r.py \
     --scene_dir "$SOURCE_SCENE" \

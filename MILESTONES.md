@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 05:07] - method_runs
+- Reviewed completed job [`57bd9c28-2e9`](/home/user/jobs/57bd9c28-2e9/stderr.log) and confirmed the run now reaches the official 3R-GS MCMC training loop on GPU after completing the baseline run to checkpoint.
+- Fixed the next concrete method-path blocker in [`scripts/method.sh`](/home/user/scripts/method.sh): the small-scale reproduction now overrides `strategy.cap_max`, `strategy.refine_every`, and `strategy.refine_stop_iter` so the official MCMC densification schedule does not explode to one million Gaussians after `steps_scaler` compresses the original cadence.
+- Updated [`scripts/run.sh`](/home/user/scripts/run.sh) and [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) to reuse an existing finished baseline checkpoint by default, so the next job can focus on the unstable 3R-GS method run instead of spending test time rerunning a stable baseline.
+- The highest justified milestone remains `method_runs` because the 3R-GS method still has not completed evaluation and there is still no real `scoring/scores.json`.
+
 ### [2026-04-13 04:48] - method_runs
 - Reviewed completed job [`59e75c21-790`](/home/user/jobs/59e75c21-790/stderr.log) and confirmed that the run now reaches distributed worker startup and official dataset construction before failing.
 - Fixed the next concrete training-path blocker in [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py): the parser now uses `min(150000, num_points)` when subsampling the prepared point cloud, and errors only if the point cloud is empty.
