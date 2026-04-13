@@ -5,6 +5,18 @@ set -euo pipefail
 
 cd /home/user
 
+is_sourced() {
+    [ "${BASH_SOURCE[0]}" != "$0" ]
+}
+
+finish() {
+    local code="${1:-0}"
+    if is_sourced; then
+        return "$code"
+    fi
+    exit "$code"
+}
+
 PYTHON_BIN="${PYTHON_BIN:-}"
 if [ -z "$PYTHON_BIN" ]; then
     if [ -x /usr/local/bin/python3 ]; then
@@ -18,16 +30,34 @@ fi
 export PYTHON_BIN
 
 export PYTHONNOUSERSITE=1
-unset PYTHONPATH || true
-export UV_CACHE_DIR="${UV_CACHE_DIR:-/tmp/uv-cache}"
-export TMPDIR="${TMPDIR:-$UV_CACHE_DIR/tmp}"
-mkdir -p "$UV_CACHE_DIR" "$TMPDIR"
+RUNTIME_ROOT="${RUNTIME_ROOT:-/home/user/tmp/runtime}"
+RUNTIME_SITE="${RUNTIME_SITE:-$RUNTIME_ROOT/site-packages}"
+UV_CACHE_DIR="${UV_CACHE_DIR:-/home/user/tmp/uv-cache}"
+PIP_CACHE_DIR="${PIP_CACHE_DIR:-/home/user/tmp/pip-cache}"
+BUILD_TMPDIR="${BUILD_TMPDIR:-/home/user/tmp/build-tmp}"
+TORCH_EXTENSIONS_DIR="${TORCH_EXTENSIONS_DIR:-/home/user/tmp/torch-extensions}"
+mkdir -p "$RUNTIME_SITE" "$UV_CACHE_DIR" "$PIP_CACHE_DIR" "$BUILD_TMPDIR" "$TORCH_EXTENSIONS_DIR"
+export UV_CACHE_DIR PIP_CACHE_DIR TORCH_EXTENSIONS_DIR
+export TMPDIR="$BUILD_TMPDIR"
+export TMP="$BUILD_TMPDIR"
+export TEMP="$BUILD_TMPDIR"
+if [ -n "${PYTHONPATH:-}" ]; then
+    export PYTHONPATH="$RUNTIME_SITE:$PYTHONPATH"
+else
+    export PYTHONPATH="$RUNTIME_SITE"
+fi
 
-install_runtime_packages() {
-    "$PYTHON_BIN" -m pip install --break-system-packages "$@"
+pip_install() {
+    "$PYTHON_BIN" -m pip install "$@"
 }
 
-"$PYTHON_BIN" - <<'PY'
+pip_target_install() {
+    "$PYTHON_BIN" -m pip install --target "$RUNTIME_SITE" --upgrade "$@"
+}
+
+"$PYTHON_BIN" - <<'PY' || pip_target_install \
+    packaging==24.2 \
+    typing_extensions==4.15.0
 import importlib.util
 import subprocess
 import sys
@@ -39,9 +69,7 @@ required = {
 
 missing = [spec for mod, spec in required.items() if importlib.util.find_spec(mod) is None]
 if missing:
-    subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "--break-system-packages", *missing]
-    )
+    raise SystemExit(1)
 PY
 
 resolve_cuda_home() {
@@ -125,6 +153,9 @@ if [ -n "$CUDA_HOME" ] && [ -x "$CUDA_HOME/bin/nvcc" ]; then
 else
     echo "ensure_gsplat_cuda: nvcc=<missing>"
 fi
+echo "ensure_gsplat_cuda: runtime_site=$RUNTIME_SITE"
+echo "ensure_gsplat_cuda: tmpdir=$TMPDIR"
+echo "ensure_gsplat_cuda: torch_extensions_dir=$TORCH_EXTENSIONS_DIR"
 
 check_backend() {
 "$PYTHON_BIN" - <<'PY'
@@ -150,7 +181,7 @@ PY
 }
 
 if check_backend; then
-    exit 0
+    finish 0
 fi
 
 if "$PYTHON_BIN" - <<'PY'
@@ -165,13 +196,26 @@ fi
 
 if [ -z "$CUDA_HOME" ] || [ ! -x "$CUDA_HOME/bin/nvcc" ]; then
     echo "No usable nvcc found; cannot rebuild gsplat from source on this node." >&2
-    exit 1
+    finish 1
 fi
 
 echo "Rebuilding gsplat with CUDA support from /home/user/gsplat_repo"
-"$PYTHON_BIN" -m pip uninstall -y gsplat || true
-FORCE_CUDA=1 TMPDIR="$TMPDIR" CUDA_HOME="$CUDA_HOME" \
-    "$PYTHON_BIN" -m pip install --break-system-packages --force-reinstall --no-build-isolation \
+rm -rf \
+    "$RUNTIME_SITE/gsplat" \
+    "$RUNTIME_SITE/gsplat-"*.dist-info \
+    "$RUNTIME_SITE/jaxtyping" \
+    "$RUNTIME_SITE/jaxtyping-"*.dist-info \
+    "$RUNTIME_SITE/packaging" \
+    "$RUNTIME_SITE/packaging-"*.dist-info \
+    "$RUNTIME_SITE/rich" \
+    "$RUNTIME_SITE/rich-"*.dist-info \
+    "$RUNTIME_SITE/typing_extensions.py" \
+    "$RUNTIME_SITE/typing_extensions-"*.dist-info \
+    "$BUILD_TMPDIR"/pip-* \
+    "$TORCH_EXTENSIONS_DIR"/gsplat_cuda*
+
+FORCE_CUDA=1 CUDA_HOME="$CUDA_HOME" MAX_JOBS="${MAX_JOBS:-1}" \
+    pip_target_install --no-build-isolation --no-deps \
     /home/user/gsplat_repo \
     jaxtyping==0.2.29 \
     packaging==24.2 \
@@ -180,3 +224,4 @@ FORCE_CUDA=1 TMPDIR="$TMPDIR" CUDA_HOME="$CUDA_HOME" \
     ninja==1.11.1.3
 
 check_backend
+finish 0

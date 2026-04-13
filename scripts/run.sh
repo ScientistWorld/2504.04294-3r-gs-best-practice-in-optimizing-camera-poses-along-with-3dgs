@@ -55,7 +55,7 @@ print(f"usersite={site.getusersitepackages()}")
 print(f"gsplat_spec={importlib.util.find_spec('gsplat')}")
 PY
 
-bash /home/user/scripts/ensure_gsplat_cuda.sh
+source /home/user/scripts/ensure_gsplat_cuda.sh
 
 "$PYTHON_BIN" /home/user/data/prepare_pseudo_mast3r.py \
     --scene_dir "$SOURCE_SCENE" \

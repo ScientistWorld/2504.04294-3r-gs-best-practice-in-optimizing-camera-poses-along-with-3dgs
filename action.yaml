@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Rebuild after explicitly installing cuda-nvcc-12-1 and log CUDA_HOME/nvcc at job start, then rerun the 1-GPU paired bicycle benchmark to get past the gsplat CUDA-toolchain failure."
+notes: "Retry the 1-GPU paired bicycle benchmark after patching the gsplat runtime repair path to rebuild in /home/user/tmp, shadow-install into a writable site-packages directory, and preserve PYTHONPATH/TMPDIR into the training process."

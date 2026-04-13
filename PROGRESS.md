@@ -2,6 +2,12 @@
 
 ## What Works
 
+- The latest compute failure is now narrowed to a job-time package shadowing issue, and the runtime repair path has been patched accordingly:
+  - job [`87355e9c-622`](/home/user/jobs/87355e9c-622/stderr.log) proved that `nvcc` is now present on the compute node, so the explicit CUDA compiler install in [`environment/container.def`](/home/user/environment/container.def) worked
+  - the remaining failure was not method-side: `gsplat` tried to compile inside `/tmp/uv-cache/tmp` and ran out of space, then `pip uninstall gsplat` failed because the preinstalled package lives on a read-only filesystem
+  - [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) now rebuilds into `/home/user/tmp`, installs the rebuilt package into a writable shadow site-packages directory under `/home/user/tmp/runtime`, and avoids uninstalling the read-only system package entirely
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) and [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now `source` that runtime setup script instead of spawning it in a subprocess, so the exported `PYTHONPATH`, `TMPDIR`, and `TORCH_EXTENSIONS_DIR` persist into the actual training and evaluation commands
+
 - A fresh audit confirms the runnable path is a real 3R-GS reproduction rather
   than a surrogate:
   - [`scripts/method.sh`](/home/user/scripts/method.sh) launches the official

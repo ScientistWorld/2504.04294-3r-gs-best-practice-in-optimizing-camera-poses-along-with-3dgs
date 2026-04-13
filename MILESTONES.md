@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 04:23] - method_runs
+- Reviewed completed job [`87355e9c-622`](/home/user/jobs/87355e9c-622/stderr.log) and confirmed the previous `nvcc` fix worked: the compute node now exposes `/usr/local/cuda/bin/nvcc`, so the remaining blocker is no longer missing CUDA tooling.
+- Fixed the concrete runtime failures in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh): rebuild temp files now go under `/home/user/tmp` instead of `/tmp`, the rebuilt `gsplat` package is installed into a writable shadow site-packages directory instead of trying to uninstall the read-only system package, and the script no longer relies on unsupported `pip --break-system-packages`.
+- Fixed launcher integration in [`scripts/run.sh`](/home/user/scripts/run.sh) and [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) by sourcing the runtime setup script so its exported `PYTHONPATH` and build directories actually carry into training.
+- The highest justified milestone remains `method_runs` until a completed paired run writes real scores, and the correct next action is another 1-GPU test submission on the bicycle benchmark.
+
 ### [2026-04-13 04:14] - method_runs
 - Re-audited the workspace before restoring any milestone: the implementation is still the paper’s actual algorithmic family rather than a surrogate because the active method path uses the official `mcmc` trainer with the shared MLP pose refiner and correspondence epipolar loss, while the baseline path uses the official `default` trainer with direct pose optimization.
 - Rechecked evaluation integrity: [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh) remains method-independent and delegates scoring to `eval/` only; there is still no [`scoring/scores.json`](/home/user/scoring/scores.json), so no evidence exists yet to honestly restore `core_claim`.
