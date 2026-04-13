@@ -1,5 +1,6 @@
 #!/bin/bash
-# Evaluation-only checkpoint comparison on a prepared perturbed-pose Mip-NeRF360 scene.
+# Prefer official released MASt3R-SfM data when available; otherwise fall back
+# to the prepared pseudo-MASt3R benchmark.
 
 set -euo pipefail
 
@@ -27,22 +28,61 @@ export PATH="$CUDA_HOME/bin:$PATH"
 export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
 
 SCENE_NAME="bicycle"
-if [ -d "/home/user/shared/datasets/mipnerf360/${SCENE_NAME}" ]; then
-    SOURCE_SCENE="/home/user/shared/datasets/mipnerf360/${SCENE_NAME}"
-else
-    SOURCE_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
-fi
-PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
-BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
-METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
-EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
-FORCE_PREPARE="${FORCE_PREPARE:-0}"
+SHARED_SCENE="/home/user/shared/datasets/mipnerf360/${SCENE_NAME}"
+LOCAL_OFFICIAL_SCENE="/home/user/data/mipnerf360_official/${SCENE_NAME}"
+LOCAL_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
+PSEUDO_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
+USE_OFFICIAL_MAST3R="${USE_OFFICIAL_MAST3R:-auto}"
+RUN_MODE="${RUN_MODE:-auto}"
 TARGET_STEP="${TARGET_STEP:-279}"
+FORCE_PREPARE="${FORCE_PREPARE:-0}"
+
+if [ "$USE_OFFICIAL_MAST3R" = "auto" ]; then
+    if { [ -d "$SHARED_SCENE/mast3r" ] && [ -f "$SHARED_SCENE/pose_gt_train.npy" ]; } || \
+       { [ -d "$LOCAL_OFFICIAL_SCENE/mast3r" ] && [ -f "$LOCAL_OFFICIAL_SCENE/pose_gt_train.npy" ]; }; then
+        USE_OFFICIAL_MAST3R=1
+    else
+        USE_OFFICIAL_MAST3R=0
+    fi
+fi
+
+if [ "$USE_OFFICIAL_MAST3R" = "1" ]; then
+    if [ -d "$SHARED_SCENE/mast3r" ] && [ -f "$SHARED_SCENE/pose_gt_train.npy" ]; then
+        SOURCE_SCENE="$SHARED_SCENE"
+        PREPARED_SCENE="$SHARED_SCENE"
+    else
+        SOURCE_SCENE="$LOCAL_OFFICIAL_SCENE"
+        PREPARED_SCENE="$LOCAL_OFFICIAL_SCENE"
+    fi
+    BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
+    METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"
+else
+    if [ -d "$SHARED_SCENE" ]; then
+        SOURCE_SCENE="$SHARED_SCENE"
+    else
+        SOURCE_SCENE="$LOCAL_SCENE"
+    fi
+    PREPARED_SCENE="$PSEUDO_SCENE"
+    BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
+    METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
+fi
+
+if [ "$RUN_MODE" = "auto" ]; then
+    if [ "$USE_OFFICIAL_MAST3R" = "1" ]; then
+        RUN_MODE="train_eval"
+    else
+        RUN_MODE="eval_only"
+    fi
+fi
+
+EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
 
 echo "=== 3R-GS paired experiment ==="
 date
 echo "Source scene: $SOURCE_SCENE"
-echo "Prepared scene: $PREPARED_SCENE"
+echo "Scene used for training/eval: $PREPARED_SCENE"
+echo "use_official_mast3r=$USE_OFFICIAL_MAST3R"
+echo "run_mode=$RUN_MODE"
 echo "CUDA_HOME=$CUDA_HOME"
 ls -ld "$CUDA_HOME" "$CUDA_HOME/bin" 2>/dev/null || true
 ls -l "$CUDA_HOME/bin/nvcc" 2>/dev/null || true
@@ -59,7 +99,7 @@ PY
 
 source /home/user/scripts/ensure_gsplat_cuda.sh
 
-if [ "$FORCE_PREPARE" = "1" ] || [ ! -f "$PREPARED_SCENE/camera_params.json" ]; then
+if [ "$USE_OFFICIAL_MAST3R" != "1" ] && { [ "$FORCE_PREPARE" = "1" ] || [ ! -f "$PREPARED_SCENE/camera_params.json" ]; }; then
     "$PYTHON_BIN" /home/user/data/prepare_pseudo_mast3r.py \
         --scene_dir "$SOURCE_SCENE" \
         --output_dir "$PREPARED_SCENE" \
@@ -74,19 +114,39 @@ fi
 
 rm -f /home/user/scoring/scores.json
 export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-25}"
-BASELINE_CKPT="$BASELINE_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
-METHOD_CKPT="$METHOD_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
 
-if [ ! -f "$BASELINE_CKPT" ]; then
-    echo "Missing baseline checkpoint: $BASELINE_CKPT" >&2
-    exit 1
-fi
-if [ ! -f "$METHOD_CKPT" ]; then
-    echo "Missing method checkpoint: $METHOD_CKPT" >&2
-    exit 1
-fi
+if [ "$RUN_MODE" = "train_eval" ]; then
+    export NUM_ITERS="${NUM_ITERS:-600}"
+    export STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
+import os
+print(float(os.environ.get("NUM_ITERS", "600")) / 30000.0)
+PY
+)}"
+    export MCMC_CAP_MAX="${MCMC_CAP_MAX:-250000}"
+    export MCMC_EFFECTIVE_REFINE_EVERY="${MCMC_EFFECTIVE_REFINE_EVERY:-10}"
+    export MCMC_EFFECTIVE_REFINE_STOP="${MCMC_EFFECTIVE_REFINE_STOP:-450}"
 
-echo "=== Evaluation-only checkpoint comparison (target_step=${TARGET_STEP}, pose_refine_steps=${POSE_REFINE_STEPS}) ==="
+    rm -rf "$BASELINE_DIR" "$METHOD_DIR"
+    echo "=== Fresh train+eval run (${NUM_ITERS} effective iterations per method, steps_scaler=${STEPS_SCALER}) ==="
+    bash /home/user/scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
+    bash /home/user/scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
+    BASELINE_CKPT="$(ls -t "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
+    METHOD_CKPT="$(ls -t "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt | head -1)"
+else
+    BASELINE_CKPT="$BASELINE_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
+    METHOD_CKPT="$METHOD_DIR/ckpts/ckpt_${TARGET_STEP}_rank0.pt"
+
+    if [ ! -f "$BASELINE_CKPT" ]; then
+        echo "Missing baseline checkpoint: $BASELINE_CKPT" >&2
+        exit 1
+    fi
+    if [ ! -f "$METHOD_CKPT" ]; then
+        echo "Missing method checkpoint: $METHOD_CKPT" >&2
+        exit 1
+    fi
+
+    echo "=== Evaluation-only checkpoint comparison (target_step=${TARGET_STEP}, pose_refine_steps=${POSE_REFINE_STEPS}) ==="
+fi
 echo "Baseline checkpoint: $BASELINE_CKPT"
 echo "Method checkpoint: $METHOD_CKPT"
 

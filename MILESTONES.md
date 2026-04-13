@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 09:15] - method_runs
+- Reviewed completed job [`8976774d-a37`](/home/user/jobs/8976774d-a37/stdout.log), which evaluated the saved step-279 pseudo-scene checkpoints and confirmed earlier stopping still does not support the core claim: 3R-GS remained worse than the baseline on both rendering and pose metrics.
+- Added the first faithful path toward the paper's actual input regime by wiring the released official `MipNeRF360.tar.gz` MASt3R-SfM archive into [`scripts/download.sh`](/home/user/scripts/download.sh) and staging it under `/home/user/data/mipnerf360_official`.
+- Updated [`scripts/run.sh`](/home/user/scripts/run.sh) and [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) to prefer the official scene bundle when present and to train/evaluate fresh `*_official` checkpoints on that data instead of continuing to recycle pseudo-scene checkpoints.
+
 ### [2026-04-13 09:28] - method_runs
 - Reviewed completed job [`d59913bf-10d`](/home/user/jobs/d59913bf-10d/stdout.log), which finished the fair 1200-step paired rerun from scratch and wrote real 1199-step scores into [`scoring/scores.json`](/home/user/scoring/scores.json).
 - Confirmed this longer schedule does not restore the paper's core claim on the prepared bicycle scene: the baseline improved to `avg_psnr=14.05` / `avg_rot_error=4.79`, while 3R-GS regressed to `avg_psnr=8.33` / `avg_rot_error=23.78`.

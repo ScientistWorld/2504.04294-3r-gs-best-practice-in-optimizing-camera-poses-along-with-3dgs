@@ -2,6 +2,33 @@
 
 ## What Works
 
+- The workspace now has the paper's released MASt3R-SfM input bundle for
+  Mip-NeRF360 bicycle staged locally instead of relying only on the synthetic
+  substitute:
+  - [`scripts/download.sh`](/home/user/scripts/download.sh) now downloads the
+    official `MipNeRF360.tar.gz` archive from the 3R-GS Google Drive release
+    and extracts it into a writable local cache under
+    `/home/user/data/mipnerf360_official`
+  - because the released archive contains MASt3R outputs and split/pose files
+    but not the raw images or sparse COLMAP tree, the script now also symlinks
+    `images`, `images_2`, `images_4`, `images_8`, `sparse`, and
+    `poses_bounds.npy` from the already available raw bicycle scene
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) and
+    [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now prefer this
+    official scene layout when present and fall back to the pseudo-prepared
+    scene only when official assets are unavailable
+- The latest evaluation-only retry rules out earlier stopping as the fix for
+  the pseudo-scene failure:
+  - job [`8976774d-a37`](/home/user/jobs/8976774d-a37/stdout.log) evaluated the
+    saved `ckpt_279_rank0.pt` pair and wrote real numbers into
+    [`scoring/scores.json`](/home/user/scoring/scores.json)
+  - the step-279 method remains worse than the baseline on all reported
+    metrics for the pseudo benchmark (`avg_psnr` 9.31 vs 13.87,
+    `avg_ssim` 0.004 vs 0.262, `avg_lpips` 1.007 vs 0.962,
+    `avg_rot_error` 13.90 vs 4.79, `avg_ate_m` 0.387 vs 0.274)
+  - this makes the synthetic initialization regime the main fidelity gap, so
+    the next run is intentionally moved onto the released MASt3R-SfM bundle
+    rather than continuing to tune checkpoints on the pseudo scene
 - The completed 1200-step fair rerun is now documented as a real negative
   reproduction result rather than an unverified suspicion:
   - job [`d59913bf-10d`](/home/user/jobs/d59913bf-10d/stdout.log) finished end

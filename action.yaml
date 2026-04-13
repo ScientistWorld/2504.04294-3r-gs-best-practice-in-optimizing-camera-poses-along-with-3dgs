@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Evaluate the saved step-279 baseline and 3R-GS checkpoints on the prepared bicycle scene. The completed 1200-step rerun (job d59913bf-10d) produced worse method scores, so this test checks whether an earlier checkpoint gives a better rendering-vs-pose tradeoff without another expensive retrain."
+notes: "Run a fresh 600-step baseline-vs-3R-GS comparison on the released official Mip-NeRF360 bicycle MASt3R-SfM bundle staged under /home/user/data/mipnerf360_official. The pseudo-scene checkpoint sweep still failed, so the next honest step is to test the paper method on the official input regime."

@@ -18,9 +18,22 @@ fi
 export PYTHON_BIN
 
 SCENE_NAME="${1:-bicycle}"
-PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
-BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
-METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
+SHARED_SCENE="/home/user/shared/datasets/mipnerf360/${SCENE_NAME}"
+LOCAL_OFFICIAL_SCENE="/home/user/data/mipnerf360_official/${SCENE_NAME}"
+PSEUDO_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
+if [ -d "$SHARED_SCENE/mast3r" ] && [ -f "$SHARED_SCENE/pose_gt_train.npy" ]; then
+    PREPARED_SCENE="$SHARED_SCENE"
+    BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
+    METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"
+elif [ -d "$LOCAL_OFFICIAL_SCENE/mast3r" ] && [ -f "$LOCAL_OFFICIAL_SCENE/pose_gt_train.npy" ]; then
+    PREPARED_SCENE="$LOCAL_OFFICIAL_SCENE"
+    BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
+    METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"
+else
+    PREPARED_SCENE="$PSEUDO_SCENE"
+    BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
+    METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"
+fi
 EXPERIMENT_NAME="mipnerf360_${SCENE_NAME}_core"
 export NUM_ITERS="${NUM_ITERS:-600}"
 export STEPS_SCALER="${STEPS_SCALER:-$("$PYTHON_BIN" - <<'PY'
@@ -37,7 +50,7 @@ export SKIP_METHOD="${SKIP_METHOD:-auto}"
 
 if [ ! -f "$PREPARED_SCENE/camera_params.json" ]; then
     echo "Prepared scene not found: $PREPARED_SCENE"
-    echo "Run scripts/download.sh or data/prepare_pseudo_mast3r.py first."
+    echo "Run scripts/download.sh first. It now prefers the released MASt3R-SfM bundle and falls back to pseudo preparation only when needed."
     exit 1
 fi
 
