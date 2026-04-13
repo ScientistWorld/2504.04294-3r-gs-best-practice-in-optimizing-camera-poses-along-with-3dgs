@@ -22,6 +22,8 @@ fi
 export PYTHON_BIN
 
 export PYTHONNOUSERSITE=1
+GSPLAT_REPO="${GSPLAT_REPO:-/home/user/method/gsplat_repo}"
+export GSPLAT_REPO
 RUNTIME_ROOT="${RUNTIME_ROOT:-/home/user/tmp/runtime}"
 RUNTIME_SITE="${RUNTIME_SITE:-$RUNTIME_ROOT/site-packages}"
 UV_CACHE_DIR="${UV_CACHE_DIR:-/home/user/tmp/uv-cache}"
@@ -197,7 +199,7 @@ if [ -z "$CUDA_HOME" ] || [ ! -x "$CUDA_HOME/bin/nvcc" ]; then
     exit 1
 fi
 
-echo "Rebuilding gsplat with CUDA support from /home/user/gsplat_repo"
+echo "Rebuilding gsplat with CUDA support from $GSPLAT_REPO"
 rm -rf \
     "$RUNTIME_SITE/gsplat" \
     "$RUNTIME_SITE/gsplat-"*.dist-info \
@@ -214,7 +216,7 @@ rm -rf \
 
 FORCE_CUDA=1 CUDA_HOME="$CUDA_HOME" MAX_JOBS="${MAX_JOBS:-1}" \
     pip_target_install --no-build-isolation --no-deps \
-    /home/user/gsplat_repo \
+    "$GSPLAT_REPO" \
     jaxtyping==0.2.29 \
     packaging==24.2 \
     rich==14.1.0 \

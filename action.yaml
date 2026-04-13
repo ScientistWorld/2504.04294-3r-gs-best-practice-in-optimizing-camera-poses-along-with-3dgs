@@ -1,3 +1,3 @@
 action: done
 milestone: core_claim
-notes: "Official released-bundle reproduction now supports the core claim on Mip-NeRF360 bicycle: 3R-GS beats the matched baseline on PSNR, SSIM, LPIPS, rotation error, and ATE using real step-599 checkpoints and the packaged evaluator."
+notes: "Verification passed: core_claim remains justified, benchmark docs are now method-safe, and the packaged gym is ready around the official bicycle scene."

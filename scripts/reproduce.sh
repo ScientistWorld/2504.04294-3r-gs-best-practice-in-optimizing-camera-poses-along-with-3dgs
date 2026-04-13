@@ -48,9 +48,9 @@ export MCMC_EFFECTIVE_REFINE_STOP="${MCMC_EFFECTIVE_REFINE_STOP:-450}"
 export SKIP_BASELINE="${SKIP_BASELINE:-auto}"
 export SKIP_METHOD="${SKIP_METHOD:-auto}"
 
-if [ ! -f "$PREPARED_SCENE/camera_params.json" ]; then
-    echo "Prepared scene not found: $PREPARED_SCENE"
-    echo "Run scripts/download.sh first. It now prefers the released MASt3R-SfM bundle and falls back to pseudo preparation only when needed."
+if [ ! -d "$PREPARED_SCENE/mast3r" ] || [ ! -f "$PREPARED_SCENE/pose_gt_train.npy" ] || [ ! -f "$PREPARED_SCENE/images_train.txt" ] || [ ! -f "$PREPARED_SCENE/images_test.txt" ]; then
+    echo "Runnable scene bundle not found: $PREPARED_SCENE"
+    echo "Run scripts/download.sh first. It prefers the released official MASt3R-SfM bundle and falls back to pseudo preparation only when needed."
     exit 1
 fi
 

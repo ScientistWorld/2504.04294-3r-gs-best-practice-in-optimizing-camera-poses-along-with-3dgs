@@ -2,11 +2,11 @@
 
 ## Packaged Benchmark Scope
 
-The paper reports results across Tanks and Temples, Mip-NeRF360, and DTU, but
-the current packaged reproduction target is narrower: a single-scene benchmark
-named `mipnerf360_bicycle_core`. This benchmark uses the Mip-NeRF360 `bicycle`
-scene with imperfect pseudo-MASt3R camera poses and compares the paper's method
-against the paper's 3DGS-style baseline on held-out views.
+The paper reports results across Tanks and Temples, Mip-NeRF360, and DTU. The
+current packaged runnable benchmark is narrower: a single-scene benchmark named
+`mipnerf360_bicycle_core`. It uses the Mip-NeRF360 `bicycle` scene with an
+imperfect released initialization bundle and scores held-out rendering quality
+plus recovered training-pose accuracy.
 
 The full-paper tables are still recorded in `scoring/reference.json` as paper
 reference numbers, but the runnable environment currently aims to reproduce the
@@ -26,28 +26,28 @@ paper's central claim on this one concrete scene before expanding further.
 Camera poses are aligned to ground truth with Procrustes-style similarity
 alignment on camera centers before pose errors are reported.
 
-## Baseline and Proposed Method
-
-- **Baseline**: 3DGS-style optimization from the same imperfect pseudo-MASt3R initialization.
-- **Proposed method**: 3R-GS with MCMC Gaussian optimization, MLP pose refinement, and correspondence-driven epipolar loss.
-
-Both methods are trained on the same prepared scene bundle and scored through
-the same evaluation script.
-
 ## Evaluation Conditions
 
-- **Scene**: `/home/user/data/3rgs_prepared/bicycle_factor4_seed0`
-- **Split**: the fixed train/test split written into the prepared scene bundle
-- **Initialization**: both methods start from the same imperfect camera poses
-- **Checkpoint format**: either the local checkpoint format or the official
-  3R-GS checkpoint format exported through `eval/export_official_predicted_poses.py`
+- **Scene**: `/home/user/data/mipnerf360_official/bicycle`
+- **Split**: the fixed `images_train.txt` and `images_test.txt` files shipped
+  with the scene bundle
+- **Initialization**: methods should use the provided imperfect camera
+  initialization bundled with the scene
+- **Checkpoint format**: any checkpoint format that `eval/` can read and map to
+  rendered views plus optimized training poses
+- **Score output**: results are written to `scoring/scores.json` under the
+  experiment name `mipnerf360_bicycle_core`
 
 ## Evaluation Protocol
 
-1. Train the baseline and the proposed method on the same prepared `bicycle` scene.
-2. Evaluate each checkpoint on held-out views with `scripts/evaluate.sh`.
-3. Compute PSNR, SSIM, LPIPS, rotation error, and ATE from `eval/` code only.
-4. Write the results into `scoring/scores.json` under `mipnerf360_bicycle_core`.
+1. Train a method on the fixed `bicycle` scene using the provided train split
+   and imperfect initialization bundle.
+2. Run `scripts/evaluate.sh` on the resulting checkpoint and the same scene
+   directory.
+3. Compute PSNR, SSIM, LPIPS, rotation error, and ATE using code in `eval/`
+   only.
+4. Write the results into `scoring/scores.json` under
+   `mipnerf360_bicycle_core`.
 
 ## Paper Reference Context
 

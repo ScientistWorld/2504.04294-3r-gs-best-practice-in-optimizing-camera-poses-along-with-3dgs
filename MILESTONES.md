@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 10:20] - core_claim
+- Final verification confirmed that the claimed `core_claim` milestone is still justified: [`scoring/scores.json`](/home/user/scoring/scores.json) matches the paper-grounded `mipnerf360_bicycle_core` experiment and `python3 validate.py --compare` passes.
+- Fixed gym-packaging issues rather than method issues: [`briefing/evaluation.md`](/home/user/briefing/evaluation.md), [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md), [`scoring/EXPERIMENTS.md`](/home/user/scoring/EXPERIMENTS.md), and [`scoring/DIRECTION.md`](/home/user/scoring/DIRECTION.md) are now method-safe for from-scratch scientist agents and no longer describe the paper's implementation recipe.
+- Fixed [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) so the end-to-end flow accepts the current official released scene-bundle layout instead of requiring the old pseudo-scene-only `camera_params.json` file.
+- Cleaned the workspace root for gym use by moving nonessential artifacts into [`tmp/root_cleanup`](/home/user/tmp/root_cleanup) and relocating the `gsplat` source checkout to [`method/gsplat_repo`](/home/user/method/gsplat_repo), with [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) updated accordingly.
+
 ### [2026-04-13 10:15] - core_claim
 - Revalidated the packaged workspace after the last completed job instead of relying on stale state: [`scoring/scores.json`](/home/user/scoring/scores.json) is present, `python3 validate.py --compare` passes, and the active launcher path still points to the official released 3R-GS implementation.
 - Confirmed the minimum honest core-claim experiment is the released-bundle [`mipnerf360_bicycle_core`](/home/user/scoring/scores.json) benchmark: 3R-GS beats the matched `3dgs_mast3r` baseline on all scored metrics (`avg_psnr` 13.06 vs 12.41, `avg_ssim` 0.452 vs 0.369, `avg_lpips` 0.952 vs 0.965, `avg_rot_error` 0.277 vs 1.085, `avg_ate_m` 0.0219 vs 0.0422).
