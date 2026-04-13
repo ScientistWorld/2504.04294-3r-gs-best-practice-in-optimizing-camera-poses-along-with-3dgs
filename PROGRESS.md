@@ -2,6 +2,17 @@
 
 ## What Works
 
+- The latest failure was an environment packaging regression, not a method or
+  evaluation regression:
+  - the scheduler rejected the submission during container build because
+    [`environment/container.def`](/home/user/environment/container.def) had
+    accidentally absorbed the Python-install logic from
+    [`environment/setup.sh`](/home/user/environment/setup.sh)
+  - `container.def` now again contains only OS-level CUDA/Python packages and
+    symlink setup, while all `uv`/`pip` work stays in `setup.sh` where the
+    build system expects it
+  - the existing 1-GPU evaluation-focused retry remains the right next action
+    once the environment rebuild succeeds
 - A fresh continuation audit from the reset `method_runs` state confirms the
   implementation is still real and recognizable as 3R-GS rather than a
   surrogate:

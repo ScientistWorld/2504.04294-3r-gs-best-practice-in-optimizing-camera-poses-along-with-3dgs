@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 08:49] - method_runs
+- Reviewed the scheduler's environment-build failure and confirmed it was local to the workspace rather than a transient cluster issue.
+- Fixed [`environment/container.def`](/home/user/environment/container.def) so `%post` again contains only OS-level setup; the accidental Python-package block from [`environment/setup.sh`](/home/user/environment/setup.sh) was removed.
+- Left the current retry at `submit` because the method/evaluation audit is unchanged and the next required step is simply to rebuild the container and rerun the queued evaluation-focused job.
+
 ### [2026-04-13 08:39] - method_runs
 - Re-audited the inherited workspace from the reset `method_runs` starting point instead of assuming the previous agent's claim.
 - Confirmed the active reproduction path is still the paper method: [`scripts/method.sh`](/home/user/scripts/method.sh) launches the official `mcmc` trainer with `--pose_opt_type mlp` and `--use_corres_epipolar_loss`, while [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) launches the official `default` trainer with direct pose optimization and no epipolar loss.
