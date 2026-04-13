@@ -210,7 +210,8 @@ def render_checkpoint_view(
         height=height,
         packed=False,
         sh_degree=sh_degree,
-        backgrounds=bg.view(1, 1, 3),
+        # gsplat expects backgrounds shaped like [..., C, channels].
+        backgrounds=bg.view(1, 3),
     )
     return rendered.squeeze(0).squeeze(0).clamp(0.0, 1.0)
 

@@ -2,6 +2,23 @@
 
 ## What Works
 
+- The latest evaluation-only retry reached test-time pose refinement and exposed
+  a concrete `gsplat` API mismatch rather than a method-side failure:
+  - job `d3f342b6-179` reused both finished checkpoints, exported the baseline
+    train-pose sidecar, loaded LPIPS locally, and entered
+    [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
+  - the remaining crash came from the rasterizer background tensor shape during
+    single-view rendering: the refinement path passed `[1, 1, 3]`, while the
+    installed `gsplat` build expects backgrounds shaped like `[..., C, D]`
+  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now passes a
+    single-camera background as `[1, 3]`, matching the installed wrapper
+  - [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) now also
+    accepts either a single `[4, 4]`/`[3, 3]` view-K pair or batched
+    `[C, 4, 4]`/`[C, 3, 3]` inputs, validates the shapes explicitly, and uses
+    the same `gsplat` background contract in its standalone renderer
+- Static validation after the renderer fix passes:
+  - `python -m py_compile eval/run_scene_eval.py eval/evaluate_scene.py`
+  - `bash -n scripts/run.sh scripts/evaluate.sh`
 - The latest retry isolated one more evaluation-only indexing bug:
   - job [`65322d6e-883`](/home/user/jobs/65322d6e-883/stderr.log) now reuses
     both finished checkpoints, loads the baseline checkpoint through the

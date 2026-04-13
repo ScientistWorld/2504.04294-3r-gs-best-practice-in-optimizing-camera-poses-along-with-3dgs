@@ -4,6 +4,13 @@
 
 ## Progress Log
 
+### [2026-04-13 05:08] - method_runs
+- Reviewed completed job `d3f342b6-179` and confirmed the latest evaluation-only retry now gets through checkpoint reuse, predicted-pose export, and LPIPS setup before failing inside the `gsplat` rasterizer during test-time pose refinement.
+- Fixed the next concrete scorer-side blocker in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): single-view rendering now passes the background tensor with the installed `gsplat` API shape `[C, 3]` instead of `[1, 1, 3]`.
+- Fixed the standalone evaluator path in [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py): `render_scene()` now accepts either single-camera or batched camera tensors, validates the shapes explicitly, and uses the same background contract as the refinement renderer.
+- Revalidated the touched files locally with `python -m py_compile eval/run_scene_eval.py eval/evaluate_scene.py` and `bash -n scripts/run.sh scripts/evaluate.sh`.
+- The highest justified milestone remains `method_runs` because `scoring/scores.json` still has not been written yet, but the remaining failures are again narrowed to evaluation compatibility rather than missing method execution.
+
 ### [2026-04-13 05:28] - method_runs
 - Reviewed completed job [`65322d6e-883`](/home/user/jobs/65322d6e-883/stderr.log) and confirmed the evaluation-only retry now loads the normalized official checkpoint and reaches predicted-pose handling before failing.
 - Fixed the next concrete evaluation bug in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): predicted pose sidecars are now accepted in either train-only or full-dataset format and normalized into explicit train-split order before test-pose initialization and pose-metric computation.

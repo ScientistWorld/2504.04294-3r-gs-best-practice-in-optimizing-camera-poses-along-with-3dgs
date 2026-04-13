@@ -542,6 +542,20 @@ def render_scene(
     if rasterization is None:
         raise RuntimeError("gsplat.rasterization is not available")
 
+    if viewmats.ndim == 2:
+        viewmats = viewmats.unsqueeze(0)
+    if Ks.ndim == 2:
+        Ks = Ks.unsqueeze(0)
+    if viewmats.ndim != 3 or viewmats.shape[-2:] != (4, 4):
+        raise ValueError(f"viewmats must have shape [C, 4, 4], got {tuple(viewmats.shape)}")
+    if Ks.ndim != 3 or Ks.shape[-2:] != (3, 3):
+        raise ValueError(f"Ks must have shape [C, 3, 3], got {tuple(Ks.shape)}")
+    if viewmats.shape[0] != Ks.shape[0]:
+        raise ValueError(
+            f"viewmats and Ks must have the same number of cameras, got "
+            f"{viewmats.shape[0]} and {Ks.shape[0]}"
+        )
+
     means = splats["means"].to(device)
     quats = splats["quats"].to(device)  # unnormalized, rasterization normalizes internally
     scales = torch.exp(splats["scales"].to(device))  # convert log-scales to scales
@@ -561,16 +575,8 @@ def render_scene(
 
     # Build background tensor
     background = torch.tensor(background_color, device=device, dtype=torch.float32)
-
-    # Handle batched rendering: rasterization expects [..., C, 4, 4] viewmats
-    # We use a single batch dimension
-    B = 1
     C = viewmats.shape[0]  # number of cameras
-
-    # Reshape for batched rasterization: [B, C, 4, 4]
-    viewmats_batch = viewmats.unsqueeze(0)  # [1, C, 4, 4]
-    Ks_batch = Ks.unsqueeze(0)  # [1, C, 3, 3]
-    background_batch = background.unsqueeze(0).unsqueeze(0).expand(B, C, -1)  # [1, C, 3]
+    background_batch = background.unsqueeze(0).expand(C, -1)  # [C, 3]
 
     # Determine SH degree to activate
     K_total = colors.shape[1]  # total SH bands
@@ -589,8 +595,8 @@ def render_scene(
             scales=scales,
             opacities=opacities,
             colors=colors,
-            viewmats=viewmats_batch,
-            Ks=Ks_batch,
+            viewmats=viewmats,
+            Ks=Ks,
             width=width,
             height=height,
             backgrounds=background_batch,
@@ -602,15 +608,18 @@ def render_scene(
 
     # render_colors shape:
     #   packed=True:  [nnz, D]
-    #   packed=False: [B, C, H, W, 3]
-    # Since we iterate per camera with B=1, C=1 (non-packed): [1, 1, H, W, 3]
+    #   packed=False: [C, H, W, 3]
     if packed:
         # For packed mode, we'd need to handle sparse output differently
         # This should not happen with the current code since we use packed=False
         render_colors = render_colors.squeeze(0)  # [H, W, 3]
     else:
-        # Non-packed: [B=1, C=1, H, W, 3] -> squeeze B and C
-        render_colors = render_colors.squeeze(0).squeeze(0)  # [H, W, 3]
+        if render_colors.ndim != 4:
+            raise ValueError(
+                f"Expected non-packed render output with shape [C, H, W, 3], "
+                f"got {tuple(render_colors.shape)}"
+            )
+        render_colors = render_colors.squeeze(0)  # [H, W, 3] for C=1
 
     # Clamp to valid range
     render_colors = torch.clamp(render_colors, 0.0, 1.0)
