@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after fixing the official mast3r parser to subsample at most the available point-cloud size, so the run can continue past the current dataset-construction failure."
+notes: "Retry the bicycle benchmark with the baseline checkpoint reused, the LPIPS AlexNet weights pre-cached, and a stabilized official 3R-GS MCMC schedule (cap_max/refine_every/refine_stop) to get the method run through training and evaluation."
