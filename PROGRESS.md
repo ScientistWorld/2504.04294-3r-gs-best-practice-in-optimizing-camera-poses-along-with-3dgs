@@ -2,6 +2,18 @@
 
 ## What Works
 
+- The latest job got even further into the official runtime path:
+  - job [`cc1075ff-5e1`](/home/user/jobs/cc1075ff-5e1/stdout.log) passed the
+    `gsplat` CUDA backend check, regenerated the prepared bicycle scene, and
+    started the full paired benchmark before failing during the official
+    trainer's Python imports
+  - the new blocker is a missing optional dependency rather than a method bug:
+    [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
+    imported `evo.core.geometry` only to run Umeyama alignment for camera
+    center alignment
+  - that dependency is now removed from the active trainer path by inlining a
+    local NumPy Umeyama implementation into the official `mast3r` dataset
+    module, preserving the same alignment computation without requiring `evo`
 - The latest job advanced the run all the way into the official 3R-GS trainer:
   - job [`4a360e22-4d6`](/home/user/jobs/4a360e22-4d6/stdout.log) completed
     the CUDA `gsplat` setup, prepared the pseudo-MASt3R bicycle scene, and

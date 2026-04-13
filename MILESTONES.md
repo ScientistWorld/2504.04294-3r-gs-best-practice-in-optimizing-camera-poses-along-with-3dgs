@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 04:43] - method_runs
+- Reviewed completed job [`cc1075ff-5e1`](/home/user/jobs/cc1075ff-5e1/stderr.log) and confirmed the run now reaches the official paired benchmark entrypoint before failing on a missing optional Python dependency.
+- Fixed the concrete import blocker in [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py) by replacing `evo.core.geometry.umeyama_alignment` with a local NumPy implementation of the same Umeyama alignment step.
+- The highest justified milestone remains `method_runs` because the paired run still has not completed and there is still no real `scoring/scores.json`.
+
 ### [2026-04-13 04:35] - method_runs
 - Reviewed completed job [`4a360e22-4d6`](/home/user/jobs/4a360e22-4d6/stdout.log) and confirmed that the run now gets through CUDA backend setup, pseudo-MASt3R scene preparation, and into the official paired training wrapper before failing.
 - Fixed the next concrete blocker in the official code: [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py) and [`method/official_3rgs/src/datasets/colmap.py`](/home/user/method/official_3rgs/src/datasets/colmap.py) now support the installed `pycolmap==4.0.3` reconstruction API instead of assuming `SceneManager` exists.

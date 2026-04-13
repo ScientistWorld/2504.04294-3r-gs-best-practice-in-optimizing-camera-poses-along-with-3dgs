@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after patching the official dataset loaders for pycolmap 4.0.3, so the run can get past SceneManager import failures and continue into training."
+notes: "Retry the 1-GPU paired bicycle benchmark after removing the evo dependency from the official mast3r dataset loader, so the trainer can start past the current import-time failure."
