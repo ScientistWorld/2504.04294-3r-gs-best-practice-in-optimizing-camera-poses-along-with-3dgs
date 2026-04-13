@@ -2,6 +2,15 @@
 
 ## What Works
 
+- The system stopped further submissions after 10 consecutive failed jobs.
+  - the workspace therefore ends at an honest `method_runs` milestone rather
+    than `core_claim`
+  - the official 3R-GS method path did run to completion and wrote method and
+    baseline checkpoints, but evaluation never finished writing
+    `scoring/scores.json`
+  - the most recent on-disk fix addresses the latest known scorer-side blocker:
+    `gsplat` single-camera background tensor shape handling during pose
+    refinement and standalone rendering
 - The latest evaluation-only retry reached test-time pose refinement and exposed
   a concrete `gsplat` API mismatch rather than a method-side failure:
   - job `d3f342b6-179` reused both finished checkpoints, exported the baseline

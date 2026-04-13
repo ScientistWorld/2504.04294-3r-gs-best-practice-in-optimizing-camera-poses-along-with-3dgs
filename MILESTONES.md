@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 05:12] - method_runs
+- The system stopped further submissions after 10 consecutive failed jobs, so this reproduction ends without another retry.
+- The highest justified milestone remains `method_runs`: the official 3R-GS method completed training and produced checkpoints, but evaluation compatibility never reached a completed `scoring/scores.json` write.
+- The last concrete blocker fixed on disk was the `gsplat` single-camera background shape mismatch in the evaluation path; what remains is to rerun evaluation successfully on a future attempt and restore `core_claim` only after real scores are written.
+
 ### [2026-04-13 05:08] - method_runs
 - Reviewed completed job `d3f342b6-179` and confirmed the latest evaluation-only retry now gets through checkpoint reuse, predicted-pose export, and LPIPS setup before failing inside the `gsplat` rasterizer during test-time pose refinement.
 - Fixed the next concrete scorer-side blocker in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py): single-view rendering now passes the background tensor with the installed `gsplat` API shape `[C, 3]` instead of `[1, 1, 3]`.
@@ -358,3 +363,4 @@
 - Updated [`environment/setup.sh`](/home/user/environment/setup.sh) to use `tyro==0.8.8`, which preserves the released trainer's CLI dependency while making the environment satisfiable again.
 
 ## Stop Justification
+- Completed at milestone `method_runs`.

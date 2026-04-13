@@ -1,8 +1,5 @@
-# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: true
+action: done
+gpus: 0
+test: false
 milestone: method_runs
-notes: "Reuse the completed checkpoints again, rerun only evaluation after fixing train-only pose sidecar indexing in run_scene_eval.py, and write scoring/scores.json for the bicycle core benchmark."
+notes: "System stopped the paper after 10 consecutive failed jobs. The official 3R-GS method ran and produced checkpoints, but evaluation never completed scoring/scores.json, so the final honest milestone remains method_runs."
