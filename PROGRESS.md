@@ -2,6 +2,13 @@
 
 ## What Works
 
+- The trainer no longer depends on a setup-time Git build for the SSIM loss:
+  - [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py)
+    now tries to import `fused_ssim` and otherwise falls back to the already
+    installed `torchmetrics` SSIM implementation for the same loss term
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) therefore no
+    longer installs the pinned `fused-ssim` Git package during environment
+    setup, removing the slowest remaining source-build step
 - The environment build now has a targeted fix for the remaining Git-built
   package:
   - [`logs/setup.log`](/home/user/logs/setup.log) showed that the pinned
@@ -241,6 +248,10 @@
     been installed system-wide earlier in the same setup script
   - the current package now installs `fused-ssim` with `--no-build-isolation`
     to reuse the existing `torch` installation
+- The latest retry then timed out again, which indicates the remaining problem
+  is still setup wall time:
+  - the current package now removes the `fused-ssim` Git build entirely and
+    relies on the trainer's built-in SSIM fallback so setup does less work
 - A fresh audit on this turn confirms that `core_claim` still cannot be restored
   honestly yet:
   - the method path is real and the evaluation path is structurally honest
@@ -500,6 +511,9 @@
   default isolated build environment could not see the installed `torch`.
   [`environment/setup.sh`](/home/user/environment/setup.sh) now installs that
   package with `--no-build-isolation`.
+- The following retry still hit a 20-minute setup timeout, so the current fix
+  removes the `fused-ssim` source build from setup entirely and uses a trainer
+  fallback to the already-installed `torchmetrics` SSIM computation.
 - The next environment retry exposed the real remaining packaging bug: the container uses Python 3.10, while [`environment/setup.sh`](/home/user/environment/setup.sh) had been hardcoded to `cp312` wheel filenames. The wheel cache now includes matching `cp310` builds for `torch`, `torchvision`, `pycolmap`, `numpy`, `scipy`, and `Pillow`, and the setup script now resolves ABI-specific wheel paths dynamically from the runtime interpreter tag before installing.
 - One more environment retry showed that the setup sandbox does not reliably expose every untracked local wheel even when they exist in the workspace. [`environment/setup.sh`](/home/user/environment/setup.sh) now only hard-requires the large cached CUDA `torch` and `torchvision` wheels locally, while the smaller packages (`gsplat`, `lpips`, `pycolmap`, `numpy`, `scipy`, `Pillow`, `imageio`) are installed by pinned version so they can resolve either from local `--find-links` caches or directly from the package index.
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.
@@ -554,3 +568,8 @@
     performs scored evaluation only through [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh)
     to stay within the scheduler's setup budget while preserving the paper's
     training algorithm
+- SSIM implementation detail:
+  - the official release pins the `fused-ssim` package for a faster SSIM loss
+    kernel, but the packaged environment now falls back to `torchmetrics` SSIM
+    when `fused_ssim` is unavailable in order to avoid a slow Git source build
+    during setup; this changes implementation efficiency, not the loss term

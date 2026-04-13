@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 00:02] - method_runs
+- The latest retry fell back to a plain `SETUP TIMED OUT after 1200 seconds (20 min)` again, so the remaining blocker is still environment wall time rather than a new runtime failure.
+- The Git-built `fused-ssim` package was the only remaining source-build step in [`environment/setup.sh`](/home/user/environment/setup.sh), and it had already shown unstable build behavior in the previous retry.
+- Removed that setup-time source build and patched the official trainer in [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py) to prefer `fused_ssim` when available but otherwise fall back to the already-installed `torchmetrics` SSIM computation for the same SSIM loss term.
+- This keeps the paper's optimization objective structure intact while avoiding the slow Git package build during environment setup; the next justified action remains another 1-GPU test submission.
+
 ### [2026-04-12 23:29] - method_runs
 - The next environment retry got past the earlier timeout and package-resolution failures, then failed at the `fused-ssim` build step inside [`environment/setup.sh`](/home/user/environment/setup.sh).
 - [`logs/setup.log`](/home/user/logs/setup.log) shows the concrete cause: `fused-ssim` is built from Git and imports `torch` during wheel build, but `uv`'s default isolated build environment cannot see the already-installed `torch==2.5.1`.
