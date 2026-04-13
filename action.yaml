@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Reuse the completed baseline and 3R-GS checkpoints, rerun only the evaluation path after fixing official cfg parsing in export_official_predicted_poses.py, and write scoring/scores.json for the bicycle core benchmark."
+notes: "Reuse the completed checkpoints again, rerun only evaluation after normalizing official SH-feature checkpoint keys in the evaluator, and write scoring/scores.json for the bicycle core benchmark."
