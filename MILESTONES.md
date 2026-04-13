@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 00:31] - method_runs
+- The latest completed job proved that environment setup now succeeds and the container reaches the actual runtime preflight on the GPU node; the failure moved from setup-time dependency churn to a single missing-toolchain issue.
+- Job [`1dde85b2-6af`](/home/user/jobs/1dde85b2-6af/stdout.log) showed that `gsplat` was installed, but its CUDA backend could not load and the fallback rebuild path had no real `nvcc`; inspecting the wheel confirmed that `gsplat==1.5.3` ships CUDA sources but not a compiled backend.
+- Fixed the environment at the source: [`environment/container.def`](/home/user/environment/container.def) now uses `nvidia/cuda:12.1.1-devel-ubuntu22.04` with Python installed in `%post`, and [`environment/setup.sh`](/home/user/environment/setup.sh) no longer wastes setup time on the ineffective Python `nvidia-cuda-nvcc-cu12` package.
+- The next justified action is another 1-GPU test submission to rebuild the environment on the CUDA-devel base and verify that `scripts/ensure_gsplat_cuda.sh` can now compile or load a working `gsplat` backend before training.
+
 ### [2026-04-13 00:16] - method_runs
 - The first post-timeout job finally reached the runtime entrypoint inside the compute container, so the environment package is now good enough to get past setup and into the paired experiment script.
 - The job failed in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) before training because the runtime guard still assumed `uv` was available on the node and also claimed a reconstructed `CUDA_HOME=/tmp/cuda-toolkit` even though that staging tree did not actually contain `bin/nvcc`.

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after the first runtime-stage failure: environment/setup.sh now installs gsplat again, and scripts/ensure_gsplat_cuda.sh no longer assumes uv or a fake CUDA_HOME with nvcc. The next run should test the repaired gsplat preflight and reach training."
+notes: "Rebuild the environment on a CUDA-devel base with a real nvcc, then rerun the 1-GPU paired bicycle benchmark. The last job proved setup now succeeds and the remaining blocker is gsplat CUDA backend compilation/loading."

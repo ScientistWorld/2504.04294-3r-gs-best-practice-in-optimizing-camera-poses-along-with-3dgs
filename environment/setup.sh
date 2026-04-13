@@ -21,9 +21,8 @@ export UV_CACHE_DIR=/tmp/uv-cache
 mkdir -p "$UV_CACHE_DIR"
 mkdir -p "$UV_CACHE_DIR/tmp"
 
-# Keep the base image as small as possible and install the Python/CUDA stack
-# here. The job runtime builds gsplat from the local source tree after
-# reconstructing a CUDA_HOME from the wheel-provided CUDA packages.
+# Install the Python stack here. The container image now provides the CUDA
+# toolkit directly so the job runtime can rebuild gsplat with a real nvcc.
 if ! command -v uv >/dev/null 2>&1; then
     "$PYTHON_BIN" -m pip install --break-system-packages uv
 fi
@@ -34,8 +33,6 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
     torchvision==0.20.1
 
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
-    nvidia-cuda-nvcc-cu12==12.1.105 \
-    nvidia-cuda-runtime-cu12==12.1.105 \
     gsplat==1.5.3 \
     ninja==1.11.1.3 \
     lpips==0.1.4 \
@@ -63,13 +60,15 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
 "$PYTHON_BIN" -c "import torchvision; print(f'torchvision {torchvision.__version__}')"
 "$PYTHON_BIN" - <<'PY'
 import pathlib
-import nvidia.cuda_nvcc
-import nvidia.cuda_runtime
+import shutil
+import subprocess
 
-nvcc_dir = pathlib.Path(nvidia.cuda_nvcc.__file__).resolve().parent
-runtime_dir = pathlib.Path(nvidia.cuda_runtime.__file__).resolve().parent
-print(f"cuda_nvcc_dir={nvcc_dir}")
-print(f"cuda_runtime_dir={runtime_dir}")
+nvcc = shutil.which("nvcc")
+print(f"nvcc={nvcc}")
+if nvcc:
+    result = subprocess.run([nvcc, "--version"], check=True, capture_output=True, text=True)
+    print(result.stdout.strip().splitlines()[-1])
+print(f"cuda_home={pathlib.Path('/usr/local/cuda').resolve()}")
 PY
 "$PYTHON_BIN" -c "import packaging; print(f'packaging {packaging.__version__}')"
 "$PYTHON_BIN" -c "import importlib.util; print(f\"gsplat_spec {importlib.util.find_spec('gsplat') is not None}\")"

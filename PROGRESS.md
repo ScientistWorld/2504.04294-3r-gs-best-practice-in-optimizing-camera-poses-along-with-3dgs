@@ -2,6 +2,25 @@
 
 ## What Works
 
+- The remaining environment blocker is now narrowed to a concrete CUDA-toolchain
+  gap rather than an ambiguous package failure:
+  - job [`1dde85b2-6af`](/home/user/jobs/1dde85b2-6af/stdout.log) entered the
+    container, prepared the `bicycle_factor4_seed0` scene, found the installed
+    `gsplat` package, and then failed only because
+    [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+    could not find a real `nvcc`
+  - inspection of the installed `gsplat==1.5.3` wheel and the PyPI
+    `nvidia-cuda-nvcc-cu12` package showed that the wheel carries CUDA sources
+    but no compiled backend, while the Python `cuda-nvcc` package provides
+    `ptxas` and headers but not the `nvcc` compiler binary needed for a rebuild
+- The container recipe is now aligned with that diagnosis:
+  - [`environment/container.def`](/home/user/environment/container.def) now
+    uses `nvidia/cuda:12.1.1-devel-ubuntu22.04`, installs Python 3.10 tooling
+    in `%post`, and exports `/usr/local/cuda` in `%environment`
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) no longer spends
+    setup time installing the ineffective `nvidia-cuda-nvcc-cu12` and
+    `nvidia-cuda-runtime-cu12` wheels, and now validates the actual `nvcc`
+    binary from the container toolkit instead
 - The container now reaches the actual job entrypoint on the compute node:
   - job [`45d03929-d1e`](/home/user/jobs/45d03929-d1e/stdout.log) entered
     [`scripts/run.sh`](/home/user/scripts/run.sh), printed the prepared-scene
