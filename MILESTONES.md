@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 04:09] - method_runs
+- Rechecked the latest completed job and confirmed the blocker is still infrastructure rather than method fidelity: the official paired benchmark reaches the runtime preflight but exits before training because `gsplat` finds no usable CUDA toolkit or `nvcc`.
+- Strengthened the container recipe in [`environment/container.def`](/home/user/environment/container.def) by explicitly installing `cuda-nvcc-12-1` and creating `/usr/local/cuda` from `/usr/local/cuda-12.1` when needed, so the next build does not depend on the base image exposing that symlink correctly.
+- Added job-time CUDA diagnostics in [`scripts/run.sh`](/home/user/scripts/run.sh) to print `CUDA_HOME`, the `nvcc` path, and the relevant directory listings before the `gsplat` backend check, making the next scheduler result decisive.
+- Local validation still passes (`bash -n` on shell entrypoints and `python3 validate.py`), so the next justified action is another 1-GPU test submission on the paired bicycle benchmark.
+
 ### [2026-04-13 00:31] - method_runs
 - The latest completed job proved that environment setup now succeeds and the container reaches the actual runtime preflight on the GPU node; the failure moved from setup-time dependency churn to a single missing-toolchain issue.
 - Job [`1dde85b2-6af`](/home/user/jobs/1dde85b2-6af/stdout.log) showed that `gsplat` was installed, but its CUDA backend could not load and the fallback rebuild path had no real `nvcc`; inspecting the wheel confirmed that `gsplat==1.5.3` ships CUDA sources but not a compiled backend.

@@ -41,6 +41,10 @@ echo "=== 3R-GS paired experiment ==="
 date
 echo "Source scene: $SOURCE_SCENE"
 echo "Prepared scene: $PREPARED_SCENE"
+echo "CUDA_HOME=$CUDA_HOME"
+ls -ld "$CUDA_HOME" "$CUDA_HOME/bin" 2>/dev/null || true
+ls -l "$CUDA_HOME/bin/nvcc" 2>/dev/null || true
+command -v nvcc || true
 "$PYTHON_BIN" - <<'PY'
 import importlib.util
 import site

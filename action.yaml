@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Rebuild the environment on a CUDA-devel base with a real nvcc, then rerun the 1-GPU paired bicycle benchmark. The last job proved setup now succeeds and the remaining blocker is gsplat CUDA backend compilation/loading."
+notes: "Rebuild after explicitly installing cuda-nvcc-12-1 and log CUDA_HOME/nvcc at job start, then rerun the 1-GPU paired bicycle benchmark to get past the gsplat CUDA-toolchain failure."

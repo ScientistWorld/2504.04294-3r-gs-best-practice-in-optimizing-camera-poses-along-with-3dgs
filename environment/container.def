@@ -7,6 +7,7 @@ From: nvidia/cuda:12.1.1-devel-ubuntu22.04
     apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
+        cuda-nvcc-12-1 \
         ffmpeg \
         git \
         libgl1 \
@@ -20,6 +21,9 @@ From: nvidia/cuda:12.1.1-devel-ubuntu22.04
         python3-pip \
         python3-setuptools \
         python3-wheel
+    if [ -d /usr/local/cuda-12.1 ] && [ ! -e /usr/local/cuda ]; then
+        ln -s /usr/local/cuda-12.1 /usr/local/cuda
+    fi
     ln -sf /usr/bin/python3 /usr/local/bin/python3
     ln -sf /usr/bin/python3 /usr/local/bin/python
     ln -sf /usr/bin/pip3 /usr/local/bin/pip3

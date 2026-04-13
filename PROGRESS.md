@@ -2,6 +2,19 @@
 
 ## What Works
 
+- The next environment retry now forces a real CUDA compiler into the container
+  recipe instead of relying on the base image alone:
+  - [`environment/container.def`](/home/user/environment/container.def) now
+    installs `cuda-nvcc-12-1` explicitly during `%post`
+  - it also creates `/usr/local/cuda -> /usr/local/cuda-12.1` when the
+    versioned toolkit directory exists but the generic symlink is missing
+- The job launcher now logs the CUDA toolkit path before the runtime
+  `gsplat` preflight:
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) prints `CUDA_HOME`,
+    directory listings for `$CUDA_HOME` and `$CUDA_HOME/bin/nvcc`, and the
+    resolved `nvcc` on `PATH`
+  - this should make the next scheduler log decisive about whether the failure
+    is a missing toolkit in the built image or a later runtime-path issue
 - The remaining environment blocker is now narrowed to a concrete CUDA-toolchain
   gap rather than an ambiguous package failure:
   - job [`1dde85b2-6af`](/home/user/jobs/1dde85b2-6af/stdout.log) entered the
