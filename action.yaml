@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Reuse the completed checkpoints again, rerun only evaluation after normalizing official SH-feature checkpoint keys in the evaluator, and write scoring/scores.json for the bicycle core benchmark."
+notes: "Reuse the completed checkpoints again, rerun only evaluation after fixing train-only pose sidecar indexing in run_scene_eval.py, and write scoring/scores.json for the bicycle core benchmark."
