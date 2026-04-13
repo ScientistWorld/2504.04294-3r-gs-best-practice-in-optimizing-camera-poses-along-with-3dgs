@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 04:48] - method_runs
+- Reviewed completed job [`59e75c21-790`](/home/user/jobs/59e75c21-790/stderr.log) and confirmed that the run now reaches distributed worker startup and official dataset construction before failing.
+- Fixed the next concrete training-path blocker in [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py): the parser now uses `min(150000, num_points)` when subsampling the prepared point cloud, and errors only if the point cloud is empty.
+- The highest justified milestone remains `method_runs` because the paired run still has not completed and there is still no real `scoring/scores.json`.
+
 ### [2026-04-13 04:43] - method_runs
 - Reviewed completed job [`cc1075ff-5e1`](/home/user/jobs/cc1075ff-5e1/stderr.log) and confirmed the run now reaches the official paired benchmark entrypoint before failing on a missing optional Python dependency.
 - Fixed the concrete import blocker in [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py) by replacing `evo.core.geometry.umeyama_alignment` with a local NumPy implementation of the same Umeyama alignment step.

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after removing the evo dependency from the official mast3r dataset loader, so the trainer can start past the current import-time failure."
+notes: "Retry the 1-GPU paired bicycle benchmark after fixing the official mast3r parser to subsample at most the available point-cloud size, so the run can continue past the current dataset-construction failure."

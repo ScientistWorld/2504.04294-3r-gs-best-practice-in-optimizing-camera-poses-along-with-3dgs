@@ -2,6 +2,16 @@
 
 ## What Works
 
+- The latest job reached distributed trainer startup and dataset construction:
+  - job [`59e75c21-790`](/home/user/jobs/59e75c21-790/stdout.log) got through
+    the `gsplat` CUDA setup, scene preparation, and distributed worker launch,
+    and entered the official `mast3r` parser on both worker processes
+  - the new failure is a scene-size assumption in the official loader rather
+    than an environment issue: the parser tried to sample `150000` points from
+    a smaller prepared point cloud without replacement
+  - [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
+    now caps the sampled point count at the available population and raises a
+    clear error only if the prepared point cloud is actually empty
 - The latest job got even further into the official runtime path:
   - job [`cc1075ff-5e1`](/home/user/jobs/cc1075ff-5e1/stdout.log) passed the
     `gsplat` CUDA backend check, regenerated the prepared bicycle scene, and
