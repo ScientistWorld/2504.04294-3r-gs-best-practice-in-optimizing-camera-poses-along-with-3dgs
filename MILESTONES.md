@@ -402,5 +402,10 @@
 - The failure happened before any trainer-side dataset logging, which points to startup resource pressure on the official MASt3R correspondence tensors rather than a metric or evaluator bug.
 - Reduced that startup pressure without changing the paper method by exposing train DataLoader worker controls in the official trainer and forcing the scheduled wrappers to use `train_num_workers=0` and `train_persistent_workers=false` for the next official retry.
 
+### [2026-04-13 09:36] - method_runs
+- The next official retry (`dc8a880e-5c1`) proved the worker-control patch was picked up by the scheduled job: the run banner now shows `train_num_workers=0` and `train_persistent_workers=false`.
+- That retry failed immediately afterward with a Tyro parsing error, `Unrecognized arguments: false`, so the next blocker is only the wrapper CLI syntax rather than the method itself.
+- Fixed the wrappers to pass boolean toggles in Tyro's expected form (`--train_persistent_workers` or `--no-train_persistent_workers`) before resubmitting the same released-bundle experiment.
+
 ## Stop Justification
 - Completed at milestone `method_runs`.

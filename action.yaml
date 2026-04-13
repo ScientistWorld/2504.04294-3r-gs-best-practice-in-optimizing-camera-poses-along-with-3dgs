@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the fresh 600-step baseline-vs-3R-GS comparison on the released official Mip-NeRF360 bicycle MASt3R-SfM bundle after reducing official trainer startup DataLoader pressure (train_num_workers=0, persistent_workers=false)."
+notes: "Retry the fresh 600-step official bicycle baseline-vs-3R-GS comparison after fixing the Tyro boolean CLI for train_persistent_workers on the released MASt3R-SfM bundle."

@@ -56,17 +56,26 @@ cd /home/user/method/official_3rgs
 
 echo "3R-GS MCMC overrides: cap_max=${MCMC_CAP_MAX}, effective_refine_every=${MCMC_EFFECTIVE_REFINE_EVERY}, effective_refine_stop=${MCMC_EFFECTIVE_REFINE_STOP}"
 
-"$PYTHON_BIN" src/trainer.py mcmc \
-    --data_dir "$SCENE_PATH" \
-    --data_factor 1 \
-    --result_dir "$OUTPUT_DIR" \
-    --train_num_workers "$TRAIN_NUM_WORKERS" \
-    --train_persistent_workers "$TRAIN_PERSISTENT_WORKERS" \
-    --pose_opt_type mlp \
-    --use_corres_epipolar_loss \
-    --disable_viewer \
-    --eval_steps "$EVAL_STEPS" \
-    --steps_scaler "$STEPS_SCALER" \
-    --strategy.cap_max "$MCMC_CAP_MAX" \
-    --strategy.refine_every "$MCMC_REFINE_EVERY_RAW" \
+TRAINER_ARGS=(
+    --data_dir "$SCENE_PATH"
+    --data_factor 1
+    --result_dir "$OUTPUT_DIR"
+    --train_num_workers "$TRAIN_NUM_WORKERS"
+    --pose_opt_type mlp
+    --use_corres_epipolar_loss
+    --disable_viewer
+    --eval_steps "$EVAL_STEPS"
+    --steps_scaler "$STEPS_SCALER"
+    --strategy.cap_max "$MCMC_CAP_MAX"
+    --strategy.refine_every "$MCMC_REFINE_EVERY_RAW"
     --strategy.refine_stop_iter "$MCMC_REFINE_STOP_RAW"
+)
+
+if [ "$TRAIN_PERSISTENT_WORKERS" = "true" ]; then
+    TRAINER_ARGS+=(--train_persistent_workers)
+else
+    TRAINER_ARGS+=(--no-train_persistent_workers)
+fi
+
+"$PYTHON_BIN" src/trainer.py mcmc \
+    "${TRAINER_ARGS[@]}"

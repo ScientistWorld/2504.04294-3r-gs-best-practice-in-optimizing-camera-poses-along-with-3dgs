@@ -33,14 +33,23 @@ mkdir -p "$OUTPUT_DIR"
 
 cd /home/user/method/official_3rgs
 
-"$PYTHON_BIN" src/trainer.py default \
-    --data_dir "$SCENE_PATH" \
-    --data_factor 1 \
-    --result_dir "$OUTPUT_DIR" \
-    --train_num_workers "$TRAIN_NUM_WORKERS" \
-    --train_persistent_workers "$TRAIN_PERSISTENT_WORKERS" \
-    --pose_opt_type sfm \
-    --no-use_corres_epipolar_loss \
-    --disable_viewer \
-    --eval_steps "$EVAL_STEPS" \
+TRAINER_ARGS=(
+    --data_dir "$SCENE_PATH"
+    --data_factor 1
+    --result_dir "$OUTPUT_DIR"
+    --train_num_workers "$TRAIN_NUM_WORKERS"
+    --pose_opt_type sfm
+    --no-use_corres_epipolar_loss
+    --disable_viewer
+    --eval_steps "$EVAL_STEPS"
     --steps_scaler "$STEPS_SCALER"
+)
+
+if [ "$TRAIN_PERSISTENT_WORKERS" = "true" ]; then
+    TRAINER_ARGS+=(--train_persistent_workers)
+else
+    TRAINER_ARGS+=(--no-train_persistent_workers)
+fi
+
+"$PYTHON_BIN" src/trainer.py default \
+    "${TRAINER_ARGS[@]}"

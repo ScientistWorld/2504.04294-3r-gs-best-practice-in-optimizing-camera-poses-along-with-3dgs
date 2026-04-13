@@ -912,6 +912,8 @@
 - The first official released-bundle test run (`ebe152e7-e48`) finally switched off the pseudo benchmark and launched against `/home/user/data/mipnerf360_official/bicycle`, but the Ray actor was killed immediately after the fresh train+eval banner and before the trainer logged dataset statistics.
 - That failure is consistent with startup-memory pressure rather than an algorithmic error: the released bicycle MASt3R bundle includes large dense correspondence arrays, while the official trainer still hardcoded `num_workers=4` and `persistent_workers=True` for the training DataLoader.
 - The official trainer now exposes `train_num_workers` and `train_persistent_workers` as explicit config fields, and the launch scripts pass a conservative `0/false` setting so the next scheduled run can test the paper method on the released inputs without changing the optimization algorithm.
+- The immediate retry (`dc8a880e-5c1`) confirmed that the worker-control patch reached the scheduled environment, but the run failed in CLI parsing before trainer startup because Tyro treats booleans as toggle flags rather than `--flag false` key-value pairs.
+- Updated [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) and [`scripts/method.sh`](/home/user/scripts/method.sh) so they now emit `--train_persistent_workers` or `--no-train_persistent_workers` explicitly, matching the official trainer's Tyro CLI contract.
 
 ## Deviations from Paper
 
