@@ -36,6 +36,7 @@ env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --sys
 env UV_CACHE_DIR="$UV_CACHE_DIR" TMPDIR="$UV_CACHE_DIR/tmp" uv pip install --system \
     nvidia-cuda-nvcc-cu12==12.1.105 \
     nvidia-cuda-runtime-cu12==12.1.105 \
+    gsplat==1.5.3 \
     ninja==1.11.1.3 \
     lpips==0.1.4 \
     jaxtyping==0.2.29 \
@@ -71,6 +72,7 @@ print(f"cuda_nvcc_dir={nvcc_dir}")
 print(f"cuda_runtime_dir={runtime_dir}")
 PY
 "$PYTHON_BIN" -c "import packaging; print(f'packaging {packaging.__version__}')"
+"$PYTHON_BIN" -c "import importlib.util; print(f\"gsplat_spec {importlib.util.find_spec('gsplat') is not None}\")"
 "$PYTHON_BIN" -c "import pycolmap; print('pycolmap OK')"
 "$PYTHON_BIN" -c "import lpips; print('lpips OK')"
 "$PYTHON_BIN" -c "import cv2, kornia, matplotlib, tensorboard, torchmetrics, tqdm, tyro, yaml; print('official deps OK')"

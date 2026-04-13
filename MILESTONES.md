@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 00:16] - method_runs
+- The first post-timeout job finally reached the runtime entrypoint inside the compute container, so the environment package is now good enough to get past setup and into the paired experiment script.
+- The job failed in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh) before training because the runtime guard still assumed `uv` was available on the node and also claimed a reconstructed `CUDA_HOME=/tmp/cuda-toolkit` even though that staging tree did not actually contain `bin/nvcc`.
+- Fixed the guard to use `python -m pip` instead of `uv`, to treat a prebuilt `gsplat` backend as sufficient even without a local CUDA toolkit, and to attempt a local source rebuild only when a real `nvcc` exists.
+- Added `gsplat==1.5.3` back to [`environment/setup.sh`](/home/user/environment/setup.sh) so the next container setup should carry a packaged `gsplat` installation into the runtime environment instead of relying on a job-time network or rebuild path.
+
 ### [2026-04-13 00:02] - method_runs
 - The latest retry fell back to a plain `SETUP TIMED OUT after 1200 seconds (20 min)` again, so the remaining blocker is still environment wall time rather than a new runtime failure.
 - The Git-built `fused-ssim` package was the only remaining source-build step in [`environment/setup.sh`](/home/user/environment/setup.sh), and it had already shown unstable build behavior in the previous retry.

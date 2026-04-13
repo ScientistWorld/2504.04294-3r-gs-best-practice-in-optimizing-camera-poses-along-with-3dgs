@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Retry the 1-GPU paired bicycle benchmark after removing the remaining setup-time Git build from environment/setup.sh: the trainer now falls back from fused_ssim to torchmetrics SSIM for the same loss term, which should cut setup wall time while keeping the official 3R-GS training path intact."
+notes: "Retry the 1-GPU paired bicycle benchmark after the first runtime-stage failure: environment/setup.sh now installs gsplat again, and scripts/ensure_gsplat_cuda.sh no longer assumes uv or a fake CUDA_HOME with nvcc. The next run should test the repaired gsplat preflight and reach training."

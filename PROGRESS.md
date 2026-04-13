@@ -2,6 +2,25 @@
 
 ## What Works
 
+- The container now reaches the actual job entrypoint on the compute node:
+  - job [`45d03929-d1e`](/home/user/jobs/45d03929-d1e/stdout.log) entered
+    [`scripts/run.sh`](/home/user/scripts/run.sh), printed the prepared-scene
+    paths, selected `/usr/local/bin/python3`, and invoked
+    [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+  - this is the first recent run that proves the current environment package can
+    get through scheduler setup and into the runtime preflight
+- The runtime `gsplat` guard is now aligned with what the compute node actually
+  provides:
+  - [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+    no longer depends on the `uv` binary being on `PATH`
+  - it now accepts a working prebuilt `gsplat` CUDA backend even when no local
+    `nvcc` is present
+  - it only attempts a local source rebuild from `/home/user/gsplat_repo` when
+    a real `nvcc` can actually be found
+- The environment setup now installs `gsplat` directly again:
+  - [`environment/setup.sh`](/home/user/environment/setup.sh) now includes
+    `gsplat==1.5.3`, so the next runtime should not start from `gsplat_spec=None`
+    unless setup itself failed to carry that package into the overlay
 - The trainer no longer depends on a setup-time Git build for the SSIM loss:
   - [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py)
     now tries to import `fused_ssim` and otherwise falls back to the already
@@ -252,6 +271,13 @@
   is still setup wall time:
   - the current package now removes the `fused-ssim` Git build entirely and
     relies on the trainer's built-in SSIM fallback so setup does less work
+- The first successful post-setup job then exposed the next real runtime bug:
+  - [`jobs/45d03929-d1e/stderr.log`](/home/user/jobs/45d03929-d1e/stderr.log)
+    shows `env: 'uv': No such file or directory`
+  - the same log shows the guard advertising `CUDA_HOME=/tmp/cuda-toolkit` even
+    though `/tmp/cuda-toolkit/bin/nvcc` did not exist, which made the preflight
+    fail before it could decide whether a rebuild was actually possible
+  - the current patch removes both assumptions
 - A fresh audit on this turn confirms that `core_claim` still cannot be restored
   honestly yet:
   - the method path is real and the evaluation path is structurally honest
@@ -465,6 +491,10 @@
 - Confirm the new slim Python base image plus lightweight `setup.sh` actually builds on the scheduler and reaches job submission.
 - If setup still times out after the current trim, reduce the remaining optional
   setup work again before touching the benchmark itself.
+- Confirm that the next runtime sees the `gsplat` package installed by
+  [`environment/setup.sh`](/home/user/environment/setup.sh) and that
+  [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh)
+  now exits cleanly without trying to use `uv` or a fake `CUDA_HOME`.
 
 ## Issues Encountered
 
@@ -514,6 +544,12 @@
 - The following retry still hit a 20-minute setup timeout, so the current fix
   removes the `fused-ssim` source build from setup entirely and uses a trainer
   fallback to the already-installed `torchmetrics` SSIM computation.
+- The first subsequent job after that finally reached the runtime preflight but
+  failed there because `scripts/ensure_gsplat_cuda.sh` still depended on `uv`
+  and over-claimed a reconstructed CUDA toolkit path without a real `nvcc`.
+  The current patch removes those assumptions and reinstalls `gsplat` during
+  environment setup instead of treating the runtime repair path as the primary
+  installation route.
 - The next environment retry exposed the real remaining packaging bug: the container uses Python 3.10, while [`environment/setup.sh`](/home/user/environment/setup.sh) had been hardcoded to `cp312` wheel filenames. The wheel cache now includes matching `cp310` builds for `torch`, `torchvision`, `pycolmap`, `numpy`, `scipy`, and `Pillow`, and the setup script now resolves ABI-specific wheel paths dynamically from the runtime interpreter tag before installing.
 - One more environment retry showed that the setup sandbox does not reliably expose every untracked local wheel even when they exist in the workspace. [`environment/setup.sh`](/home/user/environment/setup.sh) now only hard-requires the large cached CUDA `torch` and `torchvision` wheels locally, while the smaller packages (`gsplat`, `lpips`, `pycolmap`, `numpy`, `scipy`, `Pillow`, `imageio`) are installed by pinned version so they can resolve either from local `--find-links` caches or directly from the package index.
 - The following retry showed the same sandbox-visibility problem also affects the cached CUDA `torch` wheels. [`environment/setup.sh`](/home/user/environment/setup.sh) now installs `torch==2.5.1+cu121` and `torchvision==0.20.1+cu121` from their official PyTorch wheel URLs keyed by the runtime ABI tag, eliminating all mandatory dependencies on untracked wheel files inside `/home/user/wheels`.
