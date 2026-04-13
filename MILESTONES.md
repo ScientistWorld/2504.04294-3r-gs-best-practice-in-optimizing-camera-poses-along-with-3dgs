@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-04-13 05:16] - method_runs
+- Reviewed completed job [`a3fbd96d-3bf`](/home/user/jobs/a3fbd96d-3bf/stderr.log) and confirmed the official 3R-GS method now trains through the full 600-step bicycle run and writes `ckpt_599_rank{0,1}.pt`.
+- Fixed the next concrete blocker in [`eval/export_official_predicted_poses.py`](/home/user/eval/export_official_predicted_poses.py): evaluation no longer calls `yaml.safe_load()` on the official `cfg.yml` with Python-specific tags, and instead reads `pose_opt_type` directly from the text config.
+- Updated [`scripts/run.sh`](/home/user/scripts/run.sh) and [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) to reuse an existing method checkpoint by default, so the next job can focus on evaluation and score writing rather than rerunning completed training.
+- The highest justified milestone remains `method_runs` because `scoring/scores.json` still has not been written, but the method execution requirement is now satisfied by a completed official 3R-GS checkpoint.
+
 ### [2026-04-13 05:07] - method_runs
 - Reviewed completed job [`57bd9c28-2e9`](/home/user/jobs/57bd9c28-2e9/stderr.log) and confirmed the run now reaches the official 3R-GS MCMC training loop on GPU after completing the baseline run to checkpoint.
 - Fixed the next concrete method-path blocker in [`scripts/method.sh`](/home/user/scripts/method.sh): the small-scale reproduction now overrides `strategy.cap_max`, `strategy.refine_every`, and `strategy.refine_stop_iter` so the official MCMC densification schedule does not explode to one million Gaussians after `steps_scaler` compresses the original cadence.

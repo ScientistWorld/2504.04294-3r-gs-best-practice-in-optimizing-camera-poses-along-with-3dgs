@@ -2,6 +2,27 @@
 
 ## What Works
 
+- The latest job completed the full official 3R-GS method training run:
+  - job [`a3fbd96d-3bf`](/home/user/jobs/a3fbd96d-3bf/stdout.log) reused the
+    finished baseline checkpoint, ran the official MCMC + MLP + epipolar-loss
+    method to `ckpt_599_rank{0,1}.pt`, and kept the Gaussian count bounded
+    under the new small-scale schedule (`cap_max: 250000`, `refine_every: 10`)
+  - this is the first completed end-to-end method training run on the active
+    benchmark using the official 3R-GS code path, so the `method_runs`
+    milestone is now supported by a finished checkpoint rather than only a
+    partial trace
+  - the new failure moved entirely into evaluation:
+    [`eval/export_official_predicted_poses.py`](/home/user/eval/export_official_predicted_poses.py)
+    was using `yaml.safe_load()` on the official `cfg.yml`, which contains
+    Python-specific tags such as `!!python/tuple` and
+    `!!python/object:gsplat.strategy...`
+  - the exporter now reads `pose_opt_type:` directly from the config text
+    instead of invoking a YAML constructor, which removes that evaluation-only
+    parsing failure without changing the method or metric definitions
+  - [`scripts/run.sh`](/home/user/scripts/run.sh) and
+    [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now also reuse an
+    existing method checkpoint by default, so the next submission can go
+    straight to scoring the completed baseline and method runs
 - The latest job reached the official 3R-GS MCMC training loop on GPU and ran
   substantially before failing:
   - job [`57bd9c28-2e9`](/home/user/jobs/57bd9c28-2e9/stderr.log) reused the

@@ -9,7 +9,6 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn.functional as F
-import yaml
 
 
 def rotation_6d_to_matrix(d6: torch.Tensor) -> torch.Tensor:
@@ -65,11 +64,11 @@ class CameraOptModuleMLP(torch.nn.Module):
 def infer_pose_opt_type(checkpoint_path: Path) -> str:
     cfg_path = checkpoint_path.parent.parent / "cfg.yml"
     if cfg_path.exists():
-        with open(cfg_path, "r") as f:
-            cfg = yaml.safe_load(f)
-        pose_opt_type = cfg.get("pose_opt_type")
-        if pose_opt_type:
-            return str(pose_opt_type)
+        for line in cfg_path.read_text().splitlines():
+            if line.startswith("pose_opt_type:"):
+                pose_opt_type = line.split(":", 1)[1].strip()
+                if pose_opt_type:
+                    return pose_opt_type
     return "mlp"
 
 

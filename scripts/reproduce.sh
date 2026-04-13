@@ -33,6 +33,7 @@ export MCMC_CAP_MAX="${MCMC_CAP_MAX:-250000}"
 export MCMC_EFFECTIVE_REFINE_EVERY="${MCMC_EFFECTIVE_REFINE_EVERY:-10}"
 export MCMC_EFFECTIVE_REFINE_STOP="${MCMC_EFFECTIVE_REFINE_STOP:-450}"
 export SKIP_BASELINE="${SKIP_BASELINE:-auto}"
+export SKIP_METHOD="${SKIP_METHOD:-auto}"
 
 if [ ! -f "$PREPARED_SCENE/camera_params.json" ]; then
     echo "Prepared scene not found: $PREPARED_SCENE"
@@ -53,7 +54,17 @@ fi
 if [ "$SKIP_BASELINE" != "1" ]; then
     bash scripts/baseline.sh "$PREPARED_SCENE" "$BASELINE_DIR"
 fi
-bash scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
+if [ "$SKIP_METHOD" = "auto" ]; then
+    if ls "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt >/dev/null 2>&1; then
+        SKIP_METHOD=1
+    else
+        SKIP_METHOD=0
+    fi
+fi
+
+if [ "$SKIP_METHOD" != "1" ]; then
+    bash scripts/method.sh "$PREPARED_SCENE" "$METHOD_DIR"
+fi
 
 BASELINE_CKPT=$(ls -t "$BASELINE_DIR"/ckpts/ckpt_*_rank0.pt | head -1)
 METHOD_CKPT=$(ls -t "$METHOD_DIR"/ckpts/ckpt_*_rank0.pt | head -1)
