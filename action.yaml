@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Evaluation-focused retry on the existing bicycle baseline and 3R-GS checkpoints after the gsplat single-view background-shape fix. Reuse prepared scene and checkpoints; goal is to complete scripts/evaluate.sh and write scoring/scores.json."
+notes: "Post-audit evaluation-focused retry. The active path is the official 3R-GS method and eval remains method-independent, but scores.json is still missing. Reuse the prepared bicycle scene plus existing baseline and method checkpoints and try to complete scripts/evaluate.sh so core_claim can be judged from real scores."

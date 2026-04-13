@@ -2,13 +2,27 @@
 
 ## What Works
 
+- A fresh continuation audit from the reset `method_runs` state confirms the
+  implementation is still real and recognizable as 3R-GS rather than a
+  surrogate:
+  - [`scripts/method.sh`](/home/user/scripts/method.sh) runs the official
+    `mcmc` trainer with the paper's MLP pose refiner and correspondence
+    epipolar loss
+  - [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) runs the official
+    baseline path without those two additions
+  - [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py)
+    still contains the expected MCMC strategy branch, shared pose-adjust MLP,
+    and early-stage global symmetric epipolar loss
+- The remaining reason the milestone cannot yet be restored to `core_claim` is
+  unchanged: `scoring/scores.json` is still missing, so there is still no
+  completed honest evaluation artifact on disk.
 - The workspace is back in a runnable submission state instead of the stale
   permanent `done` state:
   - [`scripts/run.sh`](/home/user/scripts/run.sh) now reuses the prepared
     `bicycle_factor4_seed0` scene by default unless `FORCE_PREPARE=1`, so the
     next test-node retry spends less time on scene preparation and more time on
     evaluation
-  - [`action.yaml`](/home/user/action.yaml) is being restored to `submit` with
+  - [`action.yaml`](/home/user/action.yaml) remains in `submit` with
     a 1-GPU test job that reuses the finished baseline and method checkpoints
     and targets `scoring/scores.json`
 - The system stopped further submissions after 10 consecutive failed jobs.

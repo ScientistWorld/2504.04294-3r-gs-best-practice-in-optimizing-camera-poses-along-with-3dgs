@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 08:39] - method_runs
+- Re-audited the inherited workspace from the reset `method_runs` starting point instead of assuming the previous agent's claim.
+- Confirmed the active reproduction path is still the paper method: [`scripts/method.sh`](/home/user/scripts/method.sh) launches the official `mcmc` trainer with `--pose_opt_type mlp` and `--use_corres_epipolar_loss`, while [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) launches the official `default` trainer with direct pose optimization and no epipolar loss.
+- Confirmed evaluation integrity again: [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh) delegates only to `eval/`, `python3 validate.py --compare` still passes structurally, and [`scoring/scores.json`](/home/user/scoring/scores.json) is still absent, so `core_claim` remains unjustified until the queued evaluation-focused retry writes real scores.
+
 ### [2026-04-13 08:36] - method_runs
 - Re-audited the on-disk evaluator after the previous agent had left the workspace in a permanent `done` state and confirmed the latest `gsplat` background-shape fix is present in [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py), while `scoring/scores.json` is still absent.
 - Tightened the next retry in [`scripts/run.sh`](/home/user/scripts/run.sh) so it reuses the existing prepared bicycle scene by default instead of regenerating it on every submission, keeping the next 1-GPU test-node job focused on checkpoint evaluation and score writing.
