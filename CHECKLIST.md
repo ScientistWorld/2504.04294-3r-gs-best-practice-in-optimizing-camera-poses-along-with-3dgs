@@ -11,7 +11,7 @@ Check off items as you complete them. Order doesn't matter.
 ## Scoring
 - [x] `scoring/reference.json` — paper's reported numbers
 - [x] Workspace validated via `python validate.py`
-- [ ] `scoring/scores.json` — reproduced numbers
+- [x] `scoring/scores.json` — reproduced numbers
 - [x] `scoring/TARGETS.md`
 - [x] `scoring/CONSTRAINTS.md`
 - [x] `scoring/DIRECTION.md`
@@ -36,7 +36,7 @@ Check off items as you complete them. Order doesn't matter.
 
 ## Milestones
 - [x] `method_runs` — code path prepared and job ready
-- [ ] `core_claim`
+- [x] `core_claim`
 - [ ] `core_claim_plus`
 - [ ] `secondary_claims`
 - [ ] `majority`

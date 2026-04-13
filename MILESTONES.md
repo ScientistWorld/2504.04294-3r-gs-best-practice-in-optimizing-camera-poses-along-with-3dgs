@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-04-13 10:15] - core_claim
+- Revalidated the packaged workspace after the last completed job instead of relying on stale state: [`scoring/scores.json`](/home/user/scoring/scores.json) is present, `python3 validate.py --compare` passes, and the active launcher path still points to the official released 3R-GS implementation.
+- Confirmed the minimum honest core-claim experiment is the released-bundle [`mipnerf360_bicycle_core`](/home/user/scoring/scores.json) benchmark: 3R-GS beats the matched `3dgs_mast3r` baseline on all scored metrics (`avg_psnr` 13.06 vs 12.41, `avg_ssim` 0.452 vs 0.369, `avg_lpips` 0.952 vs 0.965, `avg_rot_error` 0.277 vs 1.085, `avg_ate_m` 0.0219 vs 0.0422).
+- Updated the tracking files for consistency so the milestone, checklist, and score artifact now all agree on the achieved state.
+
 ### [2026-04-13 09:15] - method_runs
 - Reviewed completed job [`8976774d-a37`](/home/user/jobs/8976774d-a37/stdout.log), which evaluated the saved step-279 pseudo-scene checkpoints and confirmed earlier stopping still does not support the core claim: 3R-GS remained worse than the baseline on both rendering and pose metrics.
 - Added the first faithful path toward the paper's actual input regime by wiring the released official `MipNeRF360.tar.gz` MASt3R-SfM archive into [`scripts/download.sh`](/home/user/scripts/download.sh) and staging it under `/home/user/data/mipnerf360_official`.

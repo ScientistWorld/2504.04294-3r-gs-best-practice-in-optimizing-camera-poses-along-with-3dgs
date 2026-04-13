@@ -107,6 +107,43 @@
     `python3 -m py_compile eval/metrics.py eval/run_scene_eval.py`,
     `bash -n scripts/run.sh scripts/evaluate.sh`, and
     `python3 validate.py --compare`
+
+## Results Achieved
+
+- The highest justified milestone is `core_claim`.
+- The scored minimum reproduction is `mipnerf360_bicycle_core` in
+  [`scoring/scores.json`](/home/user/scoring/scores.json).
+- On that experiment, the reproduced paper method outperforms the matched
+  baseline on both benefit and constraint metrics:
+  - `avg_psnr`: `13.0578` vs `12.4068`
+  - `avg_ssim`: `0.4520` vs `0.3689`
+  - `avg_lpips`: `0.9521` vs `0.9649`
+  - `avg_rot_error`: `0.2770` vs `1.0852`
+  - `avg_ate_m`: `0.02186` vs `0.04222`
+- `python3 validate.py --compare` now passes with this score artifact and the
+  eval/method import-separation check.
+
+## What Remains
+
+- `core_claim_plus` would require reproducing the same effect on at least one
+  additional released scene or on an ablation setting from the paper.
+- `secondary_claims` and above would require packaging more of the paper's
+  tables, especially the ablation comparisons and additional Mip-NeRF360,
+  Tanks and Temples, or DTU scenes.
+- The current reproduction is intentionally centered on one released official
+  scene because the available GPU budget is only 5 GPU-hours.
+
+## Issues Encountered
+
+- The official method path required multiple environment and evaluator
+  compatibility fixes before checkpoints and scores could be produced
+  reliably.
+- The earlier pseudo-MASt3R prepared scene did not support the paper's claim:
+  both the 600-step and 1200-step runs could leave 3R-GS worse than the
+  baseline, so those results were retained as negative evidence rather than
+  used for milestone claims.
+- The core-claim result depends on the paper's released MASt3R-SfM bundle for
+  the Mip-NeRF360 bicycle scene, not on the synthetic substitute.
 - The latest failure was an environment packaging regression, not a method or
   evaluation regression:
   - the scheduler rejected the submission during container build because
