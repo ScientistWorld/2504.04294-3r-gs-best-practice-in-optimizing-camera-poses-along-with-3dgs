@@ -17,7 +17,7 @@ if [ -z "$PYTHON_BIN" ]; then
 fi
 export PYTHON_BIN
 
-SCENE_PATH="${1:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
+SCENE_PATH="${1:-/home/user/shared/datasets/3rgs_prepared/bicycle_factor4_seed0}"
 OUTPUT_DIR="${2:-/home/user/checkpoints/bicycle_3rgs}"
 NUM_ITERS="${NUM_ITERS:-600}"
 EVAL_STEPS="${EVAL_STEPS:-1000000}"

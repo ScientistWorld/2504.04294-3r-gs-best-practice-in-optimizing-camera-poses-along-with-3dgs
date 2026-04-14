@@ -9,17 +9,15 @@ set -euo pipefail
 cd /home/user
 
 SCENE_NAME="${1:-bicycle}"
-SHARED_DATA_ROOT="/home/user/shared/datasets/mipnerf360"
-LOCAL_DATA_ROOT="/home/user/data/mipnerf360_official"
-if mkdir -p "$SHARED_DATA_ROOT" 2>/dev/null; then
-    DATA_ROOT="$SHARED_DATA_ROOT"
-else
-    DATA_ROOT="$LOCAL_DATA_ROOT"
-    mkdir -p "$DATA_ROOT"
-fi
+# All dataset staging lives under /home/user/shared/ because data/ is a
+# read-only bind mount in the sciworld workspace.
+DATA_ROOT="/home/user/shared/datasets/mipnerf360"
+RAW_ROOT="/home/user/shared/datasets/mipnerf360_raw"
+PREPARED_ROOT="/home/user/shared/datasets/3rgs_prepared"
+mkdir -p "$DATA_ROOT" "$RAW_ROOT" "$PREPARED_ROOT"
 SOURCE_SCENE="${DATA_ROOT}/${SCENE_NAME}"
-PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
-RAW_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
+PREPARED_SCENE="${PREPARED_ROOT}/${SCENE_NAME}_factor4_seed0"
+RAW_SCENE="${RAW_ROOT}/${SCENE_NAME}"
 ARCHIVE_PATH="${DATA_ROOT}/360_v2.zip"
 ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
 OFFICIAL_ARCHIVE_PATH="${DATA_ROOT}/MipNeRF360.tar.gz"
@@ -37,9 +35,8 @@ ensure_raw_archive() {
         wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
     fi
 
-    echo "Extracting Mip-NeRF360 archive into /home/user/data"
-    mkdir -p /home/user/data
-    unzip -n "$ARCHIVE_PATH" -d /home/user/data
+    echo "Extracting Mip-NeRF360 archive into $RAW_ROOT"
+    unzip -n "$ARCHIVE_PATH" -d "$RAW_ROOT"
 }
 
 link_raw_assets_into_official_scene() {
@@ -91,7 +88,6 @@ if [ ! -d "$SOURCE_SCENE" ] && [ "$PREPARE_PSEUDO_IF_NEEDED" = "1" ]; then
     ensure_raw_archive
 fi
 
-mkdir -p /home/user/data/3rgs_prepared
 mkdir -p "$TORCH_CACHE_ROOT"
 
 if [ ! -f "$ALEXNET_WEIGHTS" ]; then
