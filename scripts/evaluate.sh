@@ -19,6 +19,7 @@ if [ -z "$PYTHON_BIN" ]; then
     fi
 fi
 export PYTHON_BIN
+export TORCH_HOME="${TORCH_HOME:-/home/user/data/downloads/torch}"
 
 EXPERIMENT_NAME="${1:-}"
 METHOD_NAME="${2:-}"

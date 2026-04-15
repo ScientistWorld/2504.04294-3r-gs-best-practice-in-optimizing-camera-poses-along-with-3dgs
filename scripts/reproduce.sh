@@ -16,16 +16,12 @@ if [ -z "$PYTHON_BIN" ]; then
     fi
 fi
 export PYTHON_BIN
+export TORCH_HOME="${TORCH_HOME:-/home/user/data/downloads/torch}"
 
 SCENE_NAME="${1:-bicycle}"
-SHARED_SCENE="/home/user/shared/datasets/mipnerf360/${SCENE_NAME}"
-LOCAL_OFFICIAL_SCENE="/home/user/data/mipnerf360_official/${SCENE_NAME}"
+LOCAL_OFFICIAL_SCENE="/home/user/data/downloads/mipnerf360_official/${SCENE_NAME}"
 PSEUDO_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
-if [ -d "$SHARED_SCENE/mast3r" ] && [ -f "$SHARED_SCENE/pose_gt_train.npy" ]; then
-    PREPARED_SCENE="$SHARED_SCENE"
-    BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
-    METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"
-elif [ -d "$LOCAL_OFFICIAL_SCENE/mast3r" ] && [ -f "$LOCAL_OFFICIAL_SCENE/pose_gt_train.npy" ]; then
+if [ -d "$LOCAL_OFFICIAL_SCENE/mast3r" ] && [ -f "$LOCAL_OFFICIAL_SCENE/pose_gt_train.npy" ]; then
     PREPARED_SCENE="$LOCAL_OFFICIAL_SCENE"
     BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
     METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"

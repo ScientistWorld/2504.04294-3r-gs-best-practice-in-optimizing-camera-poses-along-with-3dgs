@@ -20,6 +20,7 @@ export PYTHON_BIN
 
 export PYTHONNOUSERSITE=1
 unset PYTHONPATH || true
+export TORCH_HOME="${TORCH_HOME:-/home/user/data/downloads/torch}"
 export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"
 if [ ! -x "$CUDA_HOME/bin/nvcc" ] && [ -d /usr/local/cuda-12.1 ]; then
     export CUDA_HOME=/usr/local/cuda-12.1
@@ -28,9 +29,8 @@ export PATH="$CUDA_HOME/bin:$PATH"
 export LD_LIBRARY_PATH="$CUDA_HOME/lib64:${LD_LIBRARY_PATH:-}"
 
 SCENE_NAME="${SCENE_NAME:-bicycle}"
-SHARED_SCENE="/home/user/shared/datasets/mipnerf360/${SCENE_NAME}"
-LOCAL_OFFICIAL_SCENE="/home/user/data/mipnerf360_official/${SCENE_NAME}"
-LOCAL_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
+LOCAL_OFFICIAL_SCENE="/home/user/data/downloads/mipnerf360_official/${SCENE_NAME}"
+LOCAL_SCENE="/home/user/data/downloads/mipnerf360/${SCENE_NAME}"
 PSEUDO_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 USE_OFFICIAL_MAST3R="${USE_OFFICIAL_MAST3R:-auto}"
 RUN_MODE="${RUN_MODE:-auto}"
@@ -43,8 +43,7 @@ JOB_KIND="${JOB_KIND:-ablation_components}"
 INCLUDE_CORE_RESCORING="${INCLUDE_CORE_RESCORING:-1}"
 
 if [ "$USE_OFFICIAL_MAST3R" = "auto" ]; then
-    if { [ -d "$SHARED_SCENE/mast3r" ] && [ -f "$SHARED_SCENE/pose_gt_train.npy" ]; } || \
-       { [ -d "$LOCAL_OFFICIAL_SCENE/mast3r" ] && [ -f "$LOCAL_OFFICIAL_SCENE/pose_gt_train.npy" ]; }; then
+    if [ -d "$LOCAL_OFFICIAL_SCENE/mast3r" ] && [ -f "$LOCAL_OFFICIAL_SCENE/pose_gt_train.npy" ]; then
         USE_OFFICIAL_MAST3R=1
     else
         USE_OFFICIAL_MAST3R=0
@@ -52,21 +51,12 @@ if [ "$USE_OFFICIAL_MAST3R" = "auto" ]; then
 fi
 
 if [ "$USE_OFFICIAL_MAST3R" = "1" ]; then
-    if [ -d "$SHARED_SCENE/mast3r" ] && [ -f "$SHARED_SCENE/pose_gt_train.npy" ]; then
-        SOURCE_SCENE="$SHARED_SCENE"
-        PREPARED_SCENE="$SHARED_SCENE"
-    else
-        SOURCE_SCENE="$LOCAL_OFFICIAL_SCENE"
-        PREPARED_SCENE="$LOCAL_OFFICIAL_SCENE"
-    fi
+    SOURCE_SCENE="$LOCAL_OFFICIAL_SCENE"
+    PREPARED_SCENE="$LOCAL_OFFICIAL_SCENE"
     BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
     METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"
 else
-    if [ -d "$SHARED_SCENE" ]; then
-        SOURCE_SCENE="$SHARED_SCENE"
-    else
-        SOURCE_SCENE="$LOCAL_SCENE"
-    fi
+    SOURCE_SCENE="$LOCAL_SCENE"
     PREPARED_SCENE="$PSEUDO_SCENE"
     BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline"
     METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs"

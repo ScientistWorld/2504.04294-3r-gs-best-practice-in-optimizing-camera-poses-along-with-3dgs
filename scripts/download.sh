@@ -9,23 +9,18 @@ set -euo pipefail
 cd /home/user
 
 SCENE_NAME="${1:-bicycle}"
-SHARED_DATA_ROOT="/home/user/shared/datasets/mipnerf360"
-LOCAL_DATA_ROOT="/home/user/data/mipnerf360_official"
-if mkdir -p "$SHARED_DATA_ROOT" 2>/dev/null; then
-    DATA_ROOT="$SHARED_DATA_ROOT"
-else
-    DATA_ROOT="$LOCAL_DATA_ROOT"
-    mkdir -p "$DATA_ROOT"
-fi
+DATA_ROOT="/home/user/data/downloads/mipnerf360_official"
 SOURCE_SCENE="${DATA_ROOT}/${SCENE_NAME}"
 PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
-RAW_SCENE="/home/user/data/mipnerf360/${SCENE_NAME}"
-ARCHIVE_PATH="${DATA_ROOT}/360_v2.zip"
+RAW_DATA_ROOT="/home/user/data/downloads/mipnerf360"
+RAW_SCENE="${RAW_DATA_ROOT}/${SCENE_NAME}"
+ARCHIVE_PATH="${RAW_DATA_ROOT}/360_v2.zip"
 ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
 OFFICIAL_ARCHIVE_PATH="${DATA_ROOT}/MipNeRF360.tar.gz"
 OFFICIAL_ARCHIVE_URL="https://drive.usercontent.google.com/download?id=1gp0SgG5dGgXKXcFwykjTwlns7TiiOR8y&export=download&confirm=t"
 RECIPE_PATH="${DATA_ROOT}/download_mipnerf360.sh"
-TORCH_CACHE_ROOT="/home/user/shared/hf_cache/torch/hub/checkpoints"
+TORCH_HOME="/home/user/data/downloads/torch"
+TORCH_CACHE_ROOT="${TORCH_HOME}/hub/checkpoints"
 ALEXNET_WEIGHTS="${TORCH_CACHE_ROOT}/alexnet-owt-7be5be79.pth"
 ALEXNET_URL="https://download.pytorch.org/models/alexnet-owt-7be5be79.pth"
 DOWNLOAD_OFFICIAL_MAST3R="${DOWNLOAD_OFFICIAL_MAST3R:-1}"
@@ -37,9 +32,9 @@ ensure_raw_archive() {
         wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
     fi
 
-    echo "Extracting Mip-NeRF360 archive into /home/user/data"
-    mkdir -p /home/user/data
-    unzip -n "$ARCHIVE_PATH" -d /home/user/data
+    echo "Extracting Mip-NeRF360 archive into $RAW_DATA_ROOT"
+    mkdir -p "$RAW_DATA_ROOT"
+    unzip -n "$ARCHIVE_PATH" -d "$RAW_DATA_ROOT"
 }
 
 link_raw_assets_into_official_scene() {
@@ -52,20 +47,21 @@ link_raw_assets_into_official_scene() {
     done
 }
 
-mkdir -p "$DATA_ROOT"
+mkdir -p "$DATA_ROOT" "$RAW_DATA_ROOT"
 
 cat > "$RECIPE_PATH" <<'EOF'
 #!/bin/bash
 set -euo pipefail
-DATA_ROOT="$(cd "$(dirname "$0")" && pwd)"
-ARCHIVE_PATH="${DATA_ROOT}/360_v2.zip"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+RAW_DATA_ROOT="${SCRIPT_DIR}/../mipnerf360"
+ARCHIVE_PATH="${RAW_DATA_ROOT}/360_v2.zip"
 ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
 
-mkdir -p "$DATA_ROOT"
+mkdir -p "$RAW_DATA_ROOT"
 if [ ! -f "$ARCHIVE_PATH" ]; then
     wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
 fi
-unzip -n "$ARCHIVE_PATH" -d "$DATA_ROOT"
+unzip -n "$ARCHIVE_PATH" -d "$RAW_DATA_ROOT"
 EOF
 chmod +x "$RECIPE_PATH"
 
@@ -100,6 +96,7 @@ if [ ! -f "$ALEXNET_WEIGHTS" ]; then
 fi
 
 if [ ! -d "$SOURCE_SCENE/mast3r" ] && [ "$PREPARE_PSEUDO_IF_NEEDED" = "1" ]; then
+    SOURCE_SCENE="$RAW_SCENE"
     python3 /home/user/data/prepare_pseudo_mast3r.py \
         --scene_dir "$SOURCE_SCENE" \
         --output_dir "$PREPARED_SCENE" \

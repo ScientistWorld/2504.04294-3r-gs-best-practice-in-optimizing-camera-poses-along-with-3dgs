@@ -16,6 +16,7 @@ if [ -z "$PYTHON_BIN" ]; then
     fi
 fi
 export PYTHON_BIN
+export TORCH_HOME="${TORCH_HOME:-/home/user/data/downloads/torch}"
 
 SCENE_PATH="${1:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
 OUTPUT_DIR="${2:-/home/user/checkpoints/bicycle_3rgs}"

@@ -27,7 +27,7 @@ checkpoints/
 # Files too large for git: public fetched data (datasets, weights) and
 # agent-generated data that exceeds git's size limit. Repopulated from
 # scratch by scripts/download.sh. Everything else under data/ IS tracked.
-data/downloads/
+data/downloads/*
 !data/downloads/.gitkeep
 
 # Container artifacts (multi-GB)
@@ -186,7 +186,12 @@ Thumbs.db
 core.*
 # Auto-added by swarm
 environment/overlay.img
-data/
+data/downloads/*
+!data/downloads/.gitkeep
+data/mipnerf360/
+data/mipnerf360_official/
+data/3rgs_prepared/
+data/__pycache__/
 jobs/
 tmp/
 protocol.md
