@@ -1,3 +1,4 @@
-action: done
-milestone: core_claim
-notes: "Fixed fresh-clone packaging paths so downloads and runtime use public data/downloads artifacts without shared/ dependencies."
+action: submit
+gpus: 1
+test: false
+notes: "Run train/test split evaluation on the existing official bicycle final checkpoints; writes scoring/scores_train.json and scoring/scores_test.json."

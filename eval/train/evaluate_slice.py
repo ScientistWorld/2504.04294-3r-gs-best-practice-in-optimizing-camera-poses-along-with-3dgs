@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Run the visible train evaluation slice for a prepared 3R-GS scene."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
+SLICE_TEST_FILE = Path(__file__).with_name("images_test.txt")
+
+
+def _symlink_or_copy(src: Path, dst: Path) -> None:
+    if src.name in {"images_train.txt", "images_test.txt"}:
+        shutil.copy2(src, dst)
+        return
+
+    try:
+        target = src.resolve() if src.is_symlink() else src
+        os.symlink(target, dst, target_is_directory=src.is_dir())
+    except OSError:
+        if src.is_dir():
+            shutil.copytree(src, dst, symlinks=True)
+        else:
+            shutil.copy2(src, dst)
+
+
+def build_slice_scene(scene_dir: Path) -> Path:
+    if not scene_dir.exists():
+        raise FileNotFoundError(f"Scene directory not found: {scene_dir}")
+    if not SLICE_TEST_FILE.exists():
+        raise FileNotFoundError(f"Slice file not found: {SLICE_TEST_FILE}")
+
+    tmp_dir = Path(tempfile.mkdtemp(prefix="3rgs_eval_train_"))
+    for child in scene_dir.iterdir():
+        if child.name == "images_test.txt":
+            continue
+        _symlink_or_copy(child, tmp_dir / child.name)
+    shutil.copy2(SLICE_TEST_FILE, tmp_dir / "images_test.txt")
+    return tmp_dir
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Evaluate the train slice of a prepared 3R-GS scene.")
+    parser.add_argument("--scene_dir", required=True)
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--experiment_name", required=True)
+    parser.add_argument("--method_name", required=True)
+    parser.add_argument("--output_json", required=True)
+    parser.add_argument("--pose_refine_steps", required=True, type=int)
+    parser.add_argument("--pose_refine_lr", required=True, type=float)
+    parser.add_argument("--pred_train_poses", default=None)
+    args = parser.parse_args()
+
+    slice_scene = build_slice_scene(Path(args.scene_dir))
+    try:
+        cmd = [
+            sys.executable,
+            "-m",
+            "eval.run_scene_eval",
+            "--scene_dir",
+            str(slice_scene),
+            "--checkpoint",
+            args.checkpoint,
+            "--experiment_name",
+            args.experiment_name,
+            "--method_name",
+            args.method_name,
+            "--output_json",
+            args.output_json,
+            "--pose_refine_steps",
+            str(args.pose_refine_steps),
+            "--pose_refine_lr",
+            str(args.pose_refine_lr),
+        ]
+        if args.pred_train_poses:
+            cmd.extend(["--pred_train_poses", args.pred_train_poses])
+
+        subprocess.run(cmd, cwd=WORKSPACE_ROOT, check=True)
+    finally:
+        shutil.rmtree(slice_scene, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
