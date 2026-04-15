@@ -1,3 +1,3 @@
 action: done
 milestone: core_claim
-notes: "Verification passed: the core_claim result is real, benchmark docs now match the active scored experiment, and the workspace is ready for gym use."
+notes: "Fixed fresh-clone packaging paths so downloads and runtime use public data/downloads artifacts without shared/ dependencies."
