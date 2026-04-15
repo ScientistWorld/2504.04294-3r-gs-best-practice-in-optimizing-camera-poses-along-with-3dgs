@@ -87,7 +87,6 @@ if [ ! -d "$SOURCE_SCENE" ] && [ "$PREPARE_PSEUDO_IF_NEEDED" = "1" ]; then
     ensure_raw_archive
 fi
 
-mkdir -p /home/user/data/3rgs_prepared
 mkdir -p "$TORCH_CACHE_ROOT"
 
 if [ ! -f "$ALEXNET_WEIGHTS" ]; then
