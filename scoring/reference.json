@@ -113,10 +113,10 @@
         "avg_ate_m": {"higher_is_better": false, "coefficient": 0.4, "description": "Mean ATE RMSE (meters) on train poses — paper's Table 2 supporting metric."},
         "max_rot_error": {"higher_is_better": false, "coefficient": -0.2, "description": "Worst-case rotation error (degrees) across all train poses — catches shortcut methods that fail catastrophically on a single frame while averaging well."},
         "max_ate_m": {"higher_is_better": false, "coefficient": -0.2, "description": "Worst-case ATE RMSE (meters) across all train poses — catches shortcut methods that localize poorly on at least one camera."},
-        "slice_avg_rot_error": {"higher_is_better": false, "coefficient": 0.3, "description": "Mean rotation error (degrees) on the slice-specific refined eval-view poses — distinguishes train-visible tuning from held-out-view pose generalization."},
-        "slice_avg_ate_m": {"higher_is_better": false, "coefficient": 0.2, "description": "Mean ATE RMSE (meters) on the slice-specific refined eval-view poses — captures held-out pose accuracy rather than only recovered training poses."},
-        "slice_max_rot_error": {"higher_is_better": false, "coefficient": 0.1, "description": "Worst-case rotation error (degrees) on the slice-specific refined eval-view poses — catches shortcut behavior that collapses on an individual held-out view."},
-        "slice_max_ate_m": {"higher_is_better": false, "coefficient": 0.1, "description": "Worst-case ATE RMSE (meters) on the slice-specific refined eval-view poses — penalizes catastrophic held-out localization failures."}
+        "slice_avg_rot_error": {"higher_is_better": false, "coefficient": 0.3, "description": "Mean rotation error (degrees) on the slice-specific held-out pose initializer derived from recovered train poses — distinguishes train-visible tuning from held-out-view pose generalization."},
+        "slice_avg_ate_m": {"higher_is_better": false, "coefficient": 0.2, "description": "Mean ATE RMSE (meters) on the slice-specific held-out pose initializer derived from recovered train poses — captures held-out pose accuracy rather than only recovered training poses."},
+        "slice_max_rot_error": {"higher_is_better": false, "coefficient": 0.1, "description": "Worst-case rotation error (degrees) on the slice-specific held-out pose initializer — catches shortcut behavior that collapses on an individual held-out view."},
+        "slice_max_ate_m": {"higher_is_better": false, "coefficient": 0.1, "description": "Worst-case ATE RMSE (meters) on the slice-specific held-out pose initializer — penalizes catastrophic held-out localization failures."}
       },
       "results": {
         "3dgs_mast3r": {

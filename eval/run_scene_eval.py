@@ -456,7 +456,7 @@ def main():
         pose_convention="c2w",
     )
     slice_pose_metrics = compute_pose_metrics(
-        np.stack(refined_test_poses, axis=0),
+        pred_test_init,
         gt_camtoworlds[test_indices],
         scale_aligned=True,
         pose_convention="c2w",
