@@ -461,6 +461,8 @@ def main():
         "avg_lpips": float(np.mean(lpips_values)),
         "avg_rot_error": float(pose_metrics["rotation_error_avg"]),
         "avg_ate_m": float(pose_metrics["ate_rmse"]),
+        "max_rot_error": float(pose_metrics["rotation_error_max"]),
+        "max_ate_m": float(pose_metrics["ate_max"]),
     }
 
     merge_scores(output_path, args.experiment_name, args.method_name, result)
