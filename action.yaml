@@ -1,3 +1,4 @@
-action: done
-gpus: 0
-notes: "Added max_rot_error and max_ate_m (negative coefficient) to catch shortcut methods that fail catastrophically on single frames; documented split strategy in experiment description; deleted stale score stubs; added DESIGN_NOTES.md. Scores must be regenerated with 7 metrics in runner iteration."
+action: submit
+gpus: 1
+test: false
+notes: "Run evaluate_{train,test}.sh on the official bicycle baseline and 3R-GS checkpoints, regenerate scores_{train,test}.json with the new worst-case pose metrics, and validate the split outputs."
