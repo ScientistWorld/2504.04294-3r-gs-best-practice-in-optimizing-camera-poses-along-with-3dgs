@@ -1,4 +1,5 @@
 action: submit
 gpus: 1
+milestone: core_claim
 test: false
-notes: "Run evaluate_{train,test}.sh on the official bicycle baseline and 3R-GS checkpoints, regenerate scores_{train,test}.json with the new worst-case pose metrics, and validate the split outputs."
+notes: "Rescore train/test with new slice-specific held-out pose metrics so test no longer reuses the same train-pose signal; regenerate scores_{train,test}.json and validate the split outputs."
