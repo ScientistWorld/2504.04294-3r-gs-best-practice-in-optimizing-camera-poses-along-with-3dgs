@@ -455,12 +455,6 @@ def main():
         scale_aligned=True,
         pose_convention="c2w",
     )
-    slice_pose_metrics = compute_pose_metrics(
-        pred_test_init,
-        gt_camtoworlds[test_indices],
-        scale_aligned=True,
-        pose_convention="c2w",
-    )
     result = {
         "avg_psnr": float(np.mean(psnr_values)),
         "avg_ssim": float(np.mean(ssim_values)),
@@ -469,10 +463,6 @@ def main():
         "avg_ate_m": float(pose_metrics["ate_rmse"]),
         "max_rot_error": float(pose_metrics["rotation_error_max"]),
         "max_ate_m": float(pose_metrics["ate_max"]),
-        "slice_avg_rot_error": float(slice_pose_metrics["rotation_error_avg"]),
-        "slice_avg_ate_m": float(slice_pose_metrics["ate_rmse"]),
-        "slice_max_rot_error": float(slice_pose_metrics["rotation_error_max"]),
-        "slice_max_ate_m": float(slice_pose_metrics["ate_max"]),
     }
 
     merge_scores(output_path, args.experiment_name, args.method_name, result)

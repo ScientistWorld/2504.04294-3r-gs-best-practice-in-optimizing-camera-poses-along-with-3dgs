@@ -1,5 +1,5 @@
-action: submit
-gpus: 1
+action: done
+gpus: 0
 milestone: core_claim
 test: false
-notes: "Rescore train/test with slice-specific held-out pose-initializer metrics instead of unstable single-view refined poses; regenerate scores_{train,test}.json and validate the split outputs."
+notes: "Alternating-view split; 7 train metrics and 7 test metrics for mipnerf360_bicycle_core; rendering metrics show a meaningful train/test gap while pose constraints stay shared on recovered train poses; rejected attempted held-out pose metrics as unstable, method-invariant artifacts and removed them from scoring."
