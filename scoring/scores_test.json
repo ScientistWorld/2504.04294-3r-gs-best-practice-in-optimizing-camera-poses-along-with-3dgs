@@ -3,30 +3,30 @@
     "mipnerf360_bicycle_core": {
       "results": {
         "3dgs_mast3r": {
-          "avg_psnr": 12.94481654961904,
-          "avg_ssim": 0.39491847638661665,
-          "avg_lpips": 0.9473647425572077,
+          "avg_psnr": 12.614355882008871,
+          "avg_ssim": 0.38888595610236126,
+          "avg_lpips": 0.945477028687795,
           "avg_rot_error": 1.0851669519235274,
           "avg_ate_m": 0.042221512582052194,
           "max_rot_error": 1.7879409367001435,
           "max_ate_m": 0.15260087715537662,
-          "slice_avg_rot_error": 120.76280912952829,
-          "slice_avg_ate_m": 3.850039964819839,
-          "slice_max_rot_error": 178.48806233503208,
-          "slice_max_ate_m": 4.505872727151855
+          "slice_avg_rot_error": 121.94268165066917,
+          "slice_avg_ate_m": 3.851291096420604,
+          "slice_max_rot_error": 178.96561352045214,
+          "slice_max_ate_m": 4.51015935651049
         },
         "3rgs": {
-          "avg_psnr": 12.37375315030416,
-          "avg_ssim": 0.43038760622342426,
-          "avg_lpips": 0.9550096392631531,
+          "avg_psnr": 13.577904065450033,
+          "avg_ssim": 0.449396272500356,
+          "avg_lpips": 0.9605327794949213,
           "avg_rot_error": 0.2770173515301176,
           "avg_ate_m": 0.021863798910289427,
           "max_rot_error": 0.39167113038474294,
           "max_ate_m": 0.11325997292662647,
-          "slice_avg_rot_error": 122.10021131856023,
-          "slice_avg_ate_m": 3.8528789574780626,
-          "slice_max_rot_error": 179.96872137221533,
-          "slice_max_ate_m": 4.502068928862924
+          "slice_avg_rot_error": 122.0593576332974,
+          "slice_avg_ate_m": 3.8512837156148367,
+          "slice_max_rot_error": 179.71060899329834,
+          "slice_max_ate_m": 4.506709740495768
         }
       }
     }
