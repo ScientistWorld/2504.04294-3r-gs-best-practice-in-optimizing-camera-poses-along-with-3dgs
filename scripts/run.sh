@@ -1,5 +1,5 @@
 #!/bin/bash
-# Designer job: score the train/test evaluation slices on the existing final checkpoints.
+# Refresh the main and slice score artifacts from the existing official bicycle checkpoints.
 
 set -euo pipefail
 
@@ -31,6 +31,7 @@ source /home/user/scripts/ensure_gsplat_cuda.sh
 
 SCENE_DIR="${SCENE_DIR:-/home/user/data/mipnerf360_official/bicycle}"
 EXPERIMENT_NAME="${EXPERIMENT_NAME:-mipnerf360_bicycle_core}"
+MAIN_SCORES_JSON="${MAIN_SCORES_JSON:-/home/user/scoring/scores.json}"
 TRAIN_SCORES_JSON="${TRAIN_SCORES_JSON:-/home/user/scoring/scores_train.json}"
 TEST_SCORES_JSON="${TEST_SCORES_JSON:-/home/user/scoring/scores_test.json}"
 export POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-25}"
@@ -76,12 +77,23 @@ if [ "${#METHOD_ROWS[@]}" -eq 0 ]; then
     exit 1
 fi
 
-rm -f "$TRAIN_SCORES_JSON" "$TEST_SCORES_JSON"
+rm -f "$MAIN_SCORES_JSON" "$TRAIN_SCORES_JSON" "$TEST_SCORES_JSON"
 
 echo "=== Methods ==="
 for row in "${METHOD_ROWS[@]}"; do
     IFS='|' read -r method_name checkpoint_path <<<"$row"
     echo "$method_name -> $checkpoint_path"
+done
+
+echo "=== Main score artifact ==="
+for row in "${METHOD_ROWS[@]}"; do
+    IFS='|' read -r method_name checkpoint_path <<<"$row"
+    bash /home/user/scripts/evaluate.sh \
+        "$EXPERIMENT_NAME" \
+        "$method_name" \
+        "$checkpoint_path" \
+        "$SCENE_DIR" \
+        "$MAIN_SCORES_JSON"
 done
 
 echo "=== Train slice ==="
@@ -106,6 +118,8 @@ for row in "${METHOD_ROWS[@]}"; do
         "$TEST_SCORES_JSON"
 done
 
+echo "=== scores.json ==="
+"$PYTHON_BIN" -m json.tool "$MAIN_SCORES_JSON"
 echo "=== scores_train.json ==="
 "$PYTHON_BIN" -m json.tool "$TRAIN_SCORES_JSON"
 echo "=== scores_test.json ==="

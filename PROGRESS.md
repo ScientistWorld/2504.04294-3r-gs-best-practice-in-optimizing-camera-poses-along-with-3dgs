@@ -15,6 +15,9 @@
   checkpoints and pose artifacts written by the method.
 - The environment builds and runs with the packaged CUDA/PyTorch/gsplat stack.
   The latest successful validation was `python3 validate.py --compare`.
+- The reproduction launcher now accepts either the current workspace-staged
+  official bundle at `data/mipnerf360_official/bicycle` or a freshly downloaded
+  portable bundle at `data/downloads/mipnerf360_official/bicycle`.
 
 ## Results Achieved
 
@@ -49,6 +52,9 @@
   or completing a component ablation on the released scene.
 - `secondary_claims` and above would require packaging more paper tables,
   especially the ablation study and additional datasets.
+- The next submitted job is evaluation-only: it refreshes `scoring/scores.json`
+  from the existing official checkpoints so the main score artifact includes the
+  current worst-case pose constraint metrics (`max_rot_error`, `max_ate_m`).
 
 ## Issues Encountered
 

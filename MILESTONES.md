@@ -14,4 +14,6 @@
 - Confirmed the reusable environment passes `python3 validate.py --compare`.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Completed at milestone `core_claim`: the official 3R-GS code path was run and
+  scored against a matched 3DGS baseline on the released Mip-NeRF360 bicycle
+  MASt3R-SfM bundle.

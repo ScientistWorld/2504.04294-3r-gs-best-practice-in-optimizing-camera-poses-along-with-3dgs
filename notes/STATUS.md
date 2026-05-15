@@ -1,70 +1,37 @@
-# Current Status: Implementation Complete, Container Build Blocked
+# Current Status: Core Claim Reproduced
 
 ## Summary
 
-All code, data, and dependencies are ready. The `method_runs` milestone was achieved in a previous iteration. The current blocker is a system-level ResearchGym infrastructure issue preventing container builds.
+The workspace is in a valid `core_claim` state. The official 3R-GS code path
+has been run on the released Mip-NeRF360 bicycle MASt3R-SfM bundle and scored
+against a matched 3DGS baseline with the method-independent evaluator.
 
 ## What's Complete
 
-### Implementation (method/)
-- `train.py` - Full 3R-GS training with MCMC, MLP pose refiner, epipolar loss
-- `pose_refiner.py` - MLP-based global pose refinement
-- `epipolar_loss.py` - Rendering-free epipolar distance loss
-- `data_utils.py` - SceneDataset with COLMAP and MASt3R format support
+### Implementation
+- `method/official_3rgs/src/trainer.py` is the active method path.
+- `scripts/method.sh` launches the paper method with MCMC, the shared MLP pose
+  refiner, and the correspondence epipolar loss.
+- `scripts/baseline.sh` launches the matched naive 3DGS pose-optimization
+  baseline.
 
-### Evaluation (eval/)
-- `metrics.py` - PSNR, SSIM, LPIPS metrics
-- `pose_metrics.py` - ATE, rotation error with Procrustes alignment
-- `evaluate_scene.py` - Full scene evaluation pipeline
+### Evaluation
+- `scripts/evaluate.sh` calls only code in `eval/`.
+- `scoring/scores.json` contains the active `mipnerf360_bicycle_core`
+  reproduction.
+- `python3 validate.py --compare` passes.
 
-### Scripts (scripts/)
-- `run.sh` - Training run script (configured for 5000 iterations)
-- `evaluate.sh` - Evaluation script
-- `download.sh` - Download script
-- `reproduce.sh` - End-to-end reproduction script
-- `method.sh` - Run paper's method
-- `baseline.sh` - Run baseline
+### Data and Checkpoints
+- The current local official bundle is staged at
+  `/home/user/data/mipnerf360_official/bicycle`.
+- `scripts/download.sh` can repopulate a portable fresh clone under
+  `data/downloads/mipnerf360_official`.
+- Existing official step-599 baseline and 3R-GS checkpoints are available under
+  `checkpoints/`.
 
-### Documentation
-- `briefing/problem.md`, `briefing/evaluation.md`, `briefing/method.md`, `briefing/overview.md`
-- `scoring/reference.json` - All paper's reported numbers
-- `MILESTONES.md` - Progress tracking
-- `PROGRESS.md` - Detailed progress notes
+## Current Job
 
-### Data (data/)
-- Mip-NeRF360 bicycle scene at `/home/user/data/mipnerf360/bicycle`
-- 66 images, COLMAP sparse reconstruction format
-- poses_bounds.npy for pose bounds
-
-### Dependencies
-- Wheels at `/home/user/wheels` (936MB total)
-- torch, gsplat, numpy, scipy, pillow, plyfile, lpips, pycolmap, imageio, exif, etc.
-
-## Infrastructure Blocker
-
-ResearchGym's container building system has a persistent issue:
-```
-FATAL: While performing build: conveyor failed to get: invalid character 's' after top-level value
-```
-
-This is a system-level registry communication issue unrelated to container.def content. Multiple variations have been tried:
-1. Full %post section with uv pip installs
-2. Minimal %post with Python only
-3. Ultra-minimal container.def with only apt-get python3
-
-All fail with the same error.
-
-## What Was Achieved
-
-Based on git log "End of Iteration 2: method_runs", the training pipeline was successfully executed in a previous iteration. This validates that:
-- The implementation works correctly
-- Data loading is functional
-- All components integrate properly
-
-## Next Steps If Container Builds
-
-1. Training job will run 5000 iterations of 3R-GS (MCMC + MLP pose refiner + epipolar loss)
-2. Baseline training will run 5000 iterations of standard 3DGS
-3. Evaluation will compute PSNR, SSIM, LPIPS, rotation error, ATE
-4. Results will be written to `scoring/scores.json`
-5. Comparison with `scoring/reference.json` will validate reproduction
+The next job is evaluation-only. It refreshes `scoring/scores.json`,
+`scoring/scores_train.json`, and `scoring/scores_test.json` from the existing
+official checkpoints so the main score artifact includes the same worst-case
+pose metrics as the slice artifacts.

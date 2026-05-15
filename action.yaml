@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
-gpus: 0
-test: false
+action: submit
+gpus: 1
+test: true
 milestone: core_claim
-notes: "Core claim reproduced on the released Mip-NeRF360 bicycle scene; environment packaged and validation passes."
+notes: "Evaluation-only refresh of scoring/scores.json and train/test slice score artifacts from existing official bicycle checkpoints; expected to preserve core_claim and add current worst-case pose metrics to the main score artifact."
