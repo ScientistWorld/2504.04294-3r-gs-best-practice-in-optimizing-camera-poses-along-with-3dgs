@@ -1,5 +1,8 @@
-action: done
-gpus: 0
-milestone: core_claim
+# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
+# Do NOT sleep, poll, or wait for jobs. The system reads this file
+# only after your turn ends. Sleeping blocks the entire pipeline.
+action: pending
+gpus: 1
 test: false
-notes: "Alternating-view split; 7 train metrics and 7 test metrics for mipnerf360_bicycle_core; rendering metrics show a meaningful train/test gap while pose constraints stay shared on recovered train poses; rejected attempted held-out pose metrics as unstable, method-invariant artifacts and removed them from scoring."
+milestone: core_claim
+notes: ""
