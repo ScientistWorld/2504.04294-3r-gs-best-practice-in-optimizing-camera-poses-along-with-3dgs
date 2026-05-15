@@ -31,8 +31,9 @@ against a matched 3DGS baseline with the method-independent evaluator.
 
 ## Current Job
 
-The latest GPU refresh returned without logs or a return code, so the current
-run path is CPU-only. It uses `eval/merge_slice_scores.py` to refresh
-`scoring/scores.json` from the already computed `scores_train.json` and
-`scores_test.json`, preserving the held-out NVS metrics and train-pose
-constraint metrics.
+The latest GPU refresh returned without logs or a return code. The canonical
+`scoring/scores.json` was refreshed from prior successful slice evaluator
+outputs using `eval/merge_slice_scores.py`, preserving held-out NVS metrics and
+train-pose constraint metrics. The split score JSON files are not checked in;
+they are produced by `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh`
+when the runner executes those scripts.

@@ -15,7 +15,7 @@
 
 ### [2026-05-15 00:00] - core_claim
 - Recovered the train/test evaluator artifacts after a silent GPU refresh returned without logs or a return code.
-- Added a CPU-only merge path and confirmed `python3 validate.py --compare` passes with the canonical score artifact.
+- Added a CPU-only merge path, refreshed the canonical score artifact, and left split score files to be produced by the runner scripts.
 
 ## Stop Justification
 - Completed at milestone `core_claim`: the official 3R-GS code path was run and

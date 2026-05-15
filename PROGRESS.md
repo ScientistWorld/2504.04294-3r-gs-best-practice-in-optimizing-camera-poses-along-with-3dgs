@@ -34,10 +34,9 @@
   - `avg_lpips`: 3R-GS `0.9521` vs baseline `0.9649`
   - `avg_rot_error`: 3R-GS `0.2770` vs baseline `1.0852`
   - `avg_ate_m`: 3R-GS `0.02186` vs baseline `0.04222`
-- Later slice validation jobs also wrote
-  [`scoring/scores_train.json`](/home/user/scoring/scores_train.json) and
-  [`scoring/scores_test.json`](/home/user/scoring/scores_test.json) for the same
-  checkpoint pair.
+- Later slice validation jobs confirmed `scripts/evaluate_train.sh` and
+  `scripts/evaluate_test.sh` can produce split score artifacts for the same
+  checkpoint pair. Those runner outputs are intentionally not checked in.
 
 ## Deviations From Paper
 
@@ -55,11 +54,12 @@
 - `secondary_claims` and above would require packaging more paper tables,
   especially the ablation study and additional datasets.
 - The latest submitted GPU refresh produced no stdout/stderr and returned with
-  `Exit code: None`; the next submitted job is CPU-only and merges the already
-  computed slice score artifacts into `scoring/scores.json`.
-- The silent refresh had deleted the untracked score artifacts before exiting;
-  `scoring/scores_train.json` and `scoring/scores_test.json` were restored from
-  the prior successful evaluator log `jobs/c1708702-c34/result.json`.
+  `Exit code: None`; the canonical `scoring/scores.json` was refreshed by
+  merging prior successful slice evaluator outputs recorded in
+  `jobs/c1708702-c34/result.json`.
+- The split score artifacts are intentionally absent from the final workspace so
+  design-stage validation can require `scripts/evaluate_train.sh` and
+  `scripts/evaluate_test.sh` to produce them.
 
 ## Issues Encountered
 

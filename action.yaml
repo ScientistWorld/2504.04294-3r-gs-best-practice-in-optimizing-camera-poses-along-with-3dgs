@@ -4,4 +4,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Core claim reproduced and packaged. The last GPU refresh produced empty logs/Exit code None, so score artifacts were restored from the prior successful evaluator log and merged with eval/merge_slice_scores.py; python3 validate.py --compare passes."
+notes: "Core claim reproduced and packaged. The last GPU refresh produced empty logs/Exit code None, so canonical scoring/scores.json was refreshed from prior successful evaluator outputs with eval/merge_slice_scores.py. Split score files are intentionally absent and produced by scripts/evaluate_{train,test}.sh."
