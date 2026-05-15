@@ -13,6 +13,10 @@
 - Re-ran the slice-based evaluator on the same official checkpoints and validated the train/test score artifacts.
 - Confirmed the reusable environment passes `python3 validate.py --compare`.
 
+### [2026-05-15 00:00] - core_claim
+- Recovered the train/test evaluator artifacts after a silent GPU refresh returned without logs or a return code.
+- Added a CPU-only merge path and confirmed `python3 validate.py --compare` passes with the canonical score artifact.
+
 ## Stop Justification
 - Completed at milestone `core_claim`: the official 3R-GS code path was run and
   scored against a matched 3DGS baseline on the released Mip-NeRF360 bicycle

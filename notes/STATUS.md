@@ -31,7 +31,8 @@ against a matched 3DGS baseline with the method-independent evaluator.
 
 ## Current Job
 
-The next job is evaluation-only. It refreshes `scoring/scores.json`,
-`scoring/scores_train.json`, and `scoring/scores_test.json` from the existing
-official checkpoints so the main score artifact includes the same worst-case
-pose metrics as the slice artifacts.
+The latest GPU refresh returned without logs or a return code, so the current
+run path is CPU-only. It uses `eval/merge_slice_scores.py` to refresh
+`scoring/scores.json` from the already computed `scores_train.json` and
+`scores_test.json`, preserving the held-out NVS metrics and train-pose
+constraint metrics.

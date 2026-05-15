@@ -18,6 +18,8 @@
 - The reproduction launcher now accepts either the current workspace-staged
   official bundle at `data/mipnerf360_official/bicycle` or a freshly downloaded
   portable bundle at `data/downloads/mipnerf360_official/bicycle`.
+- `eval/merge_slice_scores.py` can refresh the canonical `scoring/scores.json`
+  from the existing train/test evaluator outputs without rerunning rendering.
 
 ## Results Achieved
 
@@ -52,9 +54,12 @@
   or completing a component ablation on the released scene.
 - `secondary_claims` and above would require packaging more paper tables,
   especially the ablation study and additional datasets.
-- The next submitted job is evaluation-only: it refreshes `scoring/scores.json`
-  from the existing official checkpoints so the main score artifact includes the
-  current worst-case pose constraint metrics (`max_rot_error`, `max_ate_m`).
+- The latest submitted GPU refresh produced no stdout/stderr and returned with
+  `Exit code: None`; the next submitted job is CPU-only and merges the already
+  computed slice score artifacts into `scoring/scores.json`.
+- The silent refresh had deleted the untracked score artifacts before exiting;
+  `scoring/scores_train.json` and `scoring/scores_test.json` were restored from
+  the prior successful evaluator log `jobs/c1708702-c34/result.json`.
 
 ## Issues Encountered
 
