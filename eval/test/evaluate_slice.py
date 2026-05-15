@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 SLICE_TEST_FILE = Path(__file__).with_name("images_test.txt")
@@ -31,6 +33,40 @@ def _symlink_or_copy(src: Path, dst: Path) -> None:
             shutil.copy2(src, dst)
 
 
+def _read_stems(path: Path) -> list[str]:
+    with path.open("r") as f:
+        return [line.strip() for line in f if line.strip()]
+
+
+def _write_sliced_test_poses(scene_dir: Path, tmp_dir: Path) -> None:
+    """Keep official test-pose rows aligned after replacing images_test.txt."""
+    full_test_list = scene_dir / "images_test.txt"
+    full_test_poses = scene_dir / "pose_gt_test.npy"
+    if not full_test_list.exists() or not full_test_poses.exists():
+        return
+
+    full_stems = _read_stems(full_test_list)
+    slice_stems = _read_stems(SLICE_TEST_FILE)
+    stem_to_idx = {stem: idx for idx, stem in enumerate(full_stems)}
+
+    missing = [stem for stem in slice_stems if stem not in stem_to_idx]
+    if missing:
+        raise ValueError(
+            "Test slice references images not present in the scene's official "
+            f"test split: {missing[:5]}"
+        )
+
+    poses = np.load(full_test_poses)
+    if len(poses) != len(full_stems):
+        raise ValueError(
+            f"pose_gt_test.npy has {len(poses)} poses but images_test.txt has "
+            f"{len(full_stems)} entries in {scene_dir}."
+        )
+
+    sliced = poses[[stem_to_idx[stem] for stem in slice_stems]]
+    np.save(tmp_dir / "pose_gt_test.npy", sliced)
+
+
 def build_slice_scene(scene_dir: Path) -> Path:
     if not scene_dir.exists():
         raise FileNotFoundError(f"Scene directory not found: {scene_dir}")
@@ -39,9 +75,10 @@ def build_slice_scene(scene_dir: Path) -> Path:
 
     tmp_dir = Path(tempfile.mkdtemp(prefix="3rgs_eval_test_"))
     for child in scene_dir.iterdir():
-        if child.name == "images_test.txt":
+        if child.name in {"images_test.txt", "pose_gt_test.npy"}:
             continue
         _symlink_or_copy(child, tmp_dir / child.name)
+    _write_sliced_test_poses(scene_dir, tmp_dir)
     shutil.copy2(SLICE_TEST_FILE, tmp_dir / "images_test.txt")
     return tmp_dir
 

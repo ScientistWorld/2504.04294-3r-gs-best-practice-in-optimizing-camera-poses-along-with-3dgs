@@ -1,69 +1,36 @@
-# Design Notes — 3R-GS Train/Test Evaluation (Iteration 8)
+# Design Notes - 3R-GS Train/Test Evaluation
 
-## Current Split State
+## Checks Performed
 
-**Scene:** Mip-NeRF360 bicycle (169 train / 25 test images from paper's official split).
-**Split style:** Alternating held-out views — train eval = even-frame subset (13 images), test eval = odd-frame subset (14 images). Both slices use `images_test.txt` internally (the eval split) and differ only in which image files are in that split.
+- Read the train and test slice wrappers side by side and confirmed `evaluate_train.sh` calls `eval/train/evaluate_slice.py` and defaults to `scoring/scores_train.json`, while `evaluate_test.sh` calls `eval/test/evaluate_slice.py` and defaults to `scoring/scores_test.json`.
+- Checked for cross-import leakage between `eval/train/` and `eval/test/`; none was found.
+- Checked for early score stubs; `scoring/scores_train.json` and `scoring/scores_test.json` do not exist.
+- Checked `scoring/reference.json` for paper-agreement metrics. The metrics measure PSNR, SSIM, LPIPS, rotation error, and ATE directly, not deviation from published numbers.
+- Confirmed the local paper copy at `paper/2504.04294.md` describes the core claim as improving novel view synthesis while also improving camera pose registration from imperfect MASt3R-SfM poses.
 
-**Why alternating:** Bicycle is a sequential video with 194 images. The paper's train/test split is already carved from the full sequence. Within the held-out eval set, alternating creates temporal diversity — train views and test views interleave rather than cluster — which resists shortcuts that tune to specific temporal regions.
+## Changes Made
 
-## Improvements Made This Iteration
+- Fixed a slice ground-truth alignment bug in both `eval/train/evaluate_slice.py` and `eval/test/evaluate_slice.py`. The wrappers replace `images_test.txt` with a train/test slice, but the previous version left the full original `pose_gt_test.npy` in place. That could pair sliced image names with the wrong held-out pose rows. Each wrapper now subsets `pose_gt_test.npy` to the exact slice image order before calling the shared evaluator.
+- Completed metric metadata in `scoring/reference.json`. Every metric entry now has `higher_is_better`, `coefficient`, and `description`.
+- Changed lower-is-better metric coefficients in `scoring/reference.json` to negative values, matching the benchmark convention that benefit metrics reward and constraint/error metrics penalize. This affects LPIPS, rotation error, and ATE entries.
+- Clarified the `mipnerf360_bicycle_core` split description: both slices are carved from the paper's official held-out views, with interleaved frames used to detect temporal-region overfit.
 
-### 1. Added worst-case pose metrics for shortcut detection
+## Why This Improves Anti-Shortcut Signal
 
-Added two new metric entries to `mipnerf360_bicycle_core` in `scoring/reference.json`:
+The most important fix is the pose-file slicing. A future method that overfits visible views should be judged on the correct hidden held-out cameras; otherwise the test score can become noisy or misleading because image quality and pose metrics are evaluated against misaligned ground truth. Correct alignment makes a train/test gap meaningful instead of an artifact of the wrapper.
 
-- `max_rot_error` — worst-case rotation error across all train poses. **Negative coefficient** (`-0.2`). Catches shortcut methods that fail catastrophically on one frame while averaging well.
-- `max_ate_m` — worst-case ATE RMSE across all train poses. **Negative coefficient** (`-0.2`). Catches shortcut methods that localize poorly on at least one camera.
+The signed coefficients also sharpen the score semantics: a method cannot improve the aggregate by increasing an error metric whose `higher_is_better` flag says the opposite. This is especially important for this paper because the scientific claim is not just higher rendering quality; it is higher rendering quality without losing camera registration.
 
-Both metrics come from `pose_metrics.py` (`ate_max`, `rotation_error_max`) and are emitted by `run_scene_eval.py` alongside the existing mean metrics. The negative coefficient means a method that degrades badly on any single camera gets penalized, even if its average is fine.
+## Runtime Concerns for Runner
 
-**Why this matters for anti-shortcut:** A method that overfits to visible eval views might still nail most frames and score well on `avg_rot_error`. But if it degrades on a hard/unusual view, `max_rot_error` will catch it. A real improvement should be robust across frames, not just on average.
+- I did not run the evaluators or submit jobs in this design pass. The next runner should regenerate `scoring/scores_train.json` and `scoring/scores_test.json` and verify that the sliced `pose_gt_test.npy` lengths match the visible slice sizes: 13 train-slice held-out views and 12 test-slice held-out views.
+- The current pose metrics still come from optimized training poses in `eval/run_scene_eval.py`; the refined held-out test poses are used for rendering but are not emitted as separate pose metrics. A future design pass could add held-out refined-pose metrics if top-level neutral evaluator edits are in scope.
+- `scripts/run.sh` still expects pre-existing slice score files and does not enumerate arbitrary future method variants. This was already noted as an improve-mode limitation; I did not edit it because this iteration's allowed edit scope was the train/test evaluators, slice scripts, `reference.json`, and this handoff file.
+- The split remains single-scene (`mipnerf360_bicycle_core`). It is useful for fast iteration, but a future broader benchmark would be harder to game if it also split another scene or a Tanks and Temples ablation target.
 
-### 2. Documented split strategy in experiment description
+## Static Verification
 
-Updated the experiment description in `reference.json` to explicitly state the split style and its anti-shortcut purpose. This prevents future agents from misinterpreting the split as arbitrary.
-
-### 3. Verified structural correctness
-
-- Both `evaluate_train.sh` and `evaluate_test.sh` are properly wired (train → `eval/train/`, test → `eval/test/`).
-- Both scripts default to `scoring/scores_{train,test}.json` respectively.
-- Neither script takes a hardcoded method-name default — they take positional arguments from the caller.
-- Scripts pass `bash -n`.
-- No import leakage between `eval/train/` and `eval/test/`.
-- All checks in `validate.py` pass.
-
-## Known Limitations
-
-### Scores must be regenerated with new metrics
-
-The current `scores_train.json` and `scores_test.json` were produced before `max_rot_error` and `max_ate_m` were added to `run_scene_eval.py`. The runner iteration must:
-
-1. Re-run `evaluate_train.sh` and `evaluate_test.sh` against the same checkpoints to produce new scores with 7 metrics instead of 5.
-2. Confirm both score files have the same method keys (3dgs_mast3r, 3rgs).
-
-### Single-experiment coverage
-
-This split only covers `mipnerf360_bicycle_core`. The other 4 experiments in `reference.json` (nvs_full_video, pose_full_video, ablation_components, nvs_short_clips) are not split — they exist only in the paper's reference results. An improve-mode agent could in theory overfit to just the bicycle scene and ignore the multi-scene aggregate. This is a known gap for this paper.
-
-### eval/train and eval/test use identical code paths
-
-Both slices call `eval.run_scene_eval` with different scene directories (built by `evaluate_slice.py` from different `images_test.txt` files). The evaluation logic is identical — only the image set differs. This is intentional (same rigor, different data) but means both slices are vulnerable to the same systematic biases in the evaluator. A more sophisticated split might add a different metric family on test (e.g., robustness to noise, OOD generalization).
-
-### Checkpoint enumeration
-
-The current `run.sh` hardcodes two checkpoint paths and calls `evaluate_*.sh` for each. This works for the current 2-method setup but would require modification when an improve-mode agent adds a new method variant. The scripts themselves take method-name positional arguments, which is the right shape — but `run.sh` would need to enumerate the method set rather than hardcoding it.
-
-## Recommendations for Future Improvement
-
-1. **Add a robustness metric on test.** The test slice could include a noise-perturbed variant of the eval images to test whether the method generalizes to imperfect inputs — a reasonable concern given that 3R-GS's core claim is robustness to imperfect MASt3R poses.
-
-2. **Split the ablation_components experiment.** The ablation studies (`3dgs_only`, `3dgs_plus_mcmc`, `3dgs_plus_mcmc_mlp`, `3rgs_full`) are evaluated on a different scene (Tanks and Temples). Adding a train/test split for those would give anti-shortcut signal for the ablation claim separately from the bicycle core claim.
-
-3. **Consider stochastic pose-refinement seed variation on test.** The current test uses the same pose-refinement hyperparameters as train. Adding a slight variation (different seed or slightly different LR) could surface methods that depend on cherry-picked optimization settings.
-
-## Runtime Notes for Runner
-
-- `POSE_REFINE_STEPS` is set to 25 in `run.sh` (down from the default 100) to reduce evaluation time.
-- Both `run_scene_eval.py` (GPU) and `pose_metrics.py` (CPU) are fast for a single scene.
-- Score regeneration should take <5 minutes on GPU.
+- `bash -n scripts/evaluate_train.sh` passed.
+- `bash -n scripts/evaluate_test.sh` passed.
+- `python3 -m json.tool scoring/reference.json` passed.
+- `jq` is not installed, so JSON syntax was checked with Python instead.

@@ -5,9 +5,9 @@
       "weight": 0.40,
       "primary_metric": "avg_psnr",
       "metrics": {
-        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
-        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5},
-        "avg_lpips": {"higher_is_better": false, "coefficient": 0.5}
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0, "description": "Mean PSNR (dB) across held-out novel views; this is the paper's headline rendering-quality metric."},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5, "description": "Mean SSIM across held-out novel views; this rewards structural image fidelity beyond pixel error."},
+        "avg_lpips": {"higher_is_better": false, "coefficient": -0.5, "description": "Mean LPIPS across held-out novel views; this penalizes perceptual image artifacts."}
       },
       "results": {
         "3dgs_mast3r": {
@@ -25,8 +25,8 @@
       "weight": 0.20,
       "primary_metric": "avg_rot_error",
       "metrics": {
-        "avg_rot_error": {"higher_is_better": false, "coefficient": 1.0},
-        "avg_ate_m": {"higher_is_better": false, "coefficient": 0.5}
+        "avg_rot_error": {"higher_is_better": false, "coefficient": -1.0, "description": "Mean camera rotation error in degrees; this penalizes methods that improve rendering while degrading camera registration."},
+        "avg_ate_m": {"higher_is_better": false, "coefficient": -0.5, "description": "Absolute trajectory error RMSE in meters; this penalizes translation drift after alignment."}
       },
       "results": {
         "3dgs_mast3r": {
@@ -44,11 +44,11 @@
       "weight": 0.15,
       "primary_metric": "avg_psnr",
       "metrics": {
-        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
-        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5},
-        "avg_lpips": {"higher_is_better": false, "coefficient": 0.5},
-        "avg_rot_error": {"higher_is_better": false, "coefficient": 0.5},
-        "avg_ate_m": {"higher_is_better": false, "coefficient": 0.3}
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0, "description": "Mean PSNR (dB) for the ablation setting; this measures the benefit of each component on rendering quality."},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5, "description": "Mean SSIM for the ablation setting; this tracks structural image fidelity."},
+        "avg_lpips": {"higher_is_better": false, "coefficient": -0.5, "description": "Mean LPIPS for the ablation setting; this penalizes perceptual artifacts."},
+        "avg_rot_error": {"higher_is_better": false, "coefficient": -0.5, "description": "Mean camera rotation error in degrees; this keeps ablation improvements tied to better registration."},
+        "avg_ate_m": {"higher_is_better": false, "coefficient": -0.3, "description": "Absolute trajectory error RMSE in meters; this tracks translation accuracy for each component."}
       },
       "results": {
         "3dgs_only": {
@@ -78,9 +78,9 @@
       "weight": 0.10,
       "primary_metric": "avg_psnr",
       "metrics": {
-        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0},
-        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5},
-        "avg_lpips": {"higher_is_better": false, "coefficient": 0.5}
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0, "description": "Mean PSNR (dB) on short clips; this measures rendering quality under the paper's scarce-view regime."},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.5, "description": "Mean SSIM on short clips; this rewards structural fidelity in the scarce-view regime."},
+        "avg_lpips": {"higher_is_better": false, "coefficient": -0.5, "description": "Mean LPIPS on short clips; this penalizes perceptual artifacts that PSNR may miss."}
       },
       "results": {
         "barf": {
@@ -102,17 +102,17 @@
       }
     },
     "mipnerf360_bicycle_core": {
-      "description": "Single-scene core claim on the Mip-NeRF360 bicycle scene using the paper's Table 1 and Table 2 per-scene numbers. This anchors the minimum reproduction against a concrete paper row rather than the full 12-scene average. Train/test split: alternating held-out views (even-indexed frames = train eval, odd-indexed frames = test eval). Both slices use the same 5-image pose refinement; test catches methods that overfit to specific temporal regions.",
+      "description": "Single-scene core claim on the Mip-NeRF360 bicycle scene using the paper's Table 1 and Table 2 per-scene numbers. This anchors the minimum reproduction against a concrete paper row rather than the full 12-scene average. Train/test split: alternating official held-out views (visible train slice = every other held-out frame, hidden test slice = the interleaved held-out frames). Both slices use the same pose-refinement protocol; test catches methods that overfit to specific temporal regions.",
       "weight": 0.15,
       "primary_metric": "avg_psnr",
       "metrics": {
-        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0, "description": "Mean PSNR (dB) across eval views — paper's headline metric (Table 1)."},
-        "avg_ssim": {"higher_is_better": true, "coefficient": 0.4, "description": "Mean SSIM across eval views — measures structural fidelity."},
-        "avg_lpips": {"higher_is_better": false, "coefficient": 0.4, "description": "Mean LPIPS across eval views — perceptual quality gap."},
-        "avg_rot_error": {"higher_is_better": false, "coefficient": 0.6, "description": "Mean rotation error (degrees) on train poses — paper's Table 2 headline."},
-        "avg_ate_m": {"higher_is_better": false, "coefficient": 0.4, "description": "Mean ATE RMSE (meters) on train poses — paper's Table 2 supporting metric."},
-        "max_rot_error": {"higher_is_better": false, "coefficient": -0.2, "description": "Worst-case rotation error (degrees) across all train poses — catches shortcut methods that fail catastrophically on a single frame while averaging well."},
-        "max_ate_m": {"higher_is_better": false, "coefficient": -0.2, "description": "Worst-case ATE RMSE (meters) across all train poses — catches shortcut methods that localize poorly on at least one camera."}
+        "avg_psnr": {"higher_is_better": true, "coefficient": 1.0, "description": "Mean PSNR (dB) across eval views; this is the core rendering-quality benefit metric."},
+        "avg_ssim": {"higher_is_better": true, "coefficient": 0.4, "description": "Mean SSIM across eval views; this catches structural degradation that can be hidden by PSNR alone."},
+        "avg_lpips": {"higher_is_better": false, "coefficient": -0.4, "description": "Mean LPIPS across eval views; this penalizes perceptual artifacts and texture shortcuts."},
+        "avg_rot_error": {"higher_is_better": false, "coefficient": -0.6, "description": "Mean rotation error in degrees on optimized training poses; this enforces the registration side of the paper's claim."},
+        "avg_ate_m": {"higher_is_better": false, "coefficient": -0.4, "description": "Mean ATE RMSE in meters on optimized training poses; this catches translation drift while rendering quality improves."},
+        "max_rot_error": {"higher_is_better": false, "coefficient": -0.2, "description": "Worst-case rotation error in degrees across optimized training poses; this catches localized pose failures hidden by the mean."},
+        "max_ate_m": {"higher_is_better": false, "coefficient": -0.2, "description": "Worst-case ATE RMSE in meters across optimized training poses; this catches catastrophic localization failures on individual cameras."}
       },
       "results": {
         "3dgs_mast3r": {
