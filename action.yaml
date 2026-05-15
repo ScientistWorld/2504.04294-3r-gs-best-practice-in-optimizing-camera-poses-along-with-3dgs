@@ -1,7 +1,9 @@
-# Finalized reproduction package. The environment validates locally and no
-# further compute is needed for the reached milestone.
-action: done
+# This iteration writes files only — do NOT submit compute jobs.
+# Once you set action to 'done', STOP immediately.
+# Do NOT sleep, poll, or wait. The system reads this file
+# only after your turn ends.
+action: pending
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Core claim reproduced and packaged. The last GPU refresh produced empty logs/Exit code None, so canonical scoring/scores.json was refreshed from prior successful evaluator outputs with eval/merge_slice_scores.py. Split score files are intentionally absent and produced by scripts/evaluate_{train,test}.sh."
+notes: ""
