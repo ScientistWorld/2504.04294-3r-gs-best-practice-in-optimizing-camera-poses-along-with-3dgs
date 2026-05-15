@@ -18,6 +18,4 @@
 - Added a CPU-only merge path, refreshed the canonical score artifact, and left split score files to be produced by the runner scripts.
 
 ## Stop Justification
-- Completed at milestone `core_claim`: the official 3R-GS code path was run and
-  scored against a matched 3DGS baseline on the released Mip-NeRF360 bicycle
-  MASt3R-SfM bundle.
+- Completed at milestone `core_claim`.
