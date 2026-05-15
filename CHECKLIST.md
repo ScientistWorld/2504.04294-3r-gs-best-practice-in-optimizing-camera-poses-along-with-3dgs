@@ -33,6 +33,7 @@ Check off items as you complete them. Order doesn't matter.
 ## Data
 - [x] Dataset acquired in `data/`
 - [x] Prepared pseudo-MASt3R export created for `bicycle`
+- [x] Official released MASt3R-SfM bicycle bundle staged in `data/downloads/`
 
 ## Milestones
 - [x] `method_runs` — code path prepared and job ready

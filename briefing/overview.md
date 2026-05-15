@@ -13,5 +13,5 @@
 
 - **Novel View Synthesis**: 3R-GS achieves PSNR improvements of 2-5 dB over baseline 3DGS with identical MASt3R-SfM camera poses (e.g., Truck: 24.82 vs 20.91 PSNR on Tanks and Temples)
 - **Camera Pose Estimation**: 3R-GS reduces rotation error by 3-5x compared to 3DGS with camera optimization (e.g., Truck: 0.16° vs 0.83° rotation error)
-- **Robustness**: 3R-GS succeeds on scenes where CF-3DGS fails entirely (e.g., Meetingroom, Barn), demonstrating robustness to imperfect initialization
+- **Robustness**: 3R-GS succeeds on full-video scenes where CF-3DGS fails entirely (e.g., Meetingroom), demonstrating robustness to imperfect initialization
 - **Efficiency**: Single-GPU training on RTX 4090 (24GB), comparable computational overhead to standard 3DGS

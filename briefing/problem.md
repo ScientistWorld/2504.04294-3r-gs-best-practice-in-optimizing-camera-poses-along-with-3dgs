@@ -19,7 +19,7 @@ A successful solution must achieve:
 ## What is NOT in Scope
 
 This problem focuses on the joint optimization of camera poses and 3D representations from images. It does not cover:
-- Methods requiring known camera poses as input
+- Methods requiring accurate or ground-truth camera poses as input rather than imperfect initialization
 - Dynamic scene reconstruction
 - Real-time rendering applications
 - Other 3D representations (NeRF, mesh, point cloud) as the primary output

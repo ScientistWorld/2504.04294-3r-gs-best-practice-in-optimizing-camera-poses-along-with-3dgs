@@ -2,343 +2,61 @@
 
 ## What Works
 
-- The workspace is now ready to probe the paper's component contributions on
-  the same official bicycle scene that already supports `core_claim`:
-  - [`scripts/method.sh`](/home/user/scripts/method.sh) now exposes the
-    official trainer's three key switches at the shell level: densification
-    strategy (`default` vs `mcmc`), pose optimizer (`sfm` vs `mlp`), and
-    correspondence epipolar loss on/off
-  - [`scripts/run.sh`](/home/user/scripts/run.sh) now has an
-    `ablation_components` job mode that reuses the finished official baseline
-    and full 3R-GS checkpoints, trains only the missing `3dgs_plus_mcmc` and
-    `3dgs_plus_mcmc_mlp` variants when needed, and then scores all four rows
-    into the paper-aligned `ablation_components` experiment
-  - the same job can also rescore `mipnerf360_bicycle_core` from the reused
-    baseline/full checkpoints so the main on-disk benchmark result is retained
-- The minimum official reproduction now supports the paper's central claim on a
-  released real-scene benchmark:
-  - job [`da685a88-20c`](/home/user/jobs/da685a88-20c/stdout.log) rescored the
-    released-bundle `bicycle` step-599 checkpoints after the pose-alignment fix
-    and wrote the current [`scoring/scores.json`](/home/user/scoring/scores.json)
-  - on `mipnerf360_bicycle_core`, 3R-GS now improves over the matched baseline
-    on every scored metric:
-    `avg_psnr` 13.06 vs 12.41,
-    `avg_ssim` 0.452 vs 0.369,
-    `avg_lpips` 0.952 vs 0.965,
-    `avg_rot_error` 0.277 vs 1.085,
-    `avg_ate_m` 0.0219 vs 0.0422
-  - this uses the paper's actual released method path and the released
-    MASt3R-SfM input bundle rather than the earlier pseudo-scene substitute
-- The official-scene evaluation stack is now internally consistent:
-  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) accepts both
-    the older prepared-scene JSON layout and the released official scene layout
-  - [`eval/pose_metrics.py`](/home/user/eval/pose_metrics.py) now computes
-    rotation error after the same Procrustes alignment used for ATE, which
-    removes the earlier false 86-degree rotation penalty while keeping the pose
-    comparison method-independent
-
-- The workspace now has the paper's released MASt3R-SfM input bundle for
-  Mip-NeRF360 bicycle staged locally instead of relying only on the synthetic
-  substitute:
-  - [`scripts/download.sh`](/home/user/scripts/download.sh) now downloads the
-    official `MipNeRF360.tar.gz` archive from the 3R-GS Google Drive release
-    and extracts it into a writable local cache under
-    `/home/user/data/mipnerf360_official`
-  - because the released archive contains MASt3R outputs and split/pose files
-    but not the raw images or sparse COLMAP tree, the script now also symlinks
-    `images`, `images_2`, `images_4`, `images_8`, `sparse`, and
-    `poses_bounds.npy` from the already available raw bicycle scene
-  - [`scripts/run.sh`](/home/user/scripts/run.sh) and
-    [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now prefer this
-    official scene layout when present and fall back to the pseudo-prepared
-    scene only when official assets are unavailable
-- The latest evaluation-only retry rules out earlier stopping as the fix for
-  the pseudo-scene failure:
-  - job [`8976774d-a37`](/home/user/jobs/8976774d-a37/stdout.log) evaluated the
-    saved `ckpt_279_rank0.pt` pair and wrote real numbers into
-    [`scoring/scores.json`](/home/user/scoring/scores.json)
-  - the step-279 method remains worse than the baseline on all reported
-    metrics for the pseudo benchmark (`avg_psnr` 9.31 vs 13.87,
-    `avg_ssim` 0.004 vs 0.262, `avg_lpips` 1.007 vs 0.962,
-    `avg_rot_error` 13.90 vs 4.79, `avg_ate_m` 0.387 vs 0.274)
-  - this makes the synthetic initialization regime the main fidelity gap, so
-    the next run is intentionally moved onto the released MASt3R-SfM bundle
-    rather than continuing to tune checkpoints on the pseudo scene
-- The completed 1200-step fair rerun is now documented as a real negative
-  reproduction result rather than an unverified suspicion:
-  - job [`d59913bf-10d`](/home/user/jobs/d59913bf-10d/stdout.log) finished end
-    to end, evaluated both checkpoints, and overwrote
-    [`scoring/scores.json`](/home/user/scoring/scores.json) with real 1199-step
-    numbers
-  - the longer schedule helped the baseline modestly but hurt the official
-    3R-GS method badly on both rendering and pose metrics for the prepared
-    bicycle scene (`avg_psnr` 8.33 vs baseline 14.05, `avg_rot_error` 23.78 vs
-    baseline 4.79)
-  - the job log shows why this is worth following up on with checkpoint
-    selection rather than another blind retrain: the 3R-GS run densified to
-    105,256 Gaussians at step 1199, while the baseline stayed at 45,562
-  - [`scripts/run.sh`](/home/user/scripts/run.sh) now pivots to an
-    evaluation-only comparison of the saved `ckpt_279_rank0.pt` checkpoints so
-    the next submission can test whether an earlier training state preserves
-    the rendering gain without the late-training collapse
-- The first honest, fully validated score artifact now exists on disk:
-  - job [`1de1cda8-a01`](/home/user/jobs/1de1cda8-a01/stdout.log) completed
-    both evaluator passes and wrote real baseline and method scores into
-    [`scoring/scores.json`](/home/user/scoring/scores.json)
-  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now writes
-    only the metrics declared in
-    [`scoring/reference.json`](/home/user/scoring/reference.json), so
-    `python3 validate.py --compare` passes cleanly
-  - the current 600-step scaled run shows the official 3R-GS method improving
-    held-out rendering metrics over the baseline on the bicycle scene
-    (`avg_psnr` 14.14 vs 13.12, `avg_ssim` 0.274 vs 0.242, `avg_lpips`
-    0.9784 vs 0.9788)
-  - the same run still misses the paper's joint pose-quality claim because the
-    exported optimized train poses are worse than the baseline on both pose
-    metrics (`avg_rot_error` 21.17 vs 4.80, `avg_ate_m` 0.379 vs 0.274)
-- The next submission is therefore aimed at method quality rather than tooling:
-  - [`scripts/run.sh`](/home/user/scripts/run.sh) now defaults to a fair longer
-    rerun from scratch for both baseline and method (`NUM_ITERS=1200`,
-    `SKIP_BASELINE=0`, `SKIP_METHOD=0`) while still reusing the prepared scene
-  - the goal of the next job is to test whether the short 600-step schedule was
-    the reason the method failed to realize the paper's joint rendering-plus-pose
-    advantage
-- The latest retry confirms the repaired environment now gets back into the
-  evaluator on the compute node:
-  - job [`c1e58468-ea5`](/home/user/jobs/c1e58468-ea5/stderr.log) rebuilt the
-    container successfully, reused the prepared bicycle scene plus both
-    finished checkpoints, loaded LPIPS weights, and entered held-out scoring
-  - the next failure was a narrow evaluator API mismatch rather than a method
-    or packaging issue: [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
-    treated `LPIPSMetric` like a callable object even though the wrapper
-    exposes `.compute(...)`
-  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now calls
-    `lpips_metric.compute(...)` explicitly, and
-    [`eval/metrics.py`](/home/user/eval/metrics.py) now also implements
-    `LPIPSMetric.__call__` so either interface works
-  - lightweight validation now passes again:
-    `python3 -m py_compile eval/metrics.py eval/run_scene_eval.py`,
-    `bash -n scripts/run.sh scripts/evaluate.sh`, and
-    `python3 validate.py --compare`
+- The reproduction implements the paper's actual 3R-GS path rather than a
+  surrogate. [`scripts/method.sh`](/home/user/scripts/method.sh) runs the
+  official trainer with 3DGS-MCMC, the shared MLP pose refiner, and the global
+  correspondence epipolar loss. [`scripts/baseline.sh`](/home/user/scripts/baseline.sh)
+  runs the matched 3DGS baseline without those additions.
+- The workspace has the released Mip-NeRF360 bicycle MASt3R-SfM bundle staged
+  under `data/downloads/`, with raw image and COLMAP assets linked in by
+  [`scripts/download.sh`](/home/user/scripts/download.sh).
+- The reusable evaluator is method-independent: `eval/` does not import
+  `method/`, and [`scripts/evaluate.sh`](/home/user/scripts/evaluate.sh) reads
+  checkpoints and pose artifacts written by the method.
+- The environment builds and runs with the packaged CUDA/PyTorch/gsplat stack.
+  The latest successful validation was `python3 validate.py --compare`.
 
 ## Results Achieved
 
-- The highest justified milestone is `core_claim`.
-- The scored minimum reproduction is `mipnerf360_bicycle_core` in
+- Highest justified milestone: `core_claim`.
+- Scored experiment: `mipnerf360_bicycle_core` in
   [`scoring/scores.json`](/home/user/scoring/scores.json).
-- On that experiment, the reproduced paper method outperforms the matched
-  baseline on both benefit and constraint metrics:
-  - `avg_psnr`: `13.0578` vs `12.4068`
-  - `avg_ssim`: `0.4520` vs `0.3689`
-  - `avg_lpips`: `0.9521` vs `0.9649`
-  - `avg_rot_error`: `0.2770` vs `1.0852`
-  - `avg_ate_m`: `0.02186` vs `0.04222`
-- `python3 validate.py --compare` now passes with this score artifact and the
-  eval/method import-separation check.
+- Job [`da685a88-20c`](/home/user/jobs/da685a88-20c/stdout.log) evaluated the
+  released-bundle `bicycle` step-599 checkpoints and wrote the current main
+  score artifact:
+  - `avg_psnr`: 3R-GS `13.0578` vs baseline `12.4068`
+  - `avg_ssim`: 3R-GS `0.4520` vs baseline `0.3689`
+  - `avg_lpips`: 3R-GS `0.9521` vs baseline `0.9649`
+  - `avg_rot_error`: 3R-GS `0.2770` vs baseline `1.0852`
+  - `avg_ate_m`: 3R-GS `0.02186` vs baseline `0.04222`
+- Later slice validation jobs also wrote
+  [`scoring/scores_train.json`](/home/user/scoring/scores_train.json) and
+  [`scoring/scores_test.json`](/home/user/scoring/scores_test.json) for the same
+  checkpoint pair.
+
+## Deviations From Paper
+
+- The reproduction is scaled to one released real scene (`bicycle`) rather than
+  all Tanks and Temples, Mip-NeRF360, and DTU scenes.
+- Training is shortened and uses saved step-599 checkpoints because the
+  available GPU budget is limited.
+- Earlier pseudo-MASt3R data preparation remains in `data/` as a fallback, but
+  the claimed score uses the paper's released MASt3R-SfM bundle.
 
 ## What Remains
 
-- `core_claim_plus` would require reproducing the same effect on at least one
-  additional released scene or on an ablation setting from the paper.
-- The new ablation job still needs to finish before any higher milestone can be
-  claimed; this turn only prepared and submitted that wider experiment.
-- `secondary_claims` and above would require packaging more of the paper's
-  tables, especially the ablation comparisons and additional Mip-NeRF360,
-  Tanks and Temples, or DTU scenes.
-- The current reproduction is intentionally centered on one released official
-  scene because the available GPU budget is only 5 GPU-hours.
+- `core_claim_plus` would require reproducing the same effect on another scene
+  or completing a component ablation on the released scene.
+- `secondary_claims` and above would require packaging more paper tables,
+  especially the ablation study and additional datasets.
 
 ## Issues Encountered
 
-- The official method path required multiple environment and evaluator
-  compatibility fixes before checkpoints and scores could be produced
-  reliably.
-- The earlier pseudo-MASt3R prepared scene did not support the paper's claim:
-  both the 600-step and 1200-step runs could leave 3R-GS worse than the
-  baseline, so those results were retained as negative evidence rather than
-  used for milestone claims.
-- The core-claim result depends on the paper's released MASt3R-SfM bundle for
-  the Mip-NeRF360 bicycle scene, not on the synthetic substitute.
-- The latest failure was an environment packaging regression, not a method or
-  evaluation regression:
-  - the scheduler rejected the submission during container build because
-    [`environment/container.def`](/home/user/environment/container.def) had
-    accidentally absorbed the Python-install logic from
-    [`environment/setup.sh`](/home/user/environment/setup.sh)
-  - `container.def` now again contains only OS-level CUDA/Python packages and
-    symlink setup, while all `uv`/`pip` work stays in `setup.sh` where the
-    build system expects it
-  - the existing 1-GPU evaluation-focused retry remains the right next action
-    once the environment rebuild succeeds
-- A fresh continuation audit from the reset `method_runs` state confirms the
-  implementation is still real and recognizable as 3R-GS rather than a
-  surrogate:
-  - [`scripts/method.sh`](/home/user/scripts/method.sh) runs the official
-    `mcmc` trainer with the paper's MLP pose refiner and correspondence
-    epipolar loss
-  - [`scripts/baseline.sh`](/home/user/scripts/baseline.sh) runs the official
-    baseline path without those two additions
-  - [`method/official_3rgs/src/trainer.py`](/home/user/method/official_3rgs/src/trainer.py)
-    still contains the expected MCMC strategy branch, shared pose-adjust MLP,
-    and early-stage global symmetric epipolar loss
-- The remaining reason the milestone cannot yet be restored to `core_claim` is
-  unchanged: `scoring/scores.json` is still missing, so there is still no
-  completed honest evaluation artifact on disk.
-- The workspace is back in a runnable submission state instead of the stale
-  permanent `done` state:
-  - [`scripts/run.sh`](/home/user/scripts/run.sh) now reuses the prepared
-    `bicycle_factor4_seed0` scene by default unless `FORCE_PREPARE=1`, so the
-    next test-node retry spends less time on scene preparation and more time on
-    evaluation
-  - [`action.yaml`](/home/user/action.yaml) remains in `submit` with
-    a 1-GPU test job that reuses the finished baseline and method checkpoints
-    and targets `scoring/scores.json`
-- The system stopped further submissions after 10 consecutive failed jobs.
-  - the workspace therefore ends at an honest `method_runs` milestone rather
-    than `core_claim`
-  - the official 3R-GS method path did run to completion and wrote method and
-    baseline checkpoints, but evaluation never finished writing
-    `scoring/scores.json`
-  - the most recent on-disk fix addresses the latest known scorer-side blocker:
-    `gsplat` single-camera background tensor shape handling during pose
-    refinement and standalone rendering
-- The latest evaluation-only retry reached test-time pose refinement and exposed
-  a concrete `gsplat` API mismatch rather than a method-side failure:
-  - job `d3f342b6-179` reused both finished checkpoints, exported the baseline
-    train-pose sidecar, loaded LPIPS locally, and entered
-    [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
-  - the remaining crash came from the rasterizer background tensor shape during
-    single-view rendering: the refinement path passed `[1, 1, 3]`, while the
-    installed `gsplat` build expects backgrounds shaped like `[..., C, D]`
-  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now passes a
-    single-camera background as `[1, 3]`, matching the installed wrapper
-  - [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) now also
-    accepts either a single `[4, 4]`/`[3, 3]` view-K pair or batched
-    `[C, 4, 4]`/`[C, 3, 3]` inputs, validates the shapes explicitly, and uses
-    the same `gsplat` background contract in its standalone renderer
-- Static validation after the renderer fix passes:
-  - `python -m py_compile eval/run_scene_eval.py eval/evaluate_scene.py`
-  - `bash -n scripts/run.sh scripts/evaluate.sh`
-- The latest retry isolated one more evaluation-only indexing bug:
-  - job [`65322d6e-883`](/home/user/jobs/65322d6e-883/stderr.log) now reuses
-    both finished checkpoints, loads the baseline checkpoint through the
-    normalized official-checkpoint adapter, and enters held-out evaluation
-  - the remaining failure was not method-side: the exported
-    `ckpt_599_rank0_optimized_camtoworlds.npy` file contains only the optimized
-    training poses (169 entries), but
-    [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) still treated
-    it like a full-dataset array and indexed it by absolute image ids
-  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now normalizes
-    predicted pose arrays into explicit train-split order, accepting either a
-    train-only pose export or a full per-image array before initializing test
-    poses and computing train-pose metrics
-- The latest evaluation-only retry got past training reuse and failed deeper in
-  renderer-side checkpoint loading:
-  - job [`92f2e5ad-13c`](/home/user/jobs/92f2e5ad-13c/stderr.log) correctly
-    reused both completed checkpoints, exported the baseline train poses, and
-    entered [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py)
-  - the blocker was another official-checkpoint schema mismatch rather than a
-    training problem: the evaluator assumed every checkpoint contains a
-    `colors` tensor, but the official 3R-GS release stores SH features as
-    `features_dc` and `features_rest`
-  - [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) now
-    normalizes official checkpoint splat dictionaries into canonical evaluator
-    keys (`sh0`, `shN`, `means`, `quats`, `scales`, `opacities`) before any
-    downstream rendering or metric code runs
-  - [`eval/run_scene_eval.py`](/home/user/eval/run_scene_eval.py) now renders
-    from either direct `colors` or concatenated `sh0`/`shN`, and it infers the
-    SH degree from either representation
-  - [`eval/evaluate_scene.py`](/home/user/eval/evaluate_scene.py) also now
-    tolerates `gsplat` builds that expose `rasterization` without exporting
-    `RasterizeMode`, matching the compute-node package layout seen in the logs
-- The latest job completed the full official 3R-GS method training run:
-  - job [`a3fbd96d-3bf`](/home/user/jobs/a3fbd96d-3bf/stdout.log) reused the
-    finished baseline checkpoint, ran the official MCMC + MLP + epipolar-loss
-    method to `ckpt_599_rank{0,1}.pt`, and kept the Gaussian count bounded
-    under the new small-scale schedule (`cap_max: 250000`, `refine_every: 10`)
-  - this is the first completed end-to-end method training run on the active
-    benchmark using the official 3R-GS code path, so the `method_runs`
-    milestone is now supported by a finished checkpoint rather than only a
-    partial trace
-  - the new failure moved entirely into evaluation:
-    [`eval/export_official_predicted_poses.py`](/home/user/eval/export_official_predicted_poses.py)
-    was using `yaml.safe_load()` on the official `cfg.yml`, which contains
-    Python-specific tags such as `!!python/tuple` and
-    `!!python/object:gsplat.strategy...`
-  - the exporter now reads `pose_opt_type:` directly from the config text
-    instead of invoking a YAML constructor, which removes that evaluation-only
-    parsing failure without changing the method or metric definitions
-  - [`scripts/run.sh`](/home/user/scripts/run.sh) and
-    [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now also reuse an
-    existing method checkpoint by default, so the next submission can go
-    straight to scoring the completed baseline and method runs
-- The latest job reached the official 3R-GS MCMC training loop on GPU and ran
-  substantially before failing:
-  - job [`57bd9c28-2e9`](/home/user/jobs/57bd9c28-2e9/stderr.log) reused the
-    repaired `gsplat` CUDA backend, regenerated the prepared bicycle scene, and
-    completed the baseline run to `ckpt_599_rank{0,1}.pt`
-  - the failure is now a scale/schedule issue inside the official MCMC
-    strategy, not an environment or surrogate-path problem: after `steps_scaler`
-    shrank the original `refine_every=100` down to `2`, the method run
-    densified toward one million Gaussians and crashed inside
-    `gsplat.strategy.ops._multinomial_sample` with `RuntimeError: CUDA error:
-    invalid configuration argument`
-  - [`scripts/method.sh`](/home/user/scripts/method.sh) now keeps the official
-    MCMC algorithm but overrides the small-scale schedule with explicit
-    `strategy.cap_max`, `strategy.refine_every`, and
-    `strategy.refine_stop_iter` settings so the 600-step reproduction target
-    stays in a stable regime
-  - [`scripts/run.sh`](/home/user/scripts/run.sh) and
-    [`scripts/reproduce.sh`](/home/user/scripts/reproduce.sh) now reuse an
-    existing completed baseline checkpoint by default, so the next submission
-    can spend its test-node budget on the unstable 3R-GS method path instead of
-    rerunning the already-finished baseline
-- The download path now pre-caches the LPIPS backbone needed by evaluation:
-  - [`scripts/download.sh`](/home/user/scripts/download.sh) now downloads the
-    AlexNet checkpoint used by `lpips` into
-    `/home/user/shared/hf_cache/torch/hub/checkpoints`, removing another
-    avoidable network dependency from compute-time evaluation
-
-- The latest job reached distributed trainer startup and dataset construction:
-  - job [`59e75c21-790`](/home/user/jobs/59e75c21-790/stdout.log) got through
-    the `gsplat` CUDA setup, scene preparation, and distributed worker launch,
-    and entered the official `mast3r` parser on both worker processes
-  - the new failure is a scene-size assumption in the official loader rather
-    than an environment issue: the parser tried to sample `150000` points from
-    a smaller prepared point cloud without replacement
-  - [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
-    now caps the sampled point count at the available population and raises a
-    clear error only if the prepared point cloud is actually empty
-- The latest job got even further into the official runtime path:
-  - job [`cc1075ff-5e1`](/home/user/jobs/cc1075ff-5e1/stdout.log) passed the
-    `gsplat` CUDA backend check, regenerated the prepared bicycle scene, and
-    started the full paired benchmark before failing during the official
-    trainer's Python imports
-  - the new blocker is a missing optional dependency rather than a method bug:
-    [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
-    imported `evo.core.geometry` only to run Umeyama alignment for camera
-    center alignment
-  - that dependency is now removed from the active trainer path by inlining a
-    local NumPy Umeyama implementation into the official `mast3r` dataset
-    module, preserving the same alignment computation without requiring `evo`
-- The latest job advanced the run all the way into the official 3R-GS trainer:
-  - job [`4a360e22-4d6`](/home/user/jobs/4a360e22-4d6/stdout.log) completed
-    the CUDA `gsplat` setup, prepared the pseudo-MASt3R bicycle scene, and
-    entered the paired baseline-vs-method run before failing inside the
-    official dataset loader
-  - the blocker is now an environment/API mismatch rather than a method or
-    packaging failure: [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
-    expected the older `pycolmap.SceneManager` API, but the installed
-    `pycolmap==4.0.3` only exposes `Reconstruction`
-  - the official dataset loaders in
-    [`method/official_3rgs/src/datasets/mast3r.py`](/home/user/method/official_3rgs/src/datasets/mast3r.py)
-    and [`method/official_3rgs/src/datasets/colmap.py`](/home/user/method/official_3rgs/src/datasets/colmap.py)
-    now support both APIs via a small compatibility shim that reads cameras,
-    images, and world-to-camera transforms from either backend without changing
-    the paper method
-- The latest job moved the environment closer to a real benchmark run:
-  - job [`34c5d0b4-031`](/home/user/jobs/34c5d0b4-031/stdout.log) showed `scripts/run.sh` reaching the paired experiment, sourcing the runtime `gsplat` guard, and successfully loading a CUDA-capable `gsplat` backend on the compute node after a 156.98-second extension setup
-  - the failure was then narrowed to a shell control-flow bug in [`scripts/ensure_gsplat_cuda.sh`](/home/user/scripts/ensure_gsplat_cuda.sh): after `check_backend` succeeded, the sourced script continued into the rebuild branch instead of returning early, which triggered an offline-node `pip install jaxtyping==0.2.29` attempt and failed against PyPI
+- The synthetic/pseudo-MASt3R fallback did not support the paper's claim, so it
+  is not used for milestone claims.
+- Several environment and evaluator compatibility issues were fixed during
+  iteration, especially CUDA-enabled `gsplat`, LPIPS invocation, and single-view
+  background tensor shapes.
   - the guard script now returns immediately once the CUDA backend is verified, so the next job should continue into scene preparation and training instead of attempting any unnecessary networked package install
 
 - The latest compute failure is now narrowed to a job-time package shadowing issue, and the runtime repair path has been patched accordingly:

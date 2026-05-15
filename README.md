@@ -13,7 +13,7 @@
 
 - **Novel View Synthesis**: 3R-GS achieves PSNR improvements of 2-5 dB over baseline 3DGS with identical MASt3R-SfM camera poses (e.g., Truck: 24.82 vs 20.91 PSNR on Tanks and Temples)
 - **Camera Pose Estimation**: 3R-GS reduces rotation error by 3-5x compared to 3DGS with camera optimization (e.g., Truck: 0.16° vs 0.83° rotation error)
-- **Robustness**: 3R-GS succeeds on scenes where CF-3DGS fails entirely (e.g., Meetingroom, Barn), demonstrating robustness to imperfect initialization
+- **Robustness**: 3R-GS succeeds on full-video scenes where CF-3DGS fails entirely (e.g., Meetingroom), demonstrating robustness to imperfect initialization
 - **Efficiency**: Single-GPU training on RTX 4090 (24GB), comparable computational overhead to standard 3DGS
 
 ---
@@ -39,7 +39,7 @@ A successful solution must achieve:
 ## What is NOT in Scope
 
 This problem focuses on the joint optimization of camera poses and 3D representations from images. It does not cover:
-- Methods requiring known camera poses as input
+- Methods requiring accurate or ground-truth camera poses as input rather than imperfect initialization
 - Dynamic scene reconstruction
 - Real-time rendering applications
 - Other 3D representations (NeRF, mesh, point cloud) as the primary output
@@ -4750,6 +4750,25 @@ benchmark scope until additional scenes are actually reproduced.
 - The corrected evaluation-only rescore (`da685a88-20c`) succeeded on the unchanged official `bicycle` step-599 checkpoints and rewrote [`scoring/scores.json`](/home/user/scoring/scores.json) with consistent pose metrics.
 - On the released MASt3R-SfM bundle, the paper method now beats the baseline on every scored metric for `mipnerf360_bicycle_core`: `avg_psnr` 13.06 vs 12.41, `avg_ssim` 0.452 vs 0.369, `avg_lpips` 0.952 vs 0.965, `avg_rot_error` 0.277 vs 1.085, and `avg_ate_m` 0.0219 vs 0.0422.
 - This is enough to restore `core_claim`: the official 3R-GS algorithm runs end-to-end on released paper-style inputs and demonstrates the claimed joint rendering-plus-pose advantage over the matched baseline on a real scene.
+
+</details>
+
+### Iteration 4: gpt-5.5 (packager)
+- **Milestone**: `core_claim` | **Status**: done
+- **GPU**: 0.0h
+- **Jobs**: 32 total (8 completed, 23 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-04-13 09:56] - core_claim
+- Ran the official 3R-GS code path on the released Mip-NeRF360 bicycle MASt3R-SfM bundle.
+- Scored a matched baseline checkpoint and a full 3R-GS checkpoint through the method-independent evaluator.
+- 3R-GS improved over the matched baseline on rendering quality and pose quality in `scoring/scores.json`.
+
+### [2026-04-23 19:52] - core_claim
+- Re-ran the slice-based evaluator on the same official checkpoints and validated the train/test score artifacts.
+- Confirmed the reusable environment passes `python3 validate.py --compare`.
 
 </details>
 
