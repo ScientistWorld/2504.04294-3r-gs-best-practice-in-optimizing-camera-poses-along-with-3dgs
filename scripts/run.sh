@@ -1,5 +1,5 @@
 #!/bin/bash
-# CPU-only score refresh from existing train/test evaluator artifacts.
+# Run the train/test scoring split against the frozen final checkpoints.
 
 set -euo pipefail
 
@@ -17,21 +17,30 @@ if [ -z "$PYTHON_BIN" ]; then
 fi
 export PYTHON_BIN
 
-MAIN_SCORES_JSON="${MAIN_SCORES_JSON:-/home/user/scoring/scores.json}"
-TRAIN_SCORES_JSON="${TRAIN_SCORES_JSON:-/home/user/scoring/scores_train.json}"
-TEST_SCORES_JSON="${TEST_SCORES_JSON:-/home/user/scoring/scores_test.json}"
+bash scripts/ensure_gsplat_cuda.sh
 
-if [ ! -f "$TRAIN_SCORES_JSON" ] || [ ! -f "$TEST_SCORES_JSON" ]; then
-    echo "Missing slice scores. Run scripts/evaluate_train.sh and scripts/evaluate_test.sh first." >&2
-    exit 1
-fi
+export SCENE_DIR="${SCENE_DIR:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
+export CHECKPOINT_ROOT="${CHECKPOINT_ROOT:-/home/user/checkpoints}"
+export CHECKPOINT_INCLUDE_REGEX="${CHECKPOINT_INCLUDE_REGEX:-^bicycle_(baseline|3rgs)_official$}"
+export EXPERIMENT_NAME="${EXPERIMENT_NAME:-mipnerf360_bicycle_core}"
+
+rm -f scoring/scores_train.json scoring/scores_test.json
+
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh
 
 "$PYTHON_BIN" /home/user/eval/merge_slice_scores.py \
-    --train_scores "$TRAIN_SCORES_JSON" \
-    --test_scores "$TEST_SCORES_JSON" \
-    --output "$MAIN_SCORES_JSON"
+    --train_scores scoring/scores_train.json \
+    --test_scores scoring/scores_test.json \
+    --output scoring/scores.json
+
+echo "=== scores_train.json ==="
+"$PYTHON_BIN" -m json.tool scoring/scores_train.json
+
+echo "=== scores_test.json ==="
+"$PYTHON_BIN" -m json.tool scoring/scores_test.json
 
 echo "=== scores.json ==="
-"$PYTHON_BIN" -m json.tool "$MAIN_SCORES_JSON"
+"$PYTHON_BIN" -m json.tool scoring/scores.json
 
 "$PYTHON_BIN" /home/user/validate.py --compare

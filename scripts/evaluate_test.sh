@@ -8,6 +8,7 @@
 #   SCENE_DIR=/path/to/scene bash scripts/evaluate_test.sh
 # Optional env:
 #   EXPERIMENT_NAME, OUTPUT_JSON, CHECKPOINT_ROOT, CHECKPOINT_GLOB
+#   CHECKPOINT_INCLUDE_REGEX, CHECKPOINT_EXCLUDE_REGEX
 
 set -euo pipefail
 
@@ -36,12 +37,30 @@ POSE_REFINE_STEPS="${POSE_REFINE_STEPS:-100}"
 POSE_REFINE_LR="${POSE_REFINE_LR:-8e-4}"
 CHECKPOINT_ROOT="${CHECKPOINT_ROOT:-/home/user/checkpoints}"
 CHECKPOINT_GLOB="${CHECKPOINT_GLOB:-ckpts/ckpt_*_rank0.pt}"
+CHECKPOINT_INCLUDE_REGEX="${CHECKPOINT_INCLUDE_REGEX:-}"
+CHECKPOINT_EXCLUDE_REGEX="${CHECKPOINT_EXCLUDE_REGEX:-}"
 
 infer_method_name() {
     local checkpoint_path="$1"
     local result_dir
+    local name
     result_dir="$(cd "$(dirname "$checkpoint_path")/.." && pwd)"
-    basename "$result_dir" | sed -e 's/^bicycle_//' -e 's/_official$//'
+    name="$(basename "$result_dir" | sed -e 's/^bicycle_//' -e 's/_official$//')"
+    if [ "$name" = "baseline" ]; then
+        name="3dgs_mast3r"
+    fi
+    printf '%s\n' "$name"
+}
+
+checkpoint_step() {
+    local checkpoint_path="$1"
+    local base
+    base="$(basename "$checkpoint_path")"
+    if [[ "$base" =~ ^ckpt_([0-9]+)_rank0\.pt$ ]]; then
+        printf '%s\n' "${BASH_REMATCH[1]}"
+    else
+        printf '0\n'
+    fi
 }
 
 evaluate_one() {
@@ -99,16 +118,51 @@ if [ -z "$SCENE_DIR" ]; then
     exit 1
 fi
 
-mapfile -t DISCOVERED_CHECKPOINTS < <(find "$CHECKPOINT_ROOT" -path "*/$CHECKPOINT_GLOB" -type f | sort)
-if [ "${#DISCOVERED_CHECKPOINTS[@]}" -eq 0 ]; then
+mapfile -t CANDIDATE_CHECKPOINTS < <(find "$CHECKPOINT_ROOT" -path "*/$CHECKPOINT_GLOB" -type f | sort)
+if [ "${#CANDIDATE_CHECKPOINTS[@]}" -eq 0 ]; then
     echo "No checkpoints found under $CHECKPOINT_ROOT matching $CHECKPOINT_GLOB." >&2
     exit 1
 fi
 
-for discovered_checkpoint in "${DISCOVERED_CHECKPOINTS[@]}"; do
+declare -A LATEST_BY_DIR=()
+declare -A LATEST_STEP_BY_DIR=()
+for candidate_checkpoint in "${CANDIDATE_CHECKPOINTS[@]}"; do
+    candidate_dir="$(cd "$(dirname "$candidate_checkpoint")/.." && pwd)"
+    candidate_run="$(basename "$candidate_dir")"
+    if [ -n "$CHECKPOINT_INCLUDE_REGEX" ] && ! [[ "$candidate_run" =~ $CHECKPOINT_INCLUDE_REGEX ]]; then
+        continue
+    fi
+    if [ -n "$CHECKPOINT_EXCLUDE_REGEX" ] && [[ "$candidate_run" =~ $CHECKPOINT_EXCLUDE_REGEX ]]; then
+        continue
+    fi
+    candidate_step="$(checkpoint_step "$candidate_checkpoint")"
+    if [ -z "${LATEST_BY_DIR[$candidate_dir]:-}" ] || [ "$candidate_step" -gt "${LATEST_STEP_BY_DIR[$candidate_dir]}" ]; then
+        LATEST_BY_DIR[$candidate_dir]="$candidate_checkpoint"
+        LATEST_STEP_BY_DIR[$candidate_dir]="$candidate_step"
+    fi
+done
+
+if [ "${#LATEST_BY_DIR[@]}" -eq 0 ]; then
+    echo "No checkpoints remained after CHECKPOINT_INCLUDE_REGEX/CHECKPOINT_EXCLUDE_REGEX filtering." >&2
+    exit 1
+fi
+
+declare -A SELECTED_BY_METHOD=()
+for run_dir in "${!LATEST_BY_DIR[@]}"; do
+    discovered_checkpoint="${LATEST_BY_DIR[$run_dir]}"
+    method_name="$(infer_method_name "$discovered_checkpoint")"
+    existing="${SELECTED_BY_METHOD[$method_name]:-}"
+    if [ -z "$existing" ] || [[ "$(basename "$run_dir")" =~ _official$ ]]; then
+        SELECTED_BY_METHOD[$method_name]="$discovered_checkpoint"
+    fi
+done
+
+mapfile -t DISCOVERED_METHODS < <(printf '%s\n' "${!SELECTED_BY_METHOD[@]}" | sort)
+for discovered_method in "${DISCOVERED_METHODS[@]}"; do
+    discovered_checkpoint="${SELECTED_BY_METHOD[$discovered_method]}"
     evaluate_one \
         "$EXPERIMENT_NAME" \
-        "$(infer_method_name "$discovered_checkpoint")" \
+        "$discovered_method" \
         "$discovered_checkpoint" \
         "$SCENE_DIR" \
         "$OUTPUT_JSON" \
