@@ -6,4 +6,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Run evaluate_train.sh and evaluate_test.sh on final official bicycle checkpoints; refresh train/test scores and merged scores."
+notes: "Retry train/test scoring with gsplat runtime environment sourced into evaluator process."

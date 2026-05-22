@@ -17,7 +17,9 @@ if [ -z "$PYTHON_BIN" ]; then
 fi
 export PYTHON_BIN
 
-bash scripts/ensure_gsplat_cuda.sh
+# Source this rather than running it as a child process; the evaluator needs the
+# PYTHONPATH, cache, and TORCH_EXTENSIONS_DIR exports prepared by this script.
+source scripts/ensure_gsplat_cuda.sh
 
 export SCENE_DIR="${SCENE_DIR:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
 export CHECKPOINT_ROOT="${CHECKPOINT_ROOT:-/home/user/checkpoints}"
