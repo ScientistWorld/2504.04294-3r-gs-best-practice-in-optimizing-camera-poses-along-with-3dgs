@@ -21,7 +21,7 @@ export PYTHON_BIN
 # PYTHONPATH, cache, and TORCH_EXTENSIONS_DIR exports prepared by this script.
 source scripts/ensure_gsplat_cuda.sh
 
-export SCENE_DIR="${SCENE_DIR:-/home/user/data/3rgs_prepared/bicycle_factor4_seed0}"
+export SCENE_DIR="${SCENE_DIR:-/home/user/data/downloads/mipnerf360_official/bicycle}"
 export CHECKPOINT_ROOT="${CHECKPOINT_ROOT:-/home/user/checkpoints}"
 export CHECKPOINT_INCLUDE_REGEX="${CHECKPOINT_INCLUDE_REGEX:-^bicycle_(baseline|3rgs)_official$}"
 export EXPERIMENT_NAME="${EXPERIMENT_NAME:-mipnerf360_bicycle_core}"

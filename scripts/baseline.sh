@@ -18,7 +18,7 @@ fi
 export PYTHON_BIN
 export TORCH_HOME="${TORCH_HOME:-/home/user/data/downloads/torch}"
 
-SCENE_PATH="${1:-/home/user/shared/datasets/3rgs_prepared/bicycle_factor4_seed0}"
+SCENE_PATH="${1:-/home/user/data/downloads/mipnerf360_official/bicycle}"
 OUTPUT_DIR="${2:-/home/user/checkpoints/bicycle_baseline}"
 NUM_ITERS="${NUM_ITERS:-600}"
 EVAL_STEPS="${EVAL_STEPS:-1000000}"

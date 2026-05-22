@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Alternating held-out-view split; 14 train metrics, 14 test metrics; 3rgs PSNR train/test 13.35/12.62 vs baseline 11.30/11.20; pose constraints identical by design and favor 3rgs; all checks passed."
+notes: "Fixed fresh-clone path defaults to use download.sh-populated data/downloads scene and removed stale shared/local data fallbacks."

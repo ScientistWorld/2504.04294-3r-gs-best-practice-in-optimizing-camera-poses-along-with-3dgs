@@ -19,14 +19,9 @@ export PYTHON_BIN
 export TORCH_HOME="${TORCH_HOME:-/home/user/data/downloads/torch}"
 
 SCENE_NAME="${1:-bicycle}"
-WORKSPACE_OFFICIAL_SCENE="/home/user/data/mipnerf360_official/${SCENE_NAME}"
 DOWNLOAD_OFFICIAL_SCENE="/home/user/data/downloads/mipnerf360_official/${SCENE_NAME}"
 PSEUDO_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
-if [ -d "$WORKSPACE_OFFICIAL_SCENE/mast3r" ] && [ -f "$WORKSPACE_OFFICIAL_SCENE/pose_gt_train.npy" ]; then
-    PREPARED_SCENE="$WORKSPACE_OFFICIAL_SCENE"
-    BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
-    METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"
-elif [ -d "$DOWNLOAD_OFFICIAL_SCENE/mast3r" ] && [ -f "$DOWNLOAD_OFFICIAL_SCENE/pose_gt_train.npy" ]; then
+if [ -d "$DOWNLOAD_OFFICIAL_SCENE/mast3r" ] && [ -f "$DOWNLOAD_OFFICIAL_SCENE/pose_gt_train.npy" ]; then
     PREPARED_SCENE="$DOWNLOAD_OFFICIAL_SCENE"
     BASELINE_DIR="/home/user/checkpoints/${SCENE_NAME}_baseline_official"
     METHOD_DIR="/home/user/checkpoints/${SCENE_NAME}_3rgs_official"
