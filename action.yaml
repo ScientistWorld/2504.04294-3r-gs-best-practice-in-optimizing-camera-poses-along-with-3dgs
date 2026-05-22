@@ -2,8 +2,8 @@
 # Once you set action to 'done', STOP immediately.
 # Do NOT sleep, poll, or wait. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
 milestone: core_claim
-notes: "Retry train/test scoring with gsplat runtime environment sourced into evaluator process."
+notes: "Alternating held-out-view split; 14 train metrics, 14 test metrics; 3rgs PSNR train/test 13.35/12.62 vs baseline 11.30/11.20; pose constraints identical by design and favor 3rgs; all checks passed."
