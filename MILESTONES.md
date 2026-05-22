@@ -26,5 +26,10 @@
 - Revalidated the existing final package with `python3 validate.py --compare`.
 - Confirmed the checked-in `scoring/scores.json` still supports the single-scene core claim and the reusable evaluator remains structurally valid.
 
+### [2026-05-22 12:02] - core_claim
+- Final verification kept the milestone at `core_claim`.
+- Generalized the strict problem definition to remove solution-side tool names.
+- Fixed downloader symlink refresh behavior and re-ran `python3 validate.py --compare`; all checks passed.
+
 ## Stop Justification
 - Completed at milestone `core_claim`.

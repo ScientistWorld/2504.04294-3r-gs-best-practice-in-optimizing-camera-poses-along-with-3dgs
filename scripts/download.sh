@@ -41,8 +41,10 @@ link_raw_assets_into_official_scene() {
     local scene_dir="$1"
     local raw_scene_dir="$2"
     for path_name in images images_2 images_4 images_8 sparse poses_bounds.npy; do
-        if [ ! -e "$scene_dir/$path_name" ] && [ -e "$raw_scene_dir/$path_name" ]; then
-            ln -s "$raw_scene_dir/$path_name" "$scene_dir/$path_name"
+        if [ -e "$raw_scene_dir/$path_name" ]; then
+            if [ -L "$scene_dir/$path_name" ] || [ ! -e "$scene_dir/$path_name" ]; then
+                ln -sfn "$raw_scene_dir/$path_name" "$scene_dir/$path_name"
+            fi
         fi
     done
 }

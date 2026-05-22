@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Final lightweight revalidation passed at core_claim; python3 validate.py --compare succeeds and the packaged evaluator/scoring remain consistent."
+notes: "Final verification complete at core_claim; docs/download portability fixes applied and python3 validate.py --compare passes."
