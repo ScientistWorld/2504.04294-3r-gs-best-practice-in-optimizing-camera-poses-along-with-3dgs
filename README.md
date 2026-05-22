@@ -109,7 +109,7 @@ alignment on camera centers before pose errors are reported.
 
 ## Evaluation Conditions
 
-- **Scene**: `/home/user/data/mipnerf360_official/bicycle`
+- **Scene**: `/home/user/data/downloads/mipnerf360_official/bicycle`
 - **Split**: the fixed `images_train.txt` and `images_test.txt` files shipped
   with the scene bundle
 - **Initialization**: methods should use the provided imperfect camera
@@ -4884,6 +4884,34 @@ benchmark scope until additional scenes are actually reproduced.
 ### [2026-05-15 00:00] - core_claim
 - Recovered the train/test evaluator artifacts after a silent GPU refresh returned without logs or a return code.
 - Added a CPU-only merge path, refreshed the canonical score artifact, and left split score files to be produced by the runner scripts.
+
+</details>
+
+### Iteration 8: gpt-5.5 (verifier)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 6m | **GPU**: 0.0h
+- **Jobs**: 36 total (9 completed, 25 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-04-13 09:56] - core_claim
+- Ran the official 3R-GS code path on the released Mip-NeRF360 bicycle MASt3R-SfM bundle.
+- Scored a matched baseline checkpoint and a full 3R-GS checkpoint through the method-independent evaluator.
+- 3R-GS improved over the matched baseline on rendering quality and pose quality in `scoring/scores.json`.
+
+### [2026-04-23 19:52] - core_claim
+- Re-ran the slice-based evaluator on the same official checkpoints and validated the train/test score artifacts.
+- Confirmed the reusable environment passes `python3 validate.py --compare`.
+
+### [2026-05-15 00:00] - core_claim
+- Recovered the train/test evaluator artifacts after a silent GPU refresh returned without logs or a return code.
+- Added a CPU-only merge path, refreshed the canonical score artifact, and left split score files to be produced by the runner scripts.
+
+### [2026-05-22 11:53] - core_claim
+- Final verification confirmed the method/eval separation, scoring structure, train/test artifacts, and download URLs.
+- Moved ignored local data payloads under `data/downloads/` and refreshed path documentation.
+- Re-ran `python validate.py --compare`; all checks passed.
 
 </details>
 
