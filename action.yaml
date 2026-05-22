@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Fixed fresh-clone path defaults to use download.sh-populated data/downloads scene and removed stale shared/local data fallbacks."
+notes: "Core-claim reproduction is validated: official 3R-GS path and matched baseline are scored through method-independent evaluation; validate.py --compare passes."
