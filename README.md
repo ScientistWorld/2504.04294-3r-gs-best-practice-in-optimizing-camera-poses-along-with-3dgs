@@ -26,14 +26,14 @@ Given a set of images captured without known camera poses in challenging scenes 
 
 ## Why It Matters
 
-Novel view synthesis methods like 3D Gaussian Splatting (3DGS) require pixel-accurate camera poses to correctly establish 3D-2D projection relationships. Traditional Structure-from-Motion (SfM) methods like COLMAP are time-consuming and not robust in challenging conditions. While recent learning-based dense reconstruction methods (MASt3R, DUSt3R) are more robust, their estimated camera poses still lack pixel-level accuracy, which degrades downstream 3DGS reconstruction. A robust joint optimization of 3D representations and camera poses could unlock high-quality 3D reconstruction in arbitrary conditions.
+Novel view synthesis systems require camera poses accurate enough to align 3D structure with 2D image evidence. In difficult scenes, automatic pose initialization can be robust enough to register many images but still too imprecise for high-quality rendering. A method that jointly improves the scene representation and camera poses can make reconstruction usable in settings where the initial geometry is plausible but not pixel-accurate.
 
 ## Success Criteria
 
 A successful solution must achieve:
 1. **High-quality novel view synthesis**: Render photorealistic novel views from unseen camera positions, with high PSNR, SSIM, and low LPIPS scores compared to ground truth images
 2. **Accurate camera pose estimation**: Recover camera poses with low rotation error (degrees) and low Absolute Trajectory Error (ATE in meters) compared to ground truth poses
-3. **Robustness to imperfect initialization**: The method should work well even when initial camera poses are imperfect (e.g., from MASt3R-SfM outputs), not requiring precise COLMAP-quality initialization
+3. **Robustness to imperfect initialization**: The method should work well when initial camera poses are imperfect, not only when near-ground-truth poses are available
 4. **Computational efficiency**: Training should complete in reasonable time on a single GPU (24GB), making the approach practical
 
 ## What is NOT in Scope
@@ -42,7 +42,6 @@ This problem focuses on the joint optimization of camera poses and 3D representa
 - Methods requiring accurate or ground-truth camera poses as input rather than imperfect initialization
 - Dynamic scene reconstruction
 - Real-time rendering applications
-- Other 3D representations (NeRF, mesh, point cloud) as the primary output
 
 ---
 
@@ -4912,6 +4911,43 @@ benchmark scope until additional scenes are actually reproduced.
 - Final verification confirmed the method/eval separation, scoring structure, train/test artifacts, and download URLs.
 - Moved ignored local data payloads under `data/downloads/` and refreshed path documentation.
 - Re-ran `python validate.py --compare`; all checks passed.
+
+</details>
+
+### Iteration 9: gpt-5.5 (verifier)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 7m | **GPU**: 0.0h
+- **Jobs**: 36 total (9 completed, 25 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-04-13 09:56] - core_claim
+- Ran the official 3R-GS code path on the released Mip-NeRF360 bicycle MASt3R-SfM bundle.
+- Scored a matched baseline checkpoint and a full 3R-GS checkpoint through the method-independent evaluator.
+- 3R-GS improved over the matched baseline on PSNR/SSIM and pose quality in `scoring/scores.json`.
+
+### [2026-04-23 19:52] - core_claim
+- Re-ran the slice-based evaluator on the same official checkpoints and validated the train/test score artifacts.
+- Confirmed the reusable environment passes `python3 validate.py --compare`.
+
+### [2026-05-15 00:00] - core_claim
+- Recovered the train/test evaluator artifacts after a silent GPU refresh returned without logs or a return code.
+- Added a CPU-only merge path, refreshed the canonical score artifact, and left split score files to be produced by the runner scripts.
+
+### [2026-05-22 11:53] - core_claim
+- Final verification confirmed the method/eval separation, scoring structure, train/test artifacts, and download URLs.
+- Moved ignored local data payloads under `data/downloads/` and refreshed path documentation.
+- Re-ran `python validate.py --compare`; all checks passed.
+
+### [2026-05-22 11:57] - core_claim
+- Revalidated the existing final package with `python3 validate.py --compare`.
+- Confirmed the checked-in `scoring/scores.json` still supports the single-scene core claim and the reusable evaluator remains structurally valid.
+
+### [2026-05-22 12:02] - core_claim
+- Final verification kept the milestone at `core_claim`.
+- Generalized the strict problem definition to remove solution-side tool names.
+- Fixed downloader symlink refresh behavior and re-ran `python3 validate.py --compare`; all checks passed.
 
 </details>
 
