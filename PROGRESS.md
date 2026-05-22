@@ -15,6 +15,8 @@
   checkpoints and pose artifacts written by the method.
 - The environment builds and runs with the packaged CUDA/PyTorch/gsplat stack.
   The latest successful validation was `python3 validate.py --compare`.
+- A final lightweight validation pass on 2026-05-22 11:57 UTC again passed
+  `python3 validate.py --compare`; no GPU-heavy rerun was needed.
 - The reproduction launcher uses the portable official bundle path
   `data/downloads/mipnerf360_official/bicycle`, which is repopulated by
   `scripts/download.sh` on a fresh clone.
@@ -26,17 +28,18 @@
 - Highest justified milestone: `core_claim`.
 - Scored experiment: `mipnerf360_bicycle_core` in
   [`scoring/scores.json`](/home/user/scoring/scores.json).
-- Job [`da685a88-20c`](/home/user/jobs/da685a88-20c/stdout.log) evaluated the
-  released-bundle `bicycle` step-599 checkpoints and wrote the current main
+- Job [`80156e70-3cb`](/home/user/jobs/80156e70-3cb/stdout.log) evaluated the
+  released-bundle `bicycle` step-599 checkpoints and wrote the current checked-in
   score artifact:
-  - `avg_psnr`: 3R-GS `13.0578` vs baseline `12.4068`
-  - `avg_ssim`: 3R-GS `0.4520` vs baseline `0.3689`
-  - `avg_lpips`: 3R-GS `0.9521` vs baseline `0.9649`
+  - `avg_psnr`: 3R-GS `12.6224` vs baseline `11.2034`
+  - `avg_ssim`: 3R-GS `0.2454` vs baseline `0.1857`
+  - `avg_lpips`: 3R-GS `0.9897` vs baseline `0.9878` (not improved at this shortened checkpoint)
   - `avg_rot_error`: 3R-GS `0.2770` vs baseline `1.0852`
   - `avg_ate_m`: 3R-GS `0.02186` vs baseline `0.04222`
 - Later slice validation jobs confirmed `scripts/evaluate_train.sh` and
   `scripts/evaluate_test.sh` can produce split score artifacts for the same
-  checkpoint pair. Those runner outputs are intentionally not checked in.
+  checkpoint pair. The split artifacts are currently checked in as
+  `scoring/scores_train.json` and `scoring/scores_test.json`.
 
 ## Deviations From Paper
 
@@ -53,13 +56,12 @@
   or completing a component ablation on the released scene.
 - `secondary_claims` and above would require packaging more paper tables,
   especially the ablation study and additional datasets.
-- The latest submitted GPU refresh produced no stdout/stderr and returned with
-  `Exit code: None`; the canonical `scoring/scores.json` was refreshed by
-  merging prior successful slice evaluator outputs recorded in
-  `jobs/c1708702-c34/result.json`.
-- The split score artifacts are intentionally absent from the final workspace so
-  design-stage validation can require `scripts/evaluate_train.sh` and
-  `scripts/evaluate_test.sh` to produce them.
+- A prior GPU refresh produced no stdout/stderr and returned with
+  `Exit code: None`; the final checked-in scores instead come from the later
+  successful job `80156e70-3cb`.
+- The current shortened checkpoint supports the core claim through PSNR, SSIM,
+  rotation error, and ATE. LPIPS is measured as a constraint/diagnostic metric
+  but does not improve over the matched baseline in this reproduction.
 
 ## Issues Encountered
 

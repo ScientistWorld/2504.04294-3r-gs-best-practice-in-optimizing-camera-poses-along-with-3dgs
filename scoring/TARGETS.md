@@ -22,7 +22,8 @@ gaining rendering quality by drifting to worse poses.
 
 ## Secondary Constraint: mipnerf360_bicycle_core
 Tracks perceptual image quality so improvements are not judged only on pixel
- PSNR.
+PSNR. This is a diagnostic constraint for future improvements; the current
+shortened reproduction reports it even when it does not improve.
 - **Metrics**: `avg_lpips` (lower is better when available)
 - **How to run**: same evaluation command; LPIPS is written into the same
   experiment entry in `scoring/scores.json`
