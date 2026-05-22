@@ -6,4 +6,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim
-notes: "Improvements: fixed sliced pose-ground-truth alignment; completed metric descriptions; made lower-is-better coefficients penalize errors. Notes: evaluators not run by design; runner should regenerate train/test scores."
+notes: "Improvements: added symmetric checkpoint auto-discovery to train/test evaluation scripts; preserved explicit checkpoint mode and slice-specific outputs. Notes: evaluators not run by design; runner should regenerate train/test scores."
