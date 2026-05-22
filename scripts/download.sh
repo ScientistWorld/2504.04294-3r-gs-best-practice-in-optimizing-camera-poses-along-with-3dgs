@@ -11,7 +11,7 @@ cd /home/user
 SCENE_NAME="${1:-bicycle}"
 DATA_ROOT="/home/user/data/downloads/mipnerf360_official"
 SOURCE_SCENE="${DATA_ROOT}/${SCENE_NAME}"
-PREPARED_SCENE="/home/user/data/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
+PREPARED_SCENE="/home/user/data/downloads/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
 RAW_DATA_ROOT="/home/user/data/downloads/mipnerf360"
 RAW_SCENE="${RAW_DATA_ROOT}/${SCENE_NAME}"
 ARCHIVE_PATH="${RAW_DATA_ROOT}/360_v2.zip"

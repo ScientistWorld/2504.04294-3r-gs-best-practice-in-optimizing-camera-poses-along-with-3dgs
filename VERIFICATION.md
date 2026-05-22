@@ -1,54 +1,51 @@
 # Verification Report
 
 ## Initial Assessment
-The workspace started in a valid `core_claim` state. The reproduced result in
-[`scoring/scores.json`](/home/user/scoring/scores.json) was real, current, and
-structurally valid, `python3 validate.py --compare` passed, and the method path
-still implemented the paper's actual algorithm on the official released
-`bicycle` bundle. The remaining risk was benchmark-surface drift: some
-score-facing markdown had been expanded for a future ablation run even though
-that experiment was not yet present in `scores.json`, and `action.yaml` still
-requested another submission rather than closing out the verified gym state.
+The workspace started at a defensible `core_claim` milestone. The active
+score artifact contains one reproduced benchmark, `mipnerf360_bicycle_core`,
+where the paper method improves over the matched baseline on PSNR, SSIM,
+rotation error, ATE, max rotation error, and max ATE. LPIPS is slightly worse,
+and the absolute rendering quality is well below the paper's full-run number,
+so higher milestones are not justified.
+
+`python validate.py --compare` passed at the start of verification. The
+method implementation uses the official 3R-GS code path, while `eval/` does
+not import from `method/` and reads checkpoints plus pose artifacts.
 
 ## Issues Found
-- Minor: [`scoring/EXPERIMENTS.md`](/home/user/scoring/EXPERIMENTS.md) and
-  [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md) described
-  `ablation_components` even though the active
-  [`scoring/scores.json`](/home/user/scoring/scores.json) only contains
-  `mipnerf360_bicycle_core`. That mismatch would mislead future scientist
-  agents about what the gym currently scores.
-- Minor: [`action.yaml`](/home/user/action.yaml) was left in `submit` from the
-  previous expansion attempt even though this verification turn did not require
-  more compute.
-- Minor: the existing [`VERIFICATION.md`](/home/user/VERIFICATION.md) no longer
-  matched the current state of the workspace after the latest reproduction and
-  packaging edits.
+- Minor: some method-safe documentation still referenced an older local scene
+  path outside `data/downloads/` instead of the portable
+  `data/downloads/mipnerf360_official/bicycle` path used by `download.sh` and
+  the runnable scripts on a fresh clone.
+- Minor: large ignored local data directories existed directly under `data/`
+  instead of under the single intended ignored payload directory,
+  `data/downloads/`.
+- Cosmetic: untracked Python `__pycache__` output existed under `eval/`.
+
+No critical scoring or reproduction-integrity issue was found. The scored
+metrics are scientific quantities rather than paper-deviation metrics, no
+wall-clock-speed metric is scored, and the train/test evaluator scripts use
+separate slice files while discovering method checkpoints rather than
+hardcoding one method name.
 
 ## Fixes Applied
-- Tightened the benchmark-facing scoring docs so they describe only the active
-  scored experiment:
-  [`scoring/EXPERIMENTS.md`](/home/user/scoring/EXPERIMENTS.md) now matches the
-  current `scores.json`, and [`scoring/TARGETS.md`](/home/user/scoring/TARGETS.md)
-  now states clearly that `mipnerf360_bicycle_core` is the only scored target
-  today.
-- Rewrote this [`VERIFICATION.md`](/home/user/VERIFICATION.md) to reflect the
-  actual final state of the workspace rather than earlier packaging issues that
-  had already been resolved.
-- Set [`action.yaml`](/home/user/action.yaml) to `done` at the verified
-  `core_claim` milestone so the system records the current gym state instead of
-  launching an unnecessary follow-up job.
+- Moved the local ignored data payloads into `data/downloads/` so the current
+  workspace layout matches the fresh-clone download contract.
+- Updated `scripts/download.sh` and `scripts/reproduce.sh` so the generated
+  pseudo fallback scene also lives under `data/downloads/3rgs_prepared/`.
+- Updated `briefing/evaluation.md`, `scoring/CONSTRAINTS.md`, and
+  `PROGRESS.md` to use the portable `data/downloads/...` scene path.
+- Removed the untracked `eval/__pycache__` directory.
+- Re-ran `python validate.py --compare`; all checks passed.
 
 ## Final Judgment
-This workspace is ready to serve as a usable gym. Improve-mode agents have a
-working official 3R-GS path plus a valid scored baseline, and from-scratch
-agents receive method-safe problem and evaluation documents. The scoring setup
-is coherent for the actual active benchmark: the gym currently optimizes only
-`mipnerf360_bicycle_core`, and its coefficients reward better held-out
-rendering while preserving the paper's pose-accuracy constraint. The reproduced
-numbers are plausible for a scaled-down single-scene reproduction and are not
-so extreme as to suggest simplification or fabrication.
+This workspace is ready to serve as a `core_claim` research gym. Improve-mode
+agents have a working official 3R-GS reproduction, baseline, checkpoints, and
+scoring artifacts. From-scratch agents get method-agnostic problem and
+evaluation files, a reusable artifact-based evaluator, and clear constraints
+for competing on the same data and metric surface.
 
 - Milestone: core_claim
 - Ready for gym use: yes
 - Confidence: high
-- Key limitation: only one official scene (`mipnerf360_bicycle_core`) is currently packaged and scored
+- Key limitation: only one official scene, `mipnerf360_bicycle_core`, is currently packaged and scored

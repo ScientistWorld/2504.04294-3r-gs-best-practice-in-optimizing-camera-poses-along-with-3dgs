@@ -28,7 +28,7 @@ alignment on camera centers before pose errors are reported.
 
 ## Evaluation Conditions
 
-- **Scene**: `/home/user/data/mipnerf360_official/bicycle`
+- **Scene**: `/home/user/data/downloads/mipnerf360_official/bicycle`
 - **Split**: the fixed `images_train.txt` and `images_test.txt` files shipped
   with the scene bundle
 - **Initialization**: methods should use the provided imperfect camera

@@ -17,5 +17,10 @@
 - Recovered the train/test evaluator artifacts after a silent GPU refresh returned without logs or a return code.
 - Added a CPU-only merge path, refreshed the canonical score artifact, and left split score files to be produced by the runner scripts.
 
+### [2026-05-22 11:53] - core_claim
+- Final verification confirmed the method/eval separation, scoring structure, train/test artifacts, and download URLs.
+- Moved ignored local data payloads under `data/downloads/` and refreshed path documentation.
+- Re-ran `python validate.py --compare`; all checks passed.
+
 ## Stop Justification
 - Completed at milestone `core_claim`.

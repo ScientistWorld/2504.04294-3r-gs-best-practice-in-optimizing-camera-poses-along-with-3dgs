@@ -2,7 +2,7 @@
 
 ## Data
 Use the provided Mip-NeRF360 `bicycle` scene and the released MASt3R-SfM bundle
-at `/home/user/data/mipnerf360_official/bicycle`. The benchmark is
+at `/home/user/data/downloads/mipnerf360_official/bicycle`. The benchmark is
 specifically about improving joint optimization under imperfect pose
 initialization on this scene. Do not swap in another scene, another split, or a
 different correspondence source when claiming improvement on
@@ -31,7 +31,7 @@ Use `scripts/evaluate.sh` without modifying metric definitions or how pose
  design, not from changing the scoring rule.
 
 ## Compliance Checklist
-- [ ] Used `/home/user/data/mipnerf360_official/bicycle` as the scene input
+- [ ] Used `/home/user/data/downloads/mipnerf360_official/bicycle` as the scene input
 - [ ] Kept the released `images_train.txt` / `images_test.txt` split
 - [ ] Stayed within a 3D Gaussian Splatting style representation
 - [ ] Did not replace the imperfect initial poses with ground-truth or a new external estimator

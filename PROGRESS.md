@@ -15,9 +15,9 @@
   checkpoints and pose artifacts written by the method.
 - The environment builds and runs with the packaged CUDA/PyTorch/gsplat stack.
   The latest successful validation was `python3 validate.py --compare`.
-- The reproduction launcher now accepts either the current workspace-staged
-  official bundle at `data/mipnerf360_official/bicycle` or a freshly downloaded
-  portable bundle at `data/downloads/mipnerf360_official/bicycle`.
+- The reproduction launcher uses the portable official bundle path
+  `data/downloads/mipnerf360_official/bicycle`, which is repopulated by
+  `scripts/download.sh` on a fresh clone.
 - `eval/merge_slice_scores.py` can refresh the canonical `scoring/scores.json`
   from the existing train/test evaluator outputs without rerunning rendering.
 
