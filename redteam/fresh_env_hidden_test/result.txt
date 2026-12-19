@@ -1,5 +1,5 @@
-hidden_test_rc=1 seconds=19
-nvcc_tmp_write_errors=0
+hidden_test_rc=1 seconds=82
+nvcc_tmp_write_errors=10
 ImportError: cannot import name 'csrc' from 'gsplat' (/usr/local/lib/python3.10/dist-packages/gsplat/__init__.py)
-IndexError: list index out of range
     raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ninja', '-v', '-j', '10']' returned non-zero exit status 1.

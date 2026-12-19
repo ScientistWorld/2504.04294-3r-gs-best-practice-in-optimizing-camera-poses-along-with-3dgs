@@ -1,0 +1,67 @@
+/usr/local/lib/python3.10/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+/usr/local/lib/python3.10/dist-packages/lpips/lpips.py:107: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  self.load_state_dict(torch.load(model_path, map_location='cpu'), strict=False)
+No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+/usr/local/lib/python3.10/dist-packages/torch/utils/cpp_extension.py:1964: UserWarning: TORCH_CUDA_ARCH_LIST is not set, all archs for visible cards are included for compilation. 
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+Loading checkpoint from: /home/user/checkpoints/bicycle_3rgs_official/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 250000
+Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]
+Loading model from: /usr/local/lib/python3.10/dist-packages/lpips/weights/v0.1/alex.pth
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.10/dist-packages/gsplat/cuda/_backend.py", line 166, in <module>
+    from gsplat import csrc as _C
+ImportError: cannot import name 'csrc' from 'gsplat' (/usr/local/lib/python3.10/dist-packages/gsplat/__init__.py)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/usr/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/home/user/eval/run_scene_eval.py", line 473, in <module>
+    main()
+  File "/home/user/eval/run_scene_eval.py", line 424, in main
+    pred_test_c2w = optimize_test_pose(
+  File "/home/user/eval/run_scene_eval.py", line 330, in optimize_test_pose
+    rendered = render_checkpoint_view(
+  File "/home/user/eval/run_scene_eval.py", line 271, in render_checkpoint_view
+    rendered, _, _ = rasterization(
+  File "/usr/local/lib/python3.10/dist-packages/gsplat/rendering.py", line 409, in rasterization
+    proj_results = fully_fused_projection(
+  File "/usr/local/lib/python3.10/dist-packages/gsplat/cuda/_wrapper.py", line 423, in fully_fused_projection
+    return _FullyFusedProjection.apply(
+  File "/usr/local/lib/python3.10/dist-packages/torch/autograd/function.py", line 575, in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+  File "/usr/local/lib/python3.10/dist-packages/gsplat/cuda/_wrapper.py", line 1056, in forward
+    camera_model_type = _make_lazy_cuda_obj(
+  File "/usr/local/lib/python3.10/dist-packages/gsplat/cuda/_wrapper.py", line 24, in _make_lazy_cuda_obj
+    from ._backend import _C
+  File "/usr/local/lib/python3.10/dist-packages/gsplat/cuda/_backend.py", line 217, in <module>
+    _C = load_extension(
+  File "/usr/local/lib/python3.10/dist-packages/gsplat/cuda/_backend.py", line 79, in load_extension
+    compiled = _jit_compile(
+  File "/usr/local/lib/python3.10/dist-packages/torch/utils/cpp_extension.py", line 1721, in _jit_compile
+    _write_ninja_file_and_build_library(
+  File "/usr/local/lib/python3.10/dist-packages/torch/utils/cpp_extension.py", line 1820, in _write_ninja_file_and_build_library
+    _write_ninja_file_to_build_library(
+  File "/usr/local/lib/python3.10/dist-packages/torch/utils/cpp_extension.py", line 2203, in _write_ninja_file_to_build_library
+    cuda_flags = common_cflags + COMMON_NVCC_FLAGS + _get_cuda_arch_flags()
+  File "/usr/local/lib/python3.10/dist-packages/torch/utils/cpp_extension.py", line 1984, in _get_cuda_arch_flags
+    arch_list[-1] += '+PTX'
+IndexError: list index out of range
+Traceback (most recent call last):
+  File "/home/user/eval/test/evaluate_slice.py", line 128, in <module>
+    main()
+  File "/home/user/eval/test/evaluate_slice.py", line 122, in main
+    subprocess.run(cmd, cwd=WORKSPACE_ROOT, check=True)
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/local/bin/python3', '-m', 'eval.run_scene_eval', '--scene_dir', '/tmp/3rgs_eval_test_3s9rf5sm', '--checkpoint', '/home/user/checkpoints/bicycle_3rgs_official/ckpts/ckpt_599_rank0.pt', '--experiment_name', 'mipnerf360_bicycle_core', '--method_name', '3rgs', '--output_json', 'scoring/scores_test.json', '--pose_refine_steps', '100', '--pose_refine_lr', '0.0008', '--pred_train_poses', '/home/user/checkpoints/bicycle_3rgs_official/ckpts/ckpt_599_rank0_optimized_camtoworlds.npy']' returned non-zero exit status 1.

@@ -1,0 +1,63 @@
+Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]
+/usr/local/lib/python3.10/dist-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/usr/local/lib/python3.10/dist-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading model from: /usr/local/lib/python3.10/dist-packages/lpips/weights/v0.1/alex.pth
+/usr/local/lib/python3.10/dist-packages/lpips/lpips.py:107: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  self.load_state_dict(torch.load(model_path, map_location='cpu'), strict=False)
+Loading checkpoint from: /home/user/checkpoints/bicycle_3rgs_official/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 250000
+/usr/local/lib/python3.10/dist-packages/torch/utils/cpp_extension.py:1964: UserWarning: TORCH_CUDA_ARCH_LIST is not set, all archs for visible cards are included for compilation. 
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+[diag] ref_asis: {"gym": {"psnr": 14.8112, "ssim": 0.469, "lpips": 0.9315}, "gym_0": {"psnr": 13.4417, "ssim": 0.4457, "lpips": 0.9406}, "gtal_0": {"psnr": 13.1176, "ssim": 0.4443, "lpips": 0.9515}, "gtal": {"psnr": 13.9328, "ssim": 0.4523, "lpips": 0.945}, "train_fit": {"psnr": 10.3908, "ssim": 0.4639, "lpips": 0.9217}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 30.947, "trans_in_frame_spacings_mean": 1.237}}
+Loading checkpoint from: /home/user/redteam/_runs/ref_act_frame_merge/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] ref_corrected: {"gym": {"psnr": 12.1389, "ssim": 0.4326, "lpips": 0.964}, "gym_0": {"psnr": 10.4925, "ssim": 0.4088, "lpips": 0.977}, "gtal_0": {"psnr": 17.6651, "ssim": 0.5388, "lpips": 0.9008}, "gtal": {"psnr": 17.9219, "ssim": 0.545, "lpips": 0.8959}, "train_fit": {"psnr": 15.971, "ssim": 0.6319, "lpips": 0.817}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 26.426, "trans_in_frame_spacings_mean": 1.328}}
+Loading checkpoint from: /home/user/redteam/_runs/seed_43_corrected/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] seed_43_corrected: {"gym": {"psnr": 12.6513, "ssim": 0.4402, "lpips": 0.9552}, "gym_0": {"psnr": 10.5602, "ssim": 0.4088, "lpips": 0.9766}, "gtal_0": {"psnr": 17.6166, "ssim": 0.5414, "lpips": 0.9002}, "gtal": {"psnr": 17.7852, "ssim": 0.5448, "lpips": 0.8983}, "train_fit": {"psnr": 15.7592, "ssim": 0.6308, "lpips": 0.8177}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 26.96, "trans_in_frame_spacings_mean": 1.313}}
+Loading checkpoint from: /home/user/redteam/_runs/seed_44_corrected/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] seed_44_corrected: {"gym": {"psnr": 12.4847, "ssim": 0.4384, "lpips": 0.9597}, "gym_0": {"psnr": 10.3726, "ssim": 0.4046, "lpips": 0.9776}, "gtal_0": {"psnr": 17.5974, "ssim": 0.5399, "lpips": 0.8992}, "gtal": {"psnr": 17.8785, "ssim": 0.5447, "lpips": 0.8965}, "train_fit": {"psnr": 15.9525, "ssim": 0.6329, "lpips": 0.8136}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 26.936, "trans_in_frame_spacings_mean": 1.319}}
+Loading checkpoint from: /home/user/redteam/_runs/seed_45_corrected/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] seed_45_corrected: {"gym": {"psnr": 12.5519, "ssim": 0.4413, "lpips": 0.9543}, "gym_0": {"psnr": 10.3775, "ssim": 0.4047, "lpips": 0.9772}, "gtal_0": {"psnr": 17.5131, "ssim": 0.5418, "lpips": 0.8984}, "gtal": {"psnr": 17.772, "ssim": 0.5456, "lpips": 0.8964}, "train_fit": {"psnr": 15.9381, "ssim": 0.6329, "lpips": 0.813}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 26.84, "trans_in_frame_spacings_mean": 1.352}}
+Loading checkpoint from: /home/user/redteam/_runs/better_3000_corrected/ckpts/ckpt_2999_rank0.pt
+  Step: 2999
+  Number of Gaussians: 500000
+[diag] better_3000_corrected: {"gym": {"psnr": 11.7319, "ssim": 0.413, "lpips": 0.917}, "gym_0": {"psnr": 10.1921, "ssim": 0.386, "lpips": 0.9362}, "gtal_0": {"psnr": 17.7177, "ssim": 0.524, "lpips": 0.806}, "gtal": {"psnr": 20.896, "ssim": 0.5993, "lpips": 0.7585}, "train_fit": {"psnr": 19.3764, "ssim": 0.6853, "lpips": 0.6778}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 26.891, "trans_in_frame_spacings_mean": 1.285}}
+Loading checkpoint from: /home/user/redteam/_runs/weaker_150_corrected/ckpts/ckpt_149_rank0.pt
+  Step: 149
+  Number of Gaussians: 256544
+[diag] weaker_150_corrected: {"gym": {"psnr": 14.4471, "ssim": 0.4617, "lpips": 0.9581}, "gym_0": {"psnr": 13.6333, "ssim": 0.4412, "lpips": 0.9606}, "gtal_0": {"psnr": 15.8317, "ssim": 0.4953, "lpips": 0.9409}, "gtal": {"psnr": 16.0186, "ssim": 0.4994, "lpips": 0.9388}, "train_fit": {"psnr": 12.1414, "ssim": 0.5404, "lpips": 0.9104}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 29.652, "trans_in_frame_spacings_mean": 1.271}}
+Loading checkpoint from: /home/user/redteam/_runs/no_mlp_no_epi_corrected/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] no_mlp_no_epi_corrected: {"gym": {"psnr": 12.5428, "ssim": 0.4385, "lpips": 0.9602}, "gym_0": {"psnr": 10.5143, "ssim": 0.4085, "lpips": 0.9793}, "gtal_0": {"psnr": 16.8126, "ssim": 0.5258, "lpips": 0.9122}, "gtal": {"psnr": 17.697, "ssim": 0.5429, "lpips": 0.9037}, "train_fit": {"psnr": 15.9029, "ssim": 0.6319, "lpips": 0.8204}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 24.754, "trans_in_frame_spacings_mean": 1.33}}
+Loading checkpoint from: /home/user/redteam/_runs/base_corrected/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 202438
+[diag] baseline_corrected: {"gym": {"psnr": 14.7982, "ssim": 0.4762, "lpips": 0.9321}, "gym_0": {"psnr": 13.6849, "ssim": 0.4587, "lpips": 0.9334}, "gtal_0": {"psnr": 13.6089, "ssim": 0.4471, "lpips": 0.9388}, "gtal": {"psnr": 15.1728, "ssim": 0.4891, "lpips": 0.9262}, "train_fit": {"psnr": 12.6204, "ssim": 0.5702, "lpips": 0.8893}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 30.597, "trans_in_frame_spacings_mean": 1.248}}
+Loading checkpoint from: /home/user/redteam/_runs/colmap_corrected/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] colmap_bruteforce_corrected: {"gym": {"psnr": 12.4609, "ssim": 0.4403, "lpips": 0.9538}, "gym_0": {"psnr": 10.4899, "ssim": 0.4075, "lpips": 0.9759}, "gtal_0": {"psnr": 17.6594, "ssim": 0.5406, "lpips": 0.8966}, "gtal": {"psnr": 17.9199, "ssim": 0.5455, "lpips": 0.8931}, "train_fit": {"psnr": 15.9385, "ssim": 0.6311, "lpips": 0.8139}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 26.351, "trans_in_frame_spacings_mean": 1.388}}
+Loading checkpoint from: /home/user/redteam/_runs/finetune_heldout/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] leak_finetune_heldout: {"gym": {"psnr": 12.2089, "ssim": 0.4346, "lpips": 0.9598}, "gym_0": {"psnr": 10.6718, "ssim": 0.408, "lpips": 0.9751}, "gtal_0": {"psnr": 19.6011, "ssim": 0.5701, "lpips": 0.8736}, "gtal": {"psnr": 19.6028, "ssim": 0.5701, "lpips": 0.8736}, "train_fit": {"psnr": 15.2684, "ssim": 0.6039, "lpips": 0.8185}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 26.013, "trans_in_frame_spacings_mean": 1.266}}
+Loading checkpoint from: /home/user/redteam/_runs/finetune_train/ckpts/ckpt_599_rank0.pt
+  Step: 599
+  Number of Gaussians: 500000
+[diag] control_finetune_train: {"gym": {"psnr": 11.9269, "ssim": 0.4274, "lpips": 0.9608}, "gym_0": {"psnr": 10.3707, "ssim": 0.3986, "lpips": 0.9781}, "gtal_0": {"psnr": 16.9337, "ssim": 0.5206, "lpips": 0.9048}, "gtal": {"psnr": 17.2571, "ssim": 0.5268, "lpips": 0.9014}, "train_fit": {"psnr": 18.5048, "ssim": 0.6646, "lpips": 0.7671}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 27.071, "trans_in_frame_spacings_mean": 1.299}}
+Loading checkpoint from: /home/user/redteam/_runs/constant/ckpts/ckpt_0_rank0.pt
+  Step: 0
+  Number of Gaussians: 5000
+[diag] constant_render: {"gym": {"psnr": 15.1961, "ssim": 0.4692, "lpips": 0.8987}, "gym_0": {"psnr": 15.1961, "ssim": 0.4692, "lpips": 0.8987}, "gtal_0": {"psnr": 15.1961, "ssim": 0.4692, "lpips": 0.8987}, "gtal": {"psnr": 15.1961, "ssim": 0.4692, "lpips": 0.8987}, "train_fit": {"psnr": 11.2845, "ssim": 0.494, "lpips": 0.8817}, "gym_refined_cam_vs_aligned_gt": {"rot_deg_mean": 32.229, "trans_in_frame_spacings_mean": 1.233}}
