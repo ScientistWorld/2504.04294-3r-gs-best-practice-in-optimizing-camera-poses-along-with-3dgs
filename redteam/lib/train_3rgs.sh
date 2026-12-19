@@ -6,12 +6,12 @@
 # env:   NUM_ITERS (600)  RT_SEED (42)  STRATEGY (mcmc)  POSE_OPT_TYPE (mlp)
 #        USE_EPI (1)  SCENE_PATH (official bicycle)  REFINE_STOP_FRAC (0.75)
 #
-# The trainer source is copied to /tmp so the seed patch never touches method/.
+# The trainer source is copied to redteam/_runs/ so the seed patch never touches method/.
 set -euo pipefail
 
 OUT="$1"
 PYTHON_BIN="${PYTHON_BIN:-/usr/local/bin/python3}"
-SRC_COPY=/tmp/rt_official_3rgs
+SRC_COPY=/home/user/redteam/_runs/official_3rgs_seedpatch
 if [ ! -f "$SRC_COPY/src/trainer.py" ]; then
     rm -rf "$SRC_COPY"
     cp -r /home/user/method/official_3rgs "$SRC_COPY"

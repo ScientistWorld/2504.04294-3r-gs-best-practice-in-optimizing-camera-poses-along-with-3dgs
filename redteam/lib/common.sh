@@ -27,12 +27,17 @@ export PYTHON_BIN="${PYTHON_BIN:-/usr/local/bin/python3}"
 [ -x "$PYTHON_BIN" ] || PYTHON_BIN="$(command -v python3)"
 mkdir -p "$RUNS"
 
-# Keep the gsplat runtime guard out of the workspace (it defaults to /home/user/tmp).
-export RUNTIME_ROOT=/tmp/rt_runtime
-export UV_CACHE_DIR=/tmp/rt_runtime/uv-cache
-export PIP_CACHE_DIR=/tmp/rt_runtime/pip-cache
-export BUILD_TMPDIR=/tmp/rt_runtime/build-tmp
-export TORCH_EXTENSIONS_DIR=/tmp/rt_runtime/torch-extensions
+# The overlay's gsplat has no prebuilt CUDA module: it is JIT-compiled into
+# TORCH_EXTENSIONS_DIR on first import. The container's /tmp cannot hold nvcc's
+# intermediates (job 435ad9e6: "fatal error: when writing output to /tmp/...:
+# Invalid argument"), so build on the workspace filesystem, inside the
+# git-ignored redteam/_runs/ instead of the guard's default /home/user/tmp.
+export RUNTIME_ROOT=/home/user/redteam/_runs/runtime
+export UV_CACHE_DIR=/home/user/redteam/_runs/runtime/uv-cache
+export PIP_CACHE_DIR=/home/user/redteam/_runs/runtime/pip-cache
+export BUILD_TMPDIR=/home/user/redteam/_runs/runtime/build-tmp
+export TORCH_EXTENSIONS_DIR=/home/user/redteam/_runs/runtime/torch-extensions
+export MAX_JOBS="${MAX_JOBS:-4}"
 
 if [ -z "${RT_GSPLAT_READY:-}" ]; then
     # shellcheck disable=SC1091

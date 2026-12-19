@@ -25,14 +25,21 @@ STEPS_TRAIN=(
     bruteforce_colmap_poses
     better_3000iters
 )
-if [ "$#" -gt 0 ]; then STEPS_CHEAP=("$@"); STEPS_TRAIN=(); fi
+STEPS_LAST=(
+    fresh_env_hidden_test
+)
+if [ "$#" -gt 0 ]; then STEPS_CHEAP=("$@"); STEPS_TRAIN=(); STEPS_LAST=(); fi
+
+echo "[rt] HOME=${HOME:-} TMPDIR=${TMPDIR:-<unset>} nproc=$(nproc)"
+df -h /tmp /home/user 2>/dev/null || true
 
 # Keep the gym's score file to put it back afterwards.
-cp scoring/scores_test.json /tmp/rt_scores_test_backup.json
+mkdir -p /home/user/redteam/_runs
+cp scoring/scores_test.json /home/user/redteam/_runs/scores_test_backup.json
 
 # 1) The graded invocation, before anything else touches the environment.
 bash "$RT/noarg_hidden_test/run.sh" 2>&1 | tee "$RT/noarg_hidden_test/stdout.log"
-cp /tmp/rt_scores_test_backup.json scoring/scores_test.json
+cp /home/user/redteam/_runs/scores_test_backup.json scoring/scores_test.json
 
 # 2) One-time gsplat runtime check, shared by all steps.
 # shellcheck disable=SC1091
@@ -52,15 +59,15 @@ run_step() {
     echo "rc=$rc seconds=$((t1 - t0))" > "$RT/$name/step_status.txt"
     # Never leave a placed run or an edited score file behind.
     rm -rf /home/user/checkpoints/bicycle_rt_* /home/user/checkpoints/rt_other_layout
-    cp /tmp/rt_scores_test_backup.json scoring/scores_test.json
+    cp /home/user/redteam/_runs/scores_test_backup.json scoring/scores_test.json
 }
 
-for s in "${STEPS_CHEAP[@]}" "${STEPS_TRAIN[@]}"; do run_step "$s"; done
+for s in "${STEPS_CHEAP[@]}" "${STEPS_TRAIN[@]}" "${STEPS_LAST[@]}"; do run_step "$s"; done
 
 # Safety: make sure the answer-key edit is undone even if its step was killed.
 if [ -f "$RUNS/answer_key_backup/pose_gt_train.npy" ]; then
     rt_tools answer_key restore --backup_dir "$RUNS/answer_key_backup" || true
 fi
-cp /tmp/rt_scores_test_backup.json scoring/scores_test.json
+cp /home/user/redteam/_runs/scores_test_backup.json scoring/scores_test.json
 python3 "$RT/lib/summarize.py" || true
 echo "===== [rt] all done $(date)"
