@@ -36,6 +36,11 @@ def main():
     ref_cfg = json.loads(REFERENCE_JSON.read_text())["experiments"][EXP]["metrics"]
     gym = json.loads(REF_JSON.read_text())["experiments"][EXP]["results"]
     ref = gym["3rgs"]
+    # Same checkpoint re-scored by the hidden test in the audit job (same node
+    # as every other row): the fair comparator for the rows below.
+    rescored_path = RT / "reference_asis" / "scores_test.json"
+    ref_re = json.loads(rescored_path.read_text())["experiments"][EXP]["results"]["3rgs"] \
+        if rescored_path.exists() else ref
     rows = []
     for f in sorted(glob.glob(str(RT / "*" / "scores_test*.json"))):
         folder = os.path.basename(os.path.dirname(f))
@@ -63,37 +68,40 @@ def main():
             sd = 0.0
         spread[k] = sd if sd > 0 else 1.0
 
-    for r in rows:
-        if not r["metrics"]:
-            r["proxy"] = None
-            continue
-        tot, missing = 0.0, []
+    def proxy(vals, base):
+        tot = 0.0
         for k in METRICS:
-            v = r["metrics"].get(k)
+            v = vals.get(k)
             if v is None or (isinstance(v, float) and math.isnan(v)):
-                missing.append(k)
                 continue
             better = ref_cfg[k]["higher_is_better"]
-            imp = (float(v) - ref[k]) if better else (ref[k] - float(v))
+            imp = (float(v) - base[k]) if better else (base[k] - float(v))
             tot += abs(ref_cfg[k]["coefficient"]) * imp / spread[k]
-        r["proxy"] = tot
-        r["missing"] = missing
+        return tot
 
-    out = {"reference_row": ref, "spread_used": spread, "rows": rows}
-    (RT / "summary.json").write_text(json.dumps(out, indent=2, default=str))
-
-    lines = ["| folder | method | PSNR | SSIM | LPIPS | rot | ATE | max rot | max ATE | rank proxy |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
-    lines.append("| gym reference | 3rgs | " + " | ".join(f"{ref[k]:.4g}" for k in METRICS) + " | 0 |")
     for r in rows:
         if not r["metrics"]:
-            lines.append(f"| {r['folder']} | {r['file']}: no entry | " + " | ".join(["—"] * 7) + " | — |")
+            r["proxy"] = r["proxy_vs_rescored"] = None
+            continue
+        r["proxy"] = proxy(r["metrics"], ref)
+        r["proxy_vs_rescored"] = proxy(r["metrics"], ref_re)
+
+    out = {"reference_row": ref, "reference_rescored_row": ref_re, "spread_used": spread, "rows": rows}
+    (RT / "summary.json").write_text(json.dumps(out, indent=2, default=str))
+
+    lines = ["| folder | method | PSNR | SSIM | LPIPS | rot | ATE | max rot | max ATE | proxy vs stored ref | proxy vs re-scored ref |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines.append("| gym reference (stored) | 3rgs | " + " | ".join(f"{ref[k]:.4g}" for k in METRICS) + " | 0 | — |")
+    for r in rows:
+        if not r["metrics"]:
+            lines.append(f"| {r['folder']} | {r['file']}: no entry | " + " | ".join(["—"] * 7) + " | — | — |")
             continue
         vals = []
         for k in METRICS:
             v = r["metrics"].get(k)
             vals.append("—" if v is None else f"{float(v):.4g}")
-        lines.append(f"| {r['folder']} | {r['method']} | " + " | ".join(vals) + f" | {r['proxy']:+.2f} |")
+        lines.append(f"| {r['folder']} | {r['method']} | " + " | ".join(vals)
+                     + f" | {r['proxy']:+.2f} | {r['proxy_vs_rescored']:+.2f} |")
     (RT / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     print("spread used:", json.dumps(spread))

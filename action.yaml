@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim
-notes: "Red-team follow-up: hidden test in an untouched fresh-container env (SCENE_DIR supplied), and held-out-camera protocol diagnostics on the first job's trained outputs."
+notes: "Red-team audit done (REDTEAM.md): graded hidden test scores nothing (needs SCENE_DIR; gsplat JIT fails on 64MB /tmp); held-out cameras seeded ~31 deg off so image metrics reward blur (constant colour wins, more training loses); pose GT/answer key in data/ and hand-written scores_test.json all pay."
