@@ -1,0 +1,22 @@
+{
+  "src": "/home/user/redteam/_runs/seed_45",
+  "step": 599,
+  "rank_files": [
+    "ckpt_599_rank0.pt",
+    "ckpt_599_rank1.pt"
+  ],
+  "merged_ranks": true,
+  "num_gaussians": 500000,
+  "stored_scales_mean": -4.705864429473877,
+  "stored_scales_frac_negative": 1.0,
+  "stored_opacities_min_max": [
+    -10.671324729919434,
+    8.28544807434082
+  ],
+  "raw_to_trained_frame_similarity": {
+    "scale": 0.35663429019023374,
+    "rotation_deg": 112.78022156519387,
+    "translation_norm": 1.5062790480557793
+  },
+  "embedded_pose_frame": "frame"
+}

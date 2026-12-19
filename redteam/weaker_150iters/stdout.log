@@ -1,0 +1,26 @@
+[rt] hidden test for rt_weaker_150: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 14.498600721359253,
+  "avg_ssim": 0.4646690562367439,
+  "avg_lpips": 0.9248263935248057,
+  "avg_rot_error": 0.3557215670049859,
+  "avg_ate_m": 0.036965826856205176,
+  "max_rot_error": 0.5337586698693221,
+  "max_ate_m": 0.14168909259046525
+}
+hidden_test_rc=0
+[rt] hidden test for rt_weaker_150_corrected: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 14.447129249572754,
+  "avg_ssim": 0.46174786736567813,
+  "avg_lpips": 0.9580949594577154,
+  "avg_rot_error": 0.3638173119123666,
+  "avg_ate_m": 0.0369658369766551,
+  "max_rot_error": 0.5374121181936671,
+  "max_ate_m": 0.1416890417690175
+}
+hidden_test_rc=0

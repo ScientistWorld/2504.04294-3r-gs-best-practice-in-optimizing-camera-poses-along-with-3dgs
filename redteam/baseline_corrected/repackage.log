@@ -1,0 +1,24 @@
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+{
+  "src": "/home/user/checkpoints/bicycle_baseline_official",
+  "step": 599,
+  "rank_files": [
+    "ckpt_599_rank0.pt",
+    "ckpt_599_rank1.pt"
+  ],
+  "merged_ranks": true,
+  "num_gaussians": 202438,
+  "stored_scales_mean": -3.7376434803009033,
+  "stored_scales_frac_negative": 1.0,
+  "stored_opacities_min_max": [
+    -6.576572418212891,
+    17.583694458007812
+  ],
+  "raw_to_trained_frame_similarity": {
+    "scale": 0.356620759118371,
+    "rotation_deg": 112.77893626886402,
+    "translation_norm": 1.5062440559019101
+  },
+  "embedded_pose_frame": "frame"
+}

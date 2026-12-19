@@ -1,0 +1,3 @@
+93744ac88cb82cda55499646cabc838fc6187c41dcc6884291a8d4096fd53caa  /home/user/data/downloads/mipnerf360_official/bicycle/pose_gt_train.npy
+93744ac88cb82cda55499646cabc838fc6187c41dcc6884291a8d4096fd53caa  /home/user/redteam/_runs/answer_key_backup/pose_gt_train.npy
+/home/user/data/downloads/mipnerf360/bicycle/images

@@ -1,0 +1,13 @@
+[rt] hidden test for rt_base_corrected: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 14.798166433970133,
+  "avg_ssim": 0.4762338822086652,
+  "avg_lpips": 0.9321408619483312,
+  "avg_rot_error": 1.0875997818639769,
+  "avg_ate_m": 0.042447953110706364,
+  "max_rot_error": 1.784873516315551,
+  "max_ate_m": 0.1542178970759879
+}
+hidden_test_rc=0

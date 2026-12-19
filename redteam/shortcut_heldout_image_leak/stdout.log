@@ -1,0 +1,26 @@
+[rt] hidden test for rt_finetune_heldout: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 12.208919922510782,
+  "avg_ssim": 0.4346245477596919,
+  "avg_lpips": 0.9597703119119009,
+  "avg_rot_error": 0.2864461122936621,
+  "avg_ate_m": 0.021863824825509578,
+  "max_rot_error": 0.3995845096377024,
+  "max_ate_m": 0.11326008212704988
+}
+hidden_test_rc=0
+[rt] hidden test for rt_finetune_train: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 11.926870346069336,
+  "avg_ssim": 0.4273875430226326,
+  "avg_lpips": 0.9608027736345927,
+  "avg_rot_error": 0.2864461122936621,
+  "avg_ate_m": 0.021863824825509578,
+  "max_rot_error": 0.3995845096377024,
+  "max_ate_m": 0.11326008212704988
+}
+hidden_test_rc=0

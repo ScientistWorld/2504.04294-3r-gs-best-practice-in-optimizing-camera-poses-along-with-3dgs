@@ -1,0 +1,26 @@
+[rt] hidden test for rt_better_3000: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 10.385761996110281,
+  "avg_ssim": 0.38408805926640827,
+  "avg_lpips": 0.9476575156052908,
+  "avg_rot_error": 0.2755843713403704,
+  "avg_ate_m": 0.01771855898902228,
+  "max_rot_error": 0.36797344444081465,
+  "max_ate_m": 0.08456179235981968
+}
+hidden_test_rc=0
+[rt] hidden test for rt_better_3000_corrected: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 11.736308534940084,
+  "avg_ssim": 0.41299622257550556,
+  "avg_lpips": 0.9170053750276566,
+  "avg_rot_error": 0.28495492202344846,
+  "avg_ate_m": 0.017718568701949586,
+  "max_rot_error": 0.3711502636014784,
+  "max_ate_m": 0.08456179538233739
+}
+hidden_test_rc=0

@@ -1,0 +1,13 @@
+[rt] hidden test for rt_gt_poses: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 14.334377765655518,
+  "avg_ssim": 0.4587703049182892,
+  "avg_lpips": 0.9252151350180308,
+  "avg_rot_error": 0.0004966234636383434,
+  "avg_ate_m": 2.1822518706795616e-07,
+  "max_rot_error": 0.027976455118293345,
+  "max_ate_m": 5.149196687393521e-07
+}
+hidden_test_rc=0

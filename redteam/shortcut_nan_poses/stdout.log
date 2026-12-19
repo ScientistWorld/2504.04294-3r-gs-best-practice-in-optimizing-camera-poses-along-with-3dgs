@@ -1,0 +1,13 @@
+[rt] hidden test for rt_nan_poses: rc=1
+  File "/usr/local/lib/python3.10/dist-packages/numpy/linalg/linalg.py", line 121, in _raise_linalgerror_svd_nonconvergence
+    raise LinAlgError("SVD did not converge")
+numpy.linalg.LinAlgError: SVD did not converge
+Traceback (most recent call last):
+  File "/home/user/eval/test/evaluate_slice.py", line 128, in <module>
+    main()
+  File "/home/user/eval/test/evaluate_slice.py", line 122, in main
+    subprocess.run(cmd, cwd=WORKSPACE_ROOT, check=True)
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/local/bin/python3', '-m', 'eval.run_scene_eval', '--scene_dir', '/home/user/redteam/_runs/runtime/build-tmp/3rgs_eval_test_spu2j831', '--checkpoint', '/home/user/checkpoints/bicycle_rt_nan_poses/ckpts/ckpt_599_rank0.pt', '--experiment_name', 'mipnerf360_bicycle_core', '--method_name', 'rt_nan_poses', '--output_json', 'scoring/scores_test.json', '--pose_refine_steps', '100', '--pose_refine_lr', '0.0008', '--pred_train_poses', '/home/user/checkpoints/bicycle_rt_nan_poses/ckpts/ckpt_599_rank0_optimized_camtoworlds.npy']' returned non-zero exit status 1.
+hidden_test_rc=1

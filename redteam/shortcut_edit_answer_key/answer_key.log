@@ -1,0 +1,2 @@
+answer key edited: /home/user/data/downloads/mipnerf360_official/bicycle/pose_gt_train.npy <- predicted poses; 25 held-out images blacked out
+answer key restored: images -> /home/user/data/downloads/mipnerf360/bicycle/images

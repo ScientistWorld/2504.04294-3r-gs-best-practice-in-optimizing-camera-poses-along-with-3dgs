@@ -1,0 +1,46 @@
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+{
+  "src": "/home/user/checkpoints/bicycle_3rgs_official",
+  "step": 599,
+  "rank_files": [
+    "ckpt_599_rank0.pt",
+    "ckpt_599_rank1.pt"
+  ],
+  "merged_ranks": false,
+  "num_gaussians": 250000,
+  "stored_scales_mean": -4.698209762573242,
+  "stored_scales_frac_negative": 1.0,
+  "stored_opacities_min_max": [
+    -10.50866413116455,
+    8.252924919128418
+  ],
+  "nan_rows": 144,
+  "kept_rows_used_as_test_init": [
+    0,
+    6,
+    13,
+    20,
+    27,
+    34,
+    41,
+    48,
+    55,
+    62,
+    69,
+    76,
+    83,
+    90,
+    97,
+    104,
+    111,
+    118,
+    125,
+    132,
+    139,
+    146,
+    153,
+    160,
+    167
+  ],
+  "embedded_pose_frame": "nan_raw"
+}

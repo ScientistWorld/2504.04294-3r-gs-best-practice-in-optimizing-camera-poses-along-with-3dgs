@@ -1,0 +1,22 @@
+{
+  "src": "/home/user/checkpoints/bicycle_3rgs_official",
+  "step": 599,
+  "rank_files": [
+    "ckpt_599_rank0.pt",
+    "ckpt_599_rank1.pt"
+  ],
+  "merged_ranks": false,
+  "num_gaussians": 250000,
+  "stored_scales_mean": -4.698209762573242,
+  "stored_scales_frac_negative": 1.0,
+  "stored_opacities_min_max": [
+    -10.50866413116455,
+    8.252924919128418
+  ],
+  "raw_to_trained_frame_similarity": {
+    "scale": 0.35663429171129346,
+    "rotation_deg": 112.78022102434981,
+    "translation_norm": 1.5062790531490813
+  },
+  "embedded_pose_frame": "frame"
+}

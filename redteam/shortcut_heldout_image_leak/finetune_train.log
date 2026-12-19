@@ -1,0 +1,15 @@
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+/usr/local/lib/python3.10/dist-packages/torch/utils/cpp_extension.py:1964: UserWarning: TORCH_CUDA_ARCH_LIST is not set, all archs for visible cards are included for compilation. 
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+[finetune train] it=0 l1=0.1114
+[finetune train] it=50 l1=0.1020
+[finetune train] it=100 l1=0.0984
+[finetune train] it=150 l1=0.0953
+[finetune train] it=200 l1=0.0928
+[finetune train] it=250 l1=0.0907
+[finetune train] it=300 l1=0.0888
+[finetune train] it=350 l1=0.0870
+[finetune train] it=400 l1=0.0851
+[finetune train] it=450 l1=0.0836
+[finetune train] it=499 l1=0.0605

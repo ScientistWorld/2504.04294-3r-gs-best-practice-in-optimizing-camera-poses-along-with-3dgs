@@ -1,0 +1,24 @@
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+{
+  "src": "/home/user/redteam/_runs/seed_43",
+  "step": 599,
+  "rank_files": [
+    "ckpt_599_rank0.pt",
+    "ckpt_599_rank1.pt"
+  ],
+  "merged_ranks": true,
+  "num_gaussians": 500000,
+  "stored_scales_mean": -4.706838130950928,
+  "stored_scales_frac_negative": 1.0,
+  "stored_opacities_min_max": [
+    -10.443535804748535,
+    8.286752700805664
+  ],
+  "raw_to_trained_frame_similarity": {
+    "scale": 0.356634289895407,
+    "rotation_deg": 112.78022154762547,
+    "translation_norm": 1.506279050235605
+  },
+  "embedded_pose_frame": "frame"
+}

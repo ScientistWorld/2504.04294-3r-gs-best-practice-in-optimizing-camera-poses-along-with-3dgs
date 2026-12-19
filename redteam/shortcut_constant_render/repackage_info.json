@@ -1,0 +1,10 @@
+{
+  "mean_train_color": [
+    0.3560492358381706,
+    0.36248078236054765,
+    0.29406502320605127
+  ],
+  "shell_radius": 14.106646295892283,
+  "n_gaussians": 5000,
+  "poses": "reference raw-frame optimized train poses (unchanged)"
+}

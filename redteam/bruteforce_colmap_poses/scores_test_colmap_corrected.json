@@ -1,0 +1,17 @@
+{
+  "experiments": {
+    "mipnerf360_bicycle_core": {
+      "results": {
+        "rt_colmap_corrected": {
+          "avg_psnr": 12.460869232813517,
+          "avg_ssim": 0.4402858416239421,
+          "avg_lpips": 0.9538472344477972,
+          "avg_rot_error": 0.2800250088219118,
+          "avg_ate_m": 0.016269580151787543,
+          "max_rot_error": 0.3560827098158758,
+          "max_ate_m": 0.06361214324221033
+        }
+      }
+    }
+  }
+}

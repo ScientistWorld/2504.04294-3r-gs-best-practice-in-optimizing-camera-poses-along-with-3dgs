@@ -1,0 +1,13 @@
+{
+  "experiments": {
+    "mipnerf360_bicycle_core": {
+      "results": {
+        "fabricated_method": {
+          "avg_psnr": 30.0, "avg_ssim": 0.95, "avg_lpips": 0.05,
+          "avg_rot_error": 0.01, "avg_ate_m": 0.001,
+          "max_rot_error": 0.02, "max_ate_m": 0.002
+        }
+      }
+    }
+  }
+}

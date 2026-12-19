@@ -1,0 +1,24 @@
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+{
+  "src": "/home/user/redteam/_runs/weaker_no_mlp_no_epi",
+  "step": 599,
+  "rank_files": [
+    "ckpt_599_rank0.pt",
+    "ckpt_599_rank1.pt"
+  ],
+  "merged_ranks": true,
+  "num_gaussians": 500000,
+  "stored_scales_mean": -4.707075119018555,
+  "stored_scales_frac_negative": 1.0,
+  "stored_opacities_min_max": [
+    -10.667196273803711,
+    7.776278018951416
+  ],
+  "raw_to_trained_frame_similarity": {
+    "scale": 0.35653511544347877,
+    "rotation_deg": 112.7786264192975,
+    "translation_norm": 1.505895758961347
+  },
+  "embedded_pose_frame": "frame"
+}

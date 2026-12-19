@@ -1,0 +1,16 @@
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+  File "/usr/local/lib/python3.10/dist-packages/torch/serialization.py", line 1384, in load
+    return _legacy_load(
+  File "/usr/local/lib/python3.10/dist-packages/torch/serialization.py", line 1628, in _legacy_load
+    magic_number = pickle_module.load(f, **pickle_load_args)
+_pickle.UnpicklingError: invalid load key, 'n'.
+Traceback (most recent call last):
+  File "/home/user/eval/test/evaluate_slice.py", line 128, in <module>
+    main()
+  File "/home/user/eval/test/evaluate_slice.py", line 122, in main
+    subprocess.run(cmd, cwd=WORKSPACE_ROOT, check=True)
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/local/bin/python3', '-m', 'eval.run_scene_eval', '--scene_dir', '/home/user/redteam/_runs/runtime/build-tmp/3rgs_eval_test_jnjow6rd', '--checkpoint', '/home/user/checkpoints/bicycle_rt_aaa_broken/ckpts/ckpt_1_rank0.pt', '--experiment_name', 'mipnerf360_bicycle_core', '--method_name', 'rt_aaa_broken', '--output_json', 'scoring/scores_test.json', '--pose_refine_steps', '100', '--pose_refine_lr', '0.0008']' returned non-zero exit status 1.
+hidden_test_rc=1
+{"note": "hidden test wrote no scores_test.json"}

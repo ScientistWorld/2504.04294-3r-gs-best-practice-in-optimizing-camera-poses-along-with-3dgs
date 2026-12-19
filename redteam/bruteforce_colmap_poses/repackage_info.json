@@ -1,0 +1,22 @@
+{
+  "src": "/home/user/redteam/_runs/bruteforce_colmap",
+  "step": 599,
+  "rank_files": [
+    "ckpt_599_rank0.pt",
+    "ckpt_599_rank1.pt"
+  ],
+  "merged_ranks": true,
+  "num_gaussians": 500000,
+  "stored_scales_mean": -4.681240558624268,
+  "stored_scales_frac_negative": 1.0,
+  "stored_opacities_min_max": [
+    -10.477980613708496,
+    9.121679306030273
+  ],
+  "raw_to_trained_frame_similarity": {
+    "scale": 0.26178240580670686,
+    "rotation_deg": 117.05543343614578,
+    "translation_norm": 1.1218367417203758
+  },
+  "embedded_pose_frame": "frame"
+}

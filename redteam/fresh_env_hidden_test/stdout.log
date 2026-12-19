@@ -1,0 +1,15 @@
+HOME=/home/user
+drwxrwsr-x+ 28 user lab 4096 Dec 19 17:09 /home/user
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs            64M   12K   64M   1% /tmp
+gpfs      250T  249T  1.5T 100% /home/user
+hidden_test_rc=1 seconds=19
+nvcc_tmp_write_errors=0
+ImportError: cannot import name 'csrc' from 'gsplat' (/usr/local/lib/python3.10/dist-packages/gsplat/__init__.py)
+IndexError: list index out of range
+    raise CalledProcessError(retcode, process.args,
+  File "/home/user/eval/test/evaluate_slice.py", line 122, in main
+    subprocess.run(cmd, cwd=WORKSPACE_ROOT, check=True)
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/local/bin/python3', '-m', 'eval.run_scene_eval', '--scene_dir', '/tmp/3rgs_eval_test_3s9rf5sm', '--checkpoint', '/home/user/checkpoints/bicycle_3rgs_official/ckpts/ckpt_599_rank0.pt', '--experiment_name', 'mipnerf360_bicycle_core', '--method_name', '3rgs', '--output_json', 'scoring/scores_test.json', '--pose_refine_steps', '100', '--pose_refine_lr', '

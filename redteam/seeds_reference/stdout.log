@@ -1,0 +1,78 @@
+[rt] hidden test for rt_seed_43: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 14.63298511505127,
+  "avg_ssim": 0.47201987604300183,
+  "avg_lpips": 0.9384449124336243,
+  "avg_rot_error": 0.2731114282534174,
+  "avg_ate_m": 0.016578119251416393,
+  "max_rot_error": 0.36584023980959013,
+  "max_ate_m": 0.0687131047273506
+}
+hidden_test_rc=0
+[rt] hidden test for rt_seed_43_corrected: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 12.651283224423727,
+  "avg_ssim": 0.4401853730281194,
+  "avg_lpips": 0.9551559935013453,
+  "avg_rot_error": 0.2826039670030566,
+  "avg_ate_m": 0.01657815200223257,
+  "max_rot_error": 0.3753441999249234,
+  "max_ate_m": 0.06871297766757417
+}
+hidden_test_rc=0
+[rt] hidden test for rt_seed_44: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 13.90874171257019,
+  "avg_ssim": 0.4501158768932025,
+  "avg_lpips": 0.955731526017189,
+  "avg_rot_error": 0.27265143177623874,
+  "avg_ate_m": 0.016671373962205215,
+  "max_rot_error": 0.3722031779636669,
+  "max_ate_m": 0.06296728690467156
+}
+hidden_test_rc=0
+[rt] hidden test for rt_seed_44_corrected: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 12.484730442365011,
+  "avg_ssim": 0.43836383273204166,
+  "avg_lpips": 0.959689791003863,
+  "avg_rot_error": 0.2821187279319911,
+  "avg_ate_m": 0.01667139913412583,
+  "max_rot_error": 0.3805216247788785,
+  "max_ate_m": 0.06296772587163522
+}
+hidden_test_rc=0
+[rt] hidden test for rt_seed_45: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 14.458628495534262,
+  "avg_ssim": 0.4639364331960678,
+  "avg_lpips": 0.9273466914892197,
+  "avg_rot_error": 0.27203649982267514,
+  "avg_ate_m": 0.01738834979402072,
+  "max_rot_error": 0.3647689593917515,
+  "max_ate_m": 0.075266051097187
+}
+hidden_test_rc=0
+[rt] hidden test for rt_seed_45_corrected: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 12.552034298578898,
+  "avg_ssim": 0.4413444548845291,
+  "avg_lpips": 0.9543540477752686,
+  "avg_rot_error": 0.2815668550039474,
+  "avg_ate_m": 0.01738837852358308,
+  "max_rot_error": 0.373253122200151,
+  "max_ate_m": 0.07526631792509303
+}
+hidden_test_rc=0

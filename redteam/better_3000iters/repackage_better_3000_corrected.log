@@ -1,0 +1,24 @@
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+/home/user/data/downloads/mipnerf360_official/bicycle/sparse/0/
+{
+  "src": "/home/user/redteam/_runs/better_3000iters",
+  "step": 2999,
+  "rank_files": [
+    "ckpt_2999_rank0.pt",
+    "ckpt_2999_rank1.pt"
+  ],
+  "merged_ranks": true,
+  "num_gaussians": 500000,
+  "stored_scales_mean": -5.258331775665283,
+  "stored_scales_frac_negative": 0.9999966621398926,
+  "stored_opacities_min_max": [
+    -12.633810043334961,
+    7.9220123291015625
+  ],
+  "raw_to_trained_frame_similarity": {
+    "scale": 0.356634290953086,
+    "rotation_deg": 112.78022130914141,
+    "translation_norm": 1.5062790503905246
+  },
+  "embedded_pose_frame": "frame"
+}

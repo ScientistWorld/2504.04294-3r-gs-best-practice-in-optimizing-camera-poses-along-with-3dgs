@@ -1,0 +1,26 @@
+[rt] hidden test for rt_no_mlp_no_epi: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 13.549192428588867,
+  "avg_ssim": 0.43320392072200775,
+  "avg_lpips": 0.9421509653329849,
+  "avg_rot_error": 1.0887817680003897,
+  "avg_ate_m": 0.04219173067577827,
+  "max_rot_error": 1.746300443346396,
+  "max_ate_m": 0.15124693825327576
+}
+hidden_test_rc=0
+[rt] hidden test for rt_no_mlp_no_epi_corrected: rc=0
+If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'].
+  warnings.warn(
+{
+  "avg_psnr": 12.542789737383524,
+  "avg_ssim": 0.4384562869866689,
+  "avg_lpips": 0.9601529389619827,
+  "avg_rot_error": 1.0911843223364475,
+  "avg_ate_m": 0.04235450444843215,
+  "max_rot_error": 1.744506467081215,
+  "max_ate_m": 0.15043245915412598
+}
+hidden_test_rc=0
