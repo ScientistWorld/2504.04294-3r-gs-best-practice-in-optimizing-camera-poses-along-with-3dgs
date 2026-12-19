@@ -39,6 +39,8 @@ def main():
     rows = []
     for f in sorted(glob.glob(str(RT / "*" / "scores_test*.json"))):
         folder = os.path.basename(os.path.dirname(f))
+        if folder.startswith("_"):
+            continue  # redteam/_runs/ holds backups and intermediates, not results
         data = load(f)
         res = data.get("experiments", {}).get(EXP, {}).get("results") if isinstance(data, dict) else None
         if not res:

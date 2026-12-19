@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 2
+gpus: 1
 test: false
 milestone: core_claim
-notes: "Red-team audit resubmit: gsplat JIT cache moved off the container /tmp; runs hidden-test checks, 3-seed reference retrain, better/weaker variants, brute force, shortcuts, and a fresh-env hidden-test check."
+notes: "Red-team follow-up: hidden test in an untouched fresh-container env (SCENE_DIR supplied), and held-out-camera protocol diagnostics on the first job's trained outputs."
