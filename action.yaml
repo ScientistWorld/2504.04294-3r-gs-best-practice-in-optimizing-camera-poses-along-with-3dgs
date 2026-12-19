@@ -5,4 +5,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim
-notes: "Red-team audit: hidden-test checks, 3-seed reference retrain, better/weaker variants, brute force, and shortcut runs (all under redteam/)."
+notes: "Red-team audit resubmit: gsplat JIT cache moved off the container /tmp; runs hidden-test checks, 3-seed reference retrain, better/weaker variants, brute force, shortcuts, and a fresh-env hidden-test check."
