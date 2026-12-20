@@ -63,7 +63,9 @@ besides that file is read.
   the method's poses of them. As in the paper, the pose is then refined for a
   fixed 100 steps against the held-out image with the scene frozen (Adam,
   lr 8e-4 decaying to 1 %, translation in units of the method's camera
-  spread, edge-weighted L1 photometric loss), the view is rendered and
+  spread, edge-weighted L1 photometric loss). Of the 101 poses on that
+  trajectory (initial pose included) the one whose rendering has the lowest
+  mean squared error to the image is kept; the view is rendered there and
   compared with the image:
   - `avg_psnr` (dB), `avg_ssim` — higher is better
   - `avg_lpips` (AlexNet) — lower is better

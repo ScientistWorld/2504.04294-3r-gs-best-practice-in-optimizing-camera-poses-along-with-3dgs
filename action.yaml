@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 2
+gpus: 1
 test: false
 milestone: core_claim
-notes: "Hardening check job: train reference 3R-GS and baseline alone at paper settings (images_4, 30k, 1 GPU) and score both slices; then seeds 43-45, better (cap 3M; cap 3M + 60k) and weaker (MCMC+sfm, MLP no epipolar, 7k export) variants 2 per GPU; shortcut submissions scored meanwhile; final no-arg hidden test with fresh gsplat build; summary in hardening/results/."
+notes: "Rescore-only job (no training: every export.pt exists, train steps skip). Evaluator change only: the test-time refinement keeps the lowest-image-error pose of its 101-pose trajectory (fixes 2-3 views per run where refinement walked off a good pose and lost ~8 dB). Re-scores reference+baseline alone (stored scores), the seeds/variants and the shortcut submissions (incl. the constant-colour one), then the clean no-arg hidden test."

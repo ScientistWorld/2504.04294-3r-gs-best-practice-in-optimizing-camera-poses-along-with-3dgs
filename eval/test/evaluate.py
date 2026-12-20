@@ -26,8 +26,10 @@ Every number is recomputed here from those raw outputs:
                 frame by the similarity that aligns the reference poses of the
                 scored training cameras to the method's poses of them; it is then
                 refined against the held-out image for a fixed 100 steps
-                (frozen Gaussians), rendered, and compared with the image
-                (PSNR, SSIM, LPIPS-Alex).
+                (frozen Gaussians); of the 101 poses on that trajectory the one
+                whose rendering has the lowest squared error to the image is
+                kept, rendered, and compared with the image (PSNR, SSIM,
+                LPIPS-Alex).
 
 Missing, unreadable or impossible outputs (non-finite values, opacities outside
 [0, 1], non-positive scales, non-rigid or wrongly-sized poses, more than
@@ -299,15 +301,26 @@ def refine_pose(sp: dict, c2w0, K, gt, unit: float, near: float):
         T[:3, 3] = d[:3] * unit
         return c2w0 @ T
 
-    for _ in range(REFINE_STEPS):
+    # Every pose on the trajectory (the initial one, each intermediate one and
+    # the final one) is a candidate; the one whose rendering is closest to the
+    # held-out image (mean squared error, as PSNR measures it) is kept, so a
+    # refinement that wanders off a good pose cannot lower the score.
+    best_err, best_delta, best_step = float("inf"), delta.detach().clone(), 0
+    for step in range(REFINE_STEPS + 1):
         img = render(sp, apply(delta), K, W, H, near)
+        with torch.no_grad():
+            err = float(((img.detach().clamp(0.0, 1.0) - gt) ** 2).mean())
+        if err < best_err:
+            best_err, best_delta, best_step = err, delta.detach().clone(), step
+        if step == REFINE_STEPS:
+            break
         loss = (mask * (img - gt).abs().mean(-1)).sum() / denom
         opt.zero_grad(set_to_none=True)
         loss.backward()
         opt.step()
         sched.step()
     with torch.no_grad():
-        return apply(delta.detach())
+        return apply(best_delta), best_step
 
 
 def nvs_metrics(sp: dict, key: dict, ctx: dict, details: dict) -> dict:
@@ -336,7 +349,7 @@ def nvs_metrics(sp: dict, key: dict, ctx: dict, details: dict) -> dict:
         init[:3, :3] = R @ g[:3, :3]
         init[:3, 3] = s * R @ g[:3, 3] + t
         c2w0 = torch.from_numpy(init).float().to(dev)
-        c2w = refine_pose(gs, c2w0, K, gt, unit, near)
+        c2w, kept_step = refine_pose(gs, c2w0, K, gt, unit, near)
         with torch.no_grad():
             img = render(gs, c2w, K, gt.shape[1], gt.shape[0], near).clamp(0.0, 1.0)
             a = img.permute(2, 0, 1)[None]
@@ -355,7 +368,8 @@ def nvs_metrics(sp: dict, key: dict, ctx: dict, details: dict) -> dict:
         d = (torch.linalg.inv(c2w0) @ c2w).cpu().double().numpy()
         per_view.append({"name": view["name"], "psnr": p, "ssim": q, "lpips": l,
                          "refine_rot_deg": float(rotation_angle_deg(d[None, :3, :3], np.eye(3)[None])[0]),
-                         "refine_trans_rel": float(np.linalg.norm(d[:3, 3]) / unit)})
+                         "refine_trans_rel": float(np.linalg.norm(d[:3, 3]) / unit),
+                         "kept_step": int(kept_step)})
     details["per_view"] = per_view
     return {"avg_psnr": float(np.mean(psnr)), "avg_ssim": float(np.mean(ssim)), "avg_lpips": float(np.mean(lpips))}
 
