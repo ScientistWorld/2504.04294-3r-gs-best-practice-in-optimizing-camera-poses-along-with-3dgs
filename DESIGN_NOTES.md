@@ -1,3 +1,6 @@
+> **Historical (written before the hardening iteration).** The evaluator, data layout, scripts and
+> scores described below were replaced; see `HARDENING.md`, `briefing/evaluation.md` and `scoring/`.
+
 # Design Notes - 3R-GS Train/Test Evaluation
 
 ## Checks Performed

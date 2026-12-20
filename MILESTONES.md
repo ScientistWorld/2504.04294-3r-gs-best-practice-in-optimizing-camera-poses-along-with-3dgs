@@ -31,5 +31,10 @@
 - Generalized the strict problem definition to remove solution-side tool names.
 - Fixed downloader symlink refresh behavior and re-ran `python3 validate.py --compare`; all checks passed.
 
+### [2026-12-20] - core_claim (hardening)
+- Restored the paper's settings (images_4, 30k iterations, one GPU, MCMC cap 1M) for 3R-GS and the 3DGS + MASt3R-SfM baseline.
+- Hidden test (12 held-out views, 147 cameras): 3R-GS 24.41 dB / 0.714 / 0.251, 0.063 deg, ATE 0.0101 vs baseline 16.95 / 0.284 / 0.572, 1.06 deg (paper: 24.89 / 0.727 / 0.252, 0.09 deg vs 17.52 / 0.303 / 0.567, 1.07 deg).
+- Rebuilt the evaluator (export-based, paper test-time refinement, worst values on failure), moved all answers to eval/, closed the red-team shortcuts; details and before/after in HARDENING.md.
+
 ## Stop Justification
 - Completed at milestone `core_claim`.

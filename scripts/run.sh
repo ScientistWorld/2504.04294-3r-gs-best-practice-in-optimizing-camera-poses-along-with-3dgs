@@ -1,10 +1,8 @@
 #!/bin/bash
-# Job entry point. This job: reproduce the reference end to end (method +
-# baseline, each alone, scored on both slices), then the one-off hardening
-# check (seeds, better/weaker variants, shortcut submissions, clean no-arg
-# hidden test). After the hardening iteration this file only runs
-# scripts/reproduce.sh.
-set -uo pipefail
+# Job entry point: reproduce the reference end to end inside the job container
+# (train the reproduced method and the baseline at the paper's settings, each
+# alone on one GPU, then score every method under checkpoints/ on both slices).
+# The one-off hardening check is hardening/run_checks.sh (see HARDENING.md).
+set -euo pipefail
 cd /home/user
-bash /home/user/scripts/reproduce.sh || exit 1
-bash /home/user/hardening/run_checks.sh
+bash /home/user/scripts/reproduce.sh

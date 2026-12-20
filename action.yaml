@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
 milestone: core_claim
-notes: "Rescore-only job (no training: every export.pt exists, train steps skip). Evaluator change only: the test-time refinement keeps the lowest-image-error pose of its 101-pose trajectory (fixes 2-3 views per run where refinement walked off a good pose and lost ~8 dB). Re-scores reference+baseline alone (stored scores), the seeds/variants and the shortcut submissions (incl. the constant-colour one), then the clean no-arg hidden test."
+notes: "Hardening done. Paper settings restored; hidden test (12 views/147 cams) 3R-GS 24.41/0.714/0.251, 0.063 deg vs baseline 16.95/0.284/0.572, 1.06 deg (paper 24.89/0.727/0.252, 0.09 vs 17.52/0.303/0.567, 1.07). Export-based evaluator with paper test-time refinement (best pose kept), worst values on failure, answers only in eval/. Better variant +0.66 proxy vs seed noise <=0.03; weaker/baseline/shortcuts below. Left: COLMAP-on-images (out of bounds), visible dev slice, residual refinement noise. See HARDENING.md."
