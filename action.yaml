@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: pending
-gpus: 0
+action: submit
+gpus: 2
 test: false
 milestone: core_claim
-notes: ""
+notes: "Hardening check job: train reference 3R-GS and baseline alone at paper settings (images_4, 30k, 1 GPU) and score both slices; then seeds 43-45, better (cap 3M; cap 3M + 60k) and weaker (MCMC+sfm, MLP no epipolar, 7k export) variants 2 per GPU; shortcut submissions scored meanwhile; final no-arg hidden test with fresh gsplat build; summary in hardening/results/."
