@@ -89,7 +89,11 @@ class Parser:
         image_fn_ext = 'jpg',
     ):
         #colmap_image_dir = os.path.join(data_dir, "images"+f"_{factor}")
+        # Gym change (data loading only): the gym scene ships the downsampled
+        # training images (images_<factor>/) and no full-resolution images/.
         colmap_image_dir = os.path.join(data_dir, "images")
+        if factor > 1 and os.path.isdir(os.path.join(data_dir, f"images_{factor}")):
+            colmap_image_dir = os.path.join(data_dir, f"images_{factor}")
         colmap_images = sorted(os.listdir(colmap_image_dir))
         image_fn_ext = colmap_images[0].split('.')[-1]
 
@@ -107,17 +111,25 @@ class Parser:
         self.dust_dir = dust_dir
 
         with open(os.path.join(data_dir, 'images_train.txt'), 'r') as file:
-            self.train_split = [line.strip() for line in file]
-        with open(os.path.join(data_dir, 'images_test.txt'), 'r') as file:
-            self.test_split = [line.strip() for line in file]
+            self.train_split = [line.strip() for line in file if line.strip()]
 
         intrinsics_train = np.load(os.path.join(dust_dir, 'camera_intrinsics.npy'))
         camtoworlds_train = np.load(os.path.join(dust_dir, 'camera_poses.npy'))
 
-        camtoworlds_train_gt = np.load(os.path.join(data_dir, 'pose_gt_train.npy'))
-        camtoworlds_test_gt = np.load(os.path.join(data_dir, 'pose_gt_test.npy'))
+        # Gym change (data loading only): the gym scene holds no reference poses
+        # and no held-out views (they live in eval/). When they are absent the
+        # parser keeps only the training cameras; the training procedure itself
+        # never reads them (the official code uses them only inside eval()).
+        gt_files = [os.path.join(data_dir, f) for f in ('images_test.txt', 'pose_gt_train.npy', 'pose_gt_test.npy')]
+        use_test_camera = all(os.path.exists(f) for f in gt_files)
+        if use_test_camera:
+            with open(gt_files[0], 'r') as file:
+                self.test_split = [line.strip() for line in file if line.strip()]
+            camtoworlds_train_gt = np.load(gt_files[1])
+            camtoworlds_test_gt = np.load(gt_files[2])
+        else:
+            self.test_split = []
 
-        use_test_camera = True
         if use_test_camera:
             transform = align_pose(camtoworlds_train_gt, camtoworlds_train)
             camtoworlds_test = np.einsum('ij,bjk->bik', transform, camtoworlds_test_gt)  # Apply transformation to ground truth poses
@@ -129,11 +141,11 @@ class Parser:
 
             filelist = [f"{img}.{image_fn_ext}" for img in self.train_split + self.test_split]
         else:
-            # test with gt camera pose
-            self.test_split = list(self.train_split)
+            # Gym: training cameras only; there is no reference pose to compare
+            # against, so camtoworlds_gt is a placeholder copy of the init poses.
             intrinsics = intrinsics_train
             camtoworlds = camtoworlds_train
-            camtoworlds_gt = camtoworlds_train_gt
+            camtoworlds_gt = np.array(camtoworlds_train, copy=True)
 
             filelist = [f"{img}.{image_fn_ext}" for img in self.train_split]
 
@@ -157,7 +169,7 @@ class Parser:
         # Create resized image directory if it doesn't exist
         colmap_image_dir = os.path.join(data_dir, "images")
         image_dir = os.path.join(data_dir, "images" + image_dir_suffix)
-        if not os.path.exists(image_dir):
+        if not os.path.exists(image_dir) and os.path.isdir(colmap_image_dir):
             os.makedirs(image_dir)
             print(f"Created directory {image_dir}")
             
@@ -207,7 +219,19 @@ class Parser:
 
         # use gt intrinsics
         use_gt_intrinsics = True
-        if use_gt_intrinsics:
+        intrinsics_json = os.path.join(data_dir, "intrinsics.json")
+        if use_gt_intrinsics and os.path.exists(intrinsics_json):
+            # Gym scene: the same COLMAP camera intrinsics, stored as JSON
+            # (full resolution; divided by the image factor exactly as
+            # camera_to_matrix does).
+            with open(intrinsics_json, "r") as f:
+                intr = json.load(f)
+            K = np.array([[intr["fx"], 0.0, intr["cx"]],
+                          [0.0, intr["fy"], intr["cy"]],
+                          [0.0, 0.0, 1.0]], dtype=np.float64)
+            K[:2, :] /= factor
+            self.Ks_dict = {cam_id: K for cam_id in self.camera_ids}
+        elif use_gt_intrinsics:
             colmap_dir = os.path.join(data_dir, "sparse/0/")
             print(colmap_dir)
             if not os.path.exists(colmap_dir):
@@ -304,13 +328,19 @@ class Dataset:
 
         # Calculate scale between estimated and ground truth camera positions
         est_positions = self.camtoworlds[:, :3, 3]  # [N, 3]
-        # Center both point sets
-        est_center = est_positions.mean(axis=0, keepdims=True)  # [1, 3]
-        est_centered = est_positions - est_center  # [N, 3]
-        # Calculate scale as ratio of RMS distances from center
-        est_scale = np.sqrt(np.mean(np.sum(est_centered**2, axis=1)))
+        if len(est_positions) > 0:
+            # Center both point sets
+            est_center = est_positions.mean(axis=0, keepdims=True)  # [1, 3]
+            est_centered = est_positions - est_center  # [N, 3]
+            # Calculate scale as ratio of RMS distances from center
+            est_scale = np.sqrt(np.mean(np.sum(est_centered**2, axis=1)))
+        else:  # gym: empty held-out split
+            est_scale = 1.0
         self.cam_scale = est_scale
         self.image_size = self.parser.image_size
+        # Gym change (I/O only): decode each image once and keep it in memory;
+        # the per-step JPEG decode otherwise dominates CPU time on 1-8 core jobs.
+        self._image_cache = {}
 
         if verbose:
             print(split, self.indices)
@@ -321,7 +351,11 @@ class Dataset:
 
     def __getitem__(self, item: int) -> Dict[str, Any]:
         index = self.indices[item]
-        image = imageio.imread(self.parser.image_paths[index])[..., :3]
+        image = self._image_cache.get(index)
+        if image is None:
+            image = imageio.imread(self.parser.image_paths[index])[..., :3]
+            self._image_cache[index] = image
+        image = image.copy()
 
         camera_id = self.parser.camera_ids[index]
         K = self.parser.Ks_dict[camera_id].copy()  # undistorted K

@@ -74,6 +74,13 @@ class Config:
     # Add noise to camera intrinsics. This is only to test the intrinsics optimization.
     intrinsics_noise: float = 0.0
 
+    # Gym: random seed (the official code hard-codes 42 + rank).
+    seed: int = 42
+    # Gym: run single-process on this CUDA device index instead of spawning one
+    # rank per visible GPU (lets several runs share a multi-GPU job without
+    # touching CUDA_VISIBLE_DEVICES). None keeps the official launcher.
+    gpu: Optional[int] = None
+
     # Disable viewer
     disable_viewer: bool = True
     # Path to the .pt files. If provide, it will skip training and run evaluation only.
@@ -303,7 +310,8 @@ class Runner:
     def __init__(
         self, local_rank: int, world_rank, world_size: int, cfg: Config
     ) -> None:
-        set_random_seed(42 + local_rank)
+        set_random_seed(cfg.seed + world_rank)
+        torch.cuda.set_device(local_rank)
 
         self.cfg = cfg
         self.world_rank = world_rank
@@ -928,6 +936,9 @@ class Runner:
                 torch.save(
                     data, f"{self.ckpt_dir}/ckpt_{step}_rank{self.world_rank}.pt"
                 )
+                if step != max_steps - 1:
+                    # Gym: an intermediate export in the evaluator's format.
+                    self.export(f"{cfg.result_dir}/export_step{step + 1}.pt", step)
 
             # Turn Gradients into Sparse Tensor before running optimizer
             if cfg.sparse_grad:
@@ -999,7 +1010,7 @@ class Runner:
                 assert_never(self.cfg.strategy)
 
             # eval the full set
-            if step in [i - 1 for i in cfg.eval_steps]:
+            if step in [i - 1 for i in cfg.eval_steps] and len(self.valset) > 0:
                 self.eval(step)
                 self.render_traj(step)
 
@@ -1017,6 +1028,64 @@ class Runner:
                 self.viewer.state.num_train_rays_per_sec = num_train_rays_per_sec
                 # Update the scene.
                 self.viewer.update(step, num_train_rays_per_step)
+
+        # Gym: the method output the evaluator scores (see export()).
+        self.export(f"{cfg.result_dir}/export.pt", max_steps)
+
+    @torch.no_grad()
+    def export(self, path: str, step: int):
+        """Gym output format (`3rgs-gym-export-v1`, read by eval/).
+
+        One torch file holding the trained scene exactly as it renders:
+          means [N,3], quats [N,4] (wxyz, unit), scales [N,3] (exp applied),
+          opacities [N] (sigmoid applied), sh0 [N,1,3], shN [N,K-1,3],
+          train_camtoworlds [169,4,4]: the optimized training poses
+            (pose refiner applied) in the same world frame as the Gaussians,
+            ordered as images_train.txt,
+          train_image_names: that order.
+        Multi-rank runs gather every rank's Gaussians into one file.
+        """
+        cfg = self.cfg
+        shard = {
+            "means": self.splats["means"].detach().float().cpu(),
+            "quats": F.normalize(self.splats["quats"].detach().float(), dim=-1).cpu(),
+            "scales": torch.exp(self.splats["scales"].detach().float()).cpu(),
+            "opacities": torch.sigmoid(self.splats["opacities"].detach().float()).cpu(),
+        }
+        if cfg.app_opt:
+            raise NotImplementedError("export: appearance embeddings have no held-out-view code")
+        shard["sh0"] = self.splats["sh0"].detach().float().cpu()
+        shard["shN"] = self.splats["shN"].detach().float().cpu()
+
+        if self.world_size > 1:
+            shard_path = f"{path}.rank{self.world_rank}"
+            torch.save(shard, shard_path)
+            torch.distributed.barrier()
+            if self.world_rank != 0:
+                torch.distributed.barrier()
+                return
+            parts = [torch.load(f"{path}.rank{r}", map_location="cpu", weights_only=True)
+                     for r in range(self.world_size)]
+            shard = {k: torch.cat([p[k] for p in parts], 0) for k in shard}
+
+        c2w = torch.from_numpy(np.asarray(self.trainset.camtoworlds)).float().to(self.device)
+        ids = torch.arange(len(self.trainset), device=self.device)
+        if cfg.pose_opt:
+            module = self.pose_adjust.module if self.world_size > 1 else self.pose_adjust
+            c2w = module(c2w, ids)
+        out = dict(shard)
+        out["train_camtoworlds"] = c2w.detach().double().cpu()
+        out["train_image_names"] = [str(n) for n in self.parser.train_split]
+        out["format"] = "3rgs-gym-export-v1"
+        out["step"] = int(step)
+        tmp = f"{path}.tmp"
+        torch.save(out, tmp)
+        os.replace(tmp, path)
+        print(f"[export] {path}: {len(out['means'])} Gaussians, step {step}")
+        if self.world_size > 1:
+            for r in range(self.world_size):
+                os.remove(f"{path}.rank{r}")
+            torch.distributed.barrier()
 
     @torch.no_grad()
     def eval(self, step: int, stage: str = "val", ckpt: dict = None):
@@ -1540,4 +1609,8 @@ if __name__ == "__main__":
                 "and plas (via 'pip install git+https://github.com/fraunhoferhhi/PLAS.git') "
             )
 
-    cli(main, cfg, verbose=True)
+    if cfg.gpu is not None:
+        # Gym: single process on the requested device (no rank spawning).
+        main(cfg.gpu, 0, 1, cfg)
+    else:
+        cli(main, cfg, verbose=True)

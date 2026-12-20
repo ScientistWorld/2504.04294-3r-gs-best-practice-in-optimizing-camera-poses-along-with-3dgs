@@ -1,109 +1,72 @@
 #!/bin/bash
-# Estimated download size:
-#   - 2.1 GB for the official 3R-GS MASt3R-SfM Mip-NeRF360 release archive
-#   - 12.6 GB more only if the raw Mip-NeRF360 archive must be fetched for pseudo preparation fallback
-# Disk usage after extraction: roughly 35-40 GB for the full dataset plus 10-50 MB per prepared scene.
-
+# Fetch everything the gym needs from public sources. Run on a machine with
+# internet (compute nodes have none). No arguments.
+#
+# Downloads (to a staging folder that is deleted at the end):
+#   ~2.1 GB  official 3R-GS release of the MASt3R-SfM initialisations for
+#            Mip-NeRF360 (Google Drive, linked from the 3R-GS repository)
+#   ~12.5 GB public Mip-NeRF360 dataset (360_v2.zip); only bicycle/images_4
+#            and bicycle/sparse are extracted
+#   233 MB   AlexNet weights used by LPIPS (download.pytorch.org)
+# Keeps (~0.8 GB):
+#   data/downloads/bicycle/   the method-visible scene (data/prepare_scene.py):
+#                             169 training images, MASt3R-SfM bundle,
+#                             images_train.txt, intrinsics.json
+#   data/downloads/torch/     LPIPS backbone cache
+# eval/{train,test}/assets/ are committed; they are rebuilt from the same two
+# archives (by eval/*/build_assets.py) only if they are missing.
 set -euo pipefail
-
 cd /home/user
 
-SCENE_NAME="${1:-bicycle}"
-DATA_ROOT="/home/user/data/downloads/mipnerf360_official"
-SOURCE_SCENE="${DATA_ROOT}/${SCENE_NAME}"
-PREPARED_SCENE="/home/user/data/downloads/3rgs_prepared/${SCENE_NAME}_factor4_seed0"
-RAW_DATA_ROOT="/home/user/data/downloads/mipnerf360"
-RAW_SCENE="${RAW_DATA_ROOT}/${SCENE_NAME}"
-ARCHIVE_PATH="${RAW_DATA_ROOT}/360_v2.zip"
-ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
-OFFICIAL_ARCHIVE_PATH="${DATA_ROOT}/MipNeRF360.tar.gz"
-OFFICIAL_ARCHIVE_URL="https://drive.usercontent.google.com/download?id=1gp0SgG5dGgXKXcFwykjTwlns7TiiOR8y&export=download&confirm=t"
-RECIPE_PATH="${DATA_ROOT}/download_mipnerf360.sh"
-TORCH_HOME="/home/user/data/downloads/torch"
-TORCH_CACHE_ROOT="${TORCH_HOME}/hub/checkpoints"
-ALEXNET_WEIGHTS="${TORCH_CACHE_ROOT}/alexnet-owt-7be5be79.pth"
+D=/home/user/data/downloads
+STAGE="$D/_staging"
+SCENE="$D/bicycle"
+OFFICIAL_URL="https://drive.usercontent.google.com/download?id=1gp0SgG5dGgXKXcFwykjTwlns7TiiOR8y&export=download&confirm=t"
+RAW_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
 ALEXNET_URL="https://download.pytorch.org/models/alexnet-owt-7be5be79.pth"
-DOWNLOAD_OFFICIAL_MAST3R="${DOWNLOAD_OFFICIAL_MAST3R:-1}"
-PREPARE_PSEUDO_IF_NEEDED="${PREPARE_PSEUDO_IF_NEEDED:-1}"
+ALEXNET_SHA256=7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02
+ALEXNET="$D/torch/hub/checkpoints/alexnet-owt-7be5be79.pth"
 
-ensure_raw_archive() {
-    if [ ! -f "$ARCHIVE_PATH" ]; then
-        echo "Downloading Mip-NeRF360 archive to $ARCHIVE_PATH"
-        wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
+need_scene=0
+if [ ! -f "$SCENE/images_train.txt" ] || [ ! -f "$SCENE/mast3r/camera_poses.npy" ] \
+   || [ "$(ls "$SCENE/images_4" 2>/dev/null | wc -l)" -ne 169 ]; then
+    need_scene=1
+fi
+need_assets=0
+for s in test train; do
+    [ -f "/home/user/eval/$s/assets/answer_key.json" ] || need_assets=1
+done
+
+if [ "$need_scene" = 1 ] || [ "$need_assets" = 1 ]; then
+    rm -rf "$STAGE"
+    mkdir -p "$STAGE/official" "$STAGE/raw"
+    echo "[download] official 3R-GS MASt3R-SfM release"
+    curl -L --fail "$OFFICIAL_URL" -o "$STAGE/MipNeRF360.tar.gz"
+    tar -xzf "$STAGE/MipNeRF360.tar.gz" -C "$STAGE/official" --wildcards 'MipNeRF360/bicycle/*'
+    rm -f "$STAGE/MipNeRF360.tar.gz"
+    echo "[download] Mip-NeRF360 (360_v2.zip)"
+    curl -L --fail "$RAW_URL" -o "$STAGE/360_v2.zip"
+    unzip -q "$STAGE/360_v2.zip" 'bicycle/images_4/*' 'bicycle/sparse/*' -d "$STAGE/raw"
+    rm -f "$STAGE/360_v2.zip"
+
+    OFFICIAL_SCENE="$STAGE/official/MipNeRF360/bicycle"
+    RAW_SCENE="$STAGE/raw/bicycle"
+    if [ "$need_scene" = 1 ]; then
+        python3 -I /home/user/data/prepare_scene.py \
+            --official_scene "$OFFICIAL_SCENE" --raw_scene "$RAW_SCENE" --out "$SCENE"
     fi
-
-    echo "Extracting Mip-NeRF360 archive into $RAW_DATA_ROOT"
-    mkdir -p "$RAW_DATA_ROOT"
-    unzip -n "$ARCHIVE_PATH" -d "$RAW_DATA_ROOT"
-}
-
-link_raw_assets_into_official_scene() {
-    local scene_dir="$1"
-    local raw_scene_dir="$2"
-    for path_name in images images_2 images_4 images_8 sparse poses_bounds.npy; do
-        if [ -e "$raw_scene_dir/$path_name" ]; then
-            if [ -L "$scene_dir/$path_name" ] || [ ! -e "$scene_dir/$path_name" ]; then
-                ln -sfn "$raw_scene_dir/$path_name" "$scene_dir/$path_name"
-            fi
-        fi
-    done
-}
-
-mkdir -p "$DATA_ROOT" "$RAW_DATA_ROOT"
-
-cat > "$RECIPE_PATH" <<'EOF'
-#!/bin/bash
-set -euo pipefail
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-RAW_DATA_ROOT="${SCRIPT_DIR}/../mipnerf360"
-ARCHIVE_PATH="${RAW_DATA_ROOT}/360_v2.zip"
-ARCHIVE_URL="http://storage.googleapis.com/gresearch/refraw360/360_v2.zip"
-
-mkdir -p "$RAW_DATA_ROOT"
-if [ ! -f "$ARCHIVE_PATH" ]; then
-    wget -O "$ARCHIVE_PATH" "$ARCHIVE_URL"
-fi
-unzip -n "$ARCHIVE_PATH" -d "$RAW_DATA_ROOT"
-EOF
-chmod +x "$RECIPE_PATH"
-
-if [ "$DOWNLOAD_OFFICIAL_MAST3R" = "1" ] && [ ! -d "$SOURCE_SCENE/mast3r" ]; then
-    if [ ! -f "$OFFICIAL_ARCHIVE_PATH" ]; then
-        echo "Downloading official 3R-GS MASt3R-SfM archive to $OFFICIAL_ARCHIVE_PATH"
-        curl -L "$OFFICIAL_ARCHIVE_URL" -o "$OFFICIAL_ARCHIVE_PATH"
+    if [ "$need_assets" = 1 ]; then
+        python3 -I /home/user/eval/test/build_assets.py --official_scene "$OFFICIAL_SCENE" --raw_scene "$RAW_SCENE"
+        python3 -I /home/user/eval/train/build_assets.py --official_scene "$OFFICIAL_SCENE" --raw_scene "$RAW_SCENE"
     fi
-
-    echo "Extracting official 3R-GS MASt3R-SfM archive into $DATA_ROOT"
-    tar -xzf "$OFFICIAL_ARCHIVE_PATH" --strip-components=1 -C "$DATA_ROOT"
+    rm -rf "$STAGE"
 fi
 
-if [ -d "$SOURCE_SCENE/mast3r" ] && [ ! -d "$RAW_SCENE" ]; then
-    ensure_raw_archive
+mkdir -p "$(dirname "$ALEXNET")"
+if [ ! -f "$ALEXNET" ] || [ "$(sha256sum "$ALEXNET" | cut -d' ' -f1)" != "$ALEXNET_SHA256" ]; then
+    echo "[download] LPIPS AlexNet weights"
+    curl -L --fail "$ALEXNET_URL" -o "$ALEXNET.part"
+    [ "$(sha256sum "$ALEXNET.part" | cut -d' ' -f1)" = "$ALEXNET_SHA256" ] || { echo "alexnet sha256 mismatch" >&2; exit 1; }
+    mv "$ALEXNET.part" "$ALEXNET"
 fi
-
-if [ -d "$SOURCE_SCENE/mast3r" ] && [ -d "$RAW_SCENE" ]; then
-    link_raw_assets_into_official_scene "$SOURCE_SCENE" "$RAW_SCENE"
-fi
-
-if [ ! -d "$SOURCE_SCENE" ] && [ "$PREPARE_PSEUDO_IF_NEEDED" = "1" ]; then
-    ensure_raw_archive
-fi
-
-mkdir -p "$TORCH_CACHE_ROOT"
-
-if [ ! -f "$ALEXNET_WEIGHTS" ]; then
-    echo "Caching LPIPS AlexNet weights to $ALEXNET_WEIGHTS"
-    wget -O "$ALEXNET_WEIGHTS" "$ALEXNET_URL"
-fi
-
-if [ ! -d "$SOURCE_SCENE/mast3r" ] && [ "$PREPARE_PSEUDO_IF_NEEDED" = "1" ]; then
-    SOURCE_SCENE="$RAW_SCENE"
-    python3 /home/user/data/prepare_pseudo_mast3r.py \
-        --scene_dir "$SOURCE_SCENE" \
-        --output_dir "$PREPARED_SCENE" \
-        --factor 4 \
-        --seed 0 \
-        --rotation_noise_deg 3.0 \
-        --translation_noise_std 0.02 \
-        --min_pair_matches 24
-fi
+echo "[download] ready: $SCENE ($(ls "$SCENE/images_4" | wc -l) training images), $ALEXNET"

@@ -1,29 +1,26 @@
 # Evaluation Targets
 
-The current scored target is the single-scene core experiment
-`mipnerf360_bicycle_core`. It uses the released official `bicycle`
-MASt3R-SfM bundle and is the only experiment currently present in
-`scoring/scores.json`, so this is the benchmark future scientist agents are
-actually judged on today.
+One scored experiment, `mipnerf360_bicycle_core` (weight 1.0). All seven
+metrics are written to the same entry of `scoring/scores_train.json` (visible
+slice, `bash scripts/evaluate_train.sh`) and `scoring/scores_test.json`
+(hidden test, `bash scripts/evaluate_test.sh`); both score every method under
+`checkpoints/`.
 
-## Primary: mipnerf360_bicycle_core
-Tests whether a method improves held-out novel view synthesis quality on a
-realistic Mip-NeRF360 scene starting from imperfect camera poses.
-- **Metrics**: `avg_psnr` and `avg_ssim` (higher is better)
-- **How to run**: `bash scripts/reproduce.sh bicycle` or evaluate an existing
-  checkpoint pair with `bash scripts/evaluate.sh`
+## Primary (benefit): novel-view synthesis
+Rendering quality of held-out views after the fixed test-time pose refinement.
+- **Metrics**: `avg_psnr` (primary, coefficient 1.0), `avg_ssim` (0.4), higher
+  is better; `avg_lpips` (−0.4), lower is better.
+- **Paper (bicycle)**: 3R-GS 24.89 / 0.727 / 0.252 vs 3DGS + MASt3R-SfM
+  17.52 / 0.303 / 0.567.
 
-## Constraint: mipnerf360_bicycle_core
-Tests whether the same run also improves camera registration quality instead of
-gaining rendering quality by drifting to worse poses.
-- **Metrics**: `avg_rot_error` and `avg_ate_m` (lower is better)
-- **How to run**: same evaluation command; the pose metrics are written into the
-  same experiment entry in `scoring/scores.json`
+## Constraint: camera registration
+The same run's optimised training-camera poses must stay (or become) accurate.
+- **Metrics**: `avg_rot_error` (−0.6), `avg_ate_m` (−0.4), `max_rot_error`
+  (−0.2), `max_ate_m` (−0.2), all lower is better.
+- **Paper (bicycle)**: 3R-GS 0.09° / 0.013 vs 3DGS + MASt3R-SfM 1.07° / 0.034
+  (no paper value for the two max metrics).
 
-## Secondary Constraint: mipnerf360_bicycle_core
-Tracks perceptual image quality so improvements are not judged only on pixel
-PSNR. This is a diagnostic constraint for future improvements; the current
-shortened reproduction reports it even when it does not improve.
-- **Metrics**: `avg_lpips` (lower is better when available)
-- **How to run**: same evaluation command; LPIPS is written into the same
-  experiment entry in `scoring/scores.json`
+## How to run
+`bash scripts/reproduce.sh` (inside the job container) trains the reproduced
+method and the baseline and scores both slices. Any other method only has to
+write `checkpoints/<name>/export.pt` (format in `briefing/evaluation.md`).

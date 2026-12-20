@@ -230,3 +230,8 @@ wheels/
 python_wheels/
 *.bundle
 *.bundle.lock
+
+# hardening job outputs (training runs, shortcut submissions)
+hardening/_runs/
+# CUDA JIT compute cache written by jobs under $HOME
+.nv/
