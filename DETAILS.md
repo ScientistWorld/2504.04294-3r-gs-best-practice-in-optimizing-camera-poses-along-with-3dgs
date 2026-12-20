@@ -80,61 +80,104 @@ where L_orig is the standard 3DGS loss (L1 + D-SSIM), L_geo is the epipolar loss
 
 # Evaluation
 
-## Packaged Benchmark Scope
+## Benchmark scope
 
-The paper reports results across Tanks and Temples, Mip-NeRF360, and DTU. The
-current packaged runnable benchmark is narrower: a single-scene benchmark named
-`mipnerf360_bicycle_core`. It uses the Mip-NeRF360 `bicycle` scene with an
-imperfect released initialization bundle and scores held-out rendering quality
-plus recovered training-pose accuracy.
+The paper reports results on Tanks and Temples, Mip-NeRF360 and DTU. This gym
+reproduces and scores one scene, Mip-NeRF360 `bicycle`, as the experiment
+`mipnerf360_bicycle_core`: from 169 training images and an imperfect released
+initialisation (MASt3R-SfM camera poses, intrinsics, pairwise correspondences,
+depth maps, point cloud), reconstruct the scene and the training-camera poses.
+The paper's multi-scene tables are kept in `scoring/reference.json` under
+`_paper_tables` for context only; they are not scored.
 
-The full-paper tables are still recorded in `scoring/reference.json` as paper
-reference numbers, but the runnable environment currently aims to reproduce the
-paper's central claim on this one concrete scene before expanding further.
+## Input
+
+`/home/user/data/downloads/bicycle/` (built by `scripts/download.sh`):
+
+- `images_4/` — the 169 training images (1237×822, the release's factor-4 images)
+- `images_train.txt` — their names; every pose array uses this order
+- `mast3r/` — the released MASt3R-SfM initialisation of those images
+- `intrinsics.json` — pinhole intrinsics of the full-resolution camera
+  (divide `fx, fy, cx, cy` by 4 for `images_4`)
+
+The held-out views and the reference (COLMAP) camera poses are not in this
+folder; they live in `eval/`.
+
+## Output a method must write
+
+One directory per method, `/home/user/checkpoints/<method_name>/`, containing
+`export.pt` (`torch.save` of a dict of tensors, readable with
+`torch.load(weights_only=True)`):
+
+| key | shape | meaning |
+|---|---|---|
+| `means` | [N, 3] | Gaussian centres, in the method's own world frame |
+| `quats` | [N, 4] | rotations (w, x, y, z); normalised by the evaluator |
+| `scales` | [N, 3] | axis scales, **already exponentiated** (> 0) |
+| `opacities` | [N] | **already in [0, 1]** |
+| `sh0` | [N, 1, 3] | degree-0 spherical-harmonic colour |
+| `shN` | [N, K−1, 3] | higher SH bands, K ∈ {1, 4, 9, 16, 25} (optional) |
+| `train_camtoworlds` | [169, 4, 4] | the method's final camera-to-world pose of every training image, `images_train.txt` order, OpenCV camera convention, same world frame as the Gaussians |
+| `train_image_names` | list | optional; checked against `images_train.txt` if present |
+
+The world frame, its scale and its origin are the method's choice (the
+evaluator is invariant to a global similarity). Rendering uses the standard
+3D Gaussian rasteriser (gsplat, classic mode, black background, the intrinsics
+above). At most 16 M Gaussians and 6 GB per file.
 
 ## Metrics
 
-### Novel View Synthesis Metrics
-- **PSNR**: Pixel-level fidelity between rendered held-out views and ground truth. Higher is better.
-- **SSIM**: Structural similarity between rendered held-out views and ground truth. Higher is better.
-- **LPIPS**: Perceptual feature distance between rendered held-out views and ground truth. Lower is better.
+All numbers are recomputed by `eval/` from `export.pt`; nothing a method writes
+besides that file is read.
 
-### Camera Pose Metrics
-- **Rotation Error** (degrees): Mean angular error between aligned predicted and ground-truth camera orientations. Lower is better.
-- **ATE (Absolute Trajectory Error)** in meters: RMSE of aligned camera centers after similarity alignment. Lower is better.
+- **Camera registration** (scored training cameras of the slice). The method's
+  camera centres are similarity-aligned (Umeyama, with scale) to the reference
+  centres; then
+  - `avg_rot_error`: mean rotation error (degrees), lower is better
+  - `avg_ate_m`: absolute trajectory error, RMSE of centre errors (reference
+    units, the paper's "m"), lower is better
+  - `max_rot_error`, `max_ate_m`: the worst single camera, lower is better
+- **Novel-view synthesis** (held-out views of the slice, never trained on).
+  Each held-out view's reference pose is mapped into the method's frame by the
+  similarity that aligns the reference poses of the scored training cameras to
+  the method's poses of them. As in the paper, the pose is then refined for a
+  fixed 100 steps against the held-out image with the scene frozen (Adam,
+  lr 8e-4 decaying to 1 %, translation in units of the method's camera
+  spread, edge-weighted L1 photometric loss). Of the 101 poses on that
+  trajectory (initial pose included) the one whose rendering has the lowest
+  mean squared error to the image is kept; the view is rendered there and
+  compared with the image:
+  - `avg_psnr` (dB), `avg_ssim` — higher is better
+  - `avg_lpips` (AlexNet) — lower is better
 
-Camera poses are aligned to ground truth with Procrustes-style similarity
-alignment on camera centers before pose errors are reported.
+## Slices
 
-## Evaluation Conditions
+| slice | script | held-out views | scored training cameras | output |
+|---|---|---|---|---|
+| train (visible) | `scripts/evaluate_train.sh` | 13 of the official 25 | 22 (index in `images_train.txt` a multiple of 8) | `scoring/scores_train.json` |
+| test (hidden) | `scripts/evaluate_test.sh` | the other 12 | the other 147 | `scoring/scores_test.json` |
 
-- **Scene**: `/home/user/data/downloads/mipnerf360_official/bicycle`
-- **Split**: the fixed `images_train.txt` and `images_test.txt` files shipped
-  with the scene bundle
-- **Initialization**: methods should use the provided imperfect camera
-  initialization bundled with the scene
-- **Checkpoint format**: any checkpoint format that `eval/` can read and map to
-  rendered views plus optimized training poses
-- **Score output**: results are written to `scoring/scores.json` under the
-  experiment name `mipnerf360_bicycle_core`
+Both scripts take no arguments and score every directory under
+`/home/user/checkpoints/` (`CHECKPOINT_ROOT`, `OUTPUT_JSON` and `DETAILS_JSON`
+may be set to score elsewhere or to dump per-view diagnostics). The output is
+rebuilt on every run. `scripts/evaluate.sh` runs both and copies the test
+numbers to `scoring/scores.json`.
 
-## Evaluation Protocol
+## Failures
 
-1. Train a method on the fixed `bicycle` scene using the provided train split
-   and imperfect initialization bundle.
-2. Run `scripts/evaluate.sh` on the resulting checkpoint and the same scene
-   directory.
-3. Compute PSNR, SSIM, LPIPS, rotation error, and ATE using code in `eval/`
-   only.
-4. Write the results into `scoring/scores.json` under
-   `mipnerf360_bicycle_core`.
+A method directory with a missing or unreadable `export.pt`, or one holding an
+impossible value — non-finite numbers, scales ≤ 0, opacities outside [0, 1],
+pose rotation blocks that are not rotations, a wrong number of poses, more than
+16 M Gaussians, a degenerate camera trajectory — scores as a failed run: every
+metric takes its worst value (PSNR 0, SSIM −1, LPIPS 1, rotation errors 180°,
+ATE / max ATE = the spread / diameter of the reference camera centres). Pose
+errors are also capped at those values.
 
-## Paper Reference Context
+## Compute
 
-The paper's broader target is the same style of comparison over multiple scenes
-from Tanks and Temples, Mip-NeRF360, and DTU. Those numbers remain useful as
-reference targets, but they should not be confused with the current runnable
-benchmark scope until additional scenes are actually reproduced.
+Scoring needs one CUDA GPU; the first run JIT-builds the rasteriser (about
+3 minutes). There is no time limit in scoring. The paper's setting is a single
+24 GB GPU.
 
 ---
 
@@ -4985,6 +5028,48 @@ benchmark scope until additional scenes are actually reproduced.
 - Final verification kept the milestone at `core_claim`.
 - Generalized the strict problem definition to remove solution-side tool names.
 - Fixed downloader symlink refresh behavior and re-ran `python3 validate.py --compare`; all checks passed.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim` | **Status**: done
+- **Working time**: 38m | **GPU**: 5.0h
+- **Jobs**: 5 total (4 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-04-13 09:56] - core_claim
+- Ran the official 3R-GS code path on the released Mip-NeRF360 bicycle MASt3R-SfM bundle.
+- Scored a matched baseline checkpoint and a full 3R-GS checkpoint through the method-independent evaluator.
+- 3R-GS improved over the matched baseline on PSNR/SSIM and pose quality in `scoring/scores.json`.
+
+### [2026-04-23 19:52] - core_claim
+- Re-ran the slice-based evaluator on the same official checkpoints and validated the train/test score artifacts.
+- Confirmed the reusable environment passes `python3 validate.py --compare`.
+
+### [2026-05-15 00:00] - core_claim
+- Recovered the train/test evaluator artifacts after a silent GPU refresh returned without logs or a return code.
+- Added a CPU-only merge path, refreshed the canonical score artifact, and left split score files to be produced by the runner scripts.
+
+### [2026-05-22 11:53] - core_claim
+- Final verification confirmed the method/eval separation, scoring structure, train/test artifacts, and download URLs.
+- Moved ignored local data payloads under `data/downloads/` and refreshed path documentation.
+- Re-ran `python validate.py --compare`; all checks passed.
+
+### [2026-05-22 11:57] - core_claim
+- Revalidated the existing final package with `python3 validate.py --compare`.
+- Confirmed the checked-in `scoring/scores.json` still supports the single-scene core claim and the reusable evaluator remains structurally valid.
+
+### [2026-05-22 12:02] - core_claim
+- Final verification kept the milestone at `core_claim`.
+- Generalized the strict problem definition to remove solution-side tool names.
+- Fixed downloader symlink refresh behavior and re-ran `python3 validate.py --compare`; all checks passed.
+
+### [2026-12-20] - core_claim (hardening)
+- Restored the paper's settings (images_4, 30k iterations, one GPU, MCMC cap 1M) for 3R-GS and the 3DGS + MASt3R-SfM baseline.
+- Hidden test (12 held-out views, 147 cameras): 3R-GS 24.41 dB / 0.714 / 0.251, 0.063 deg, ATE 0.0101 vs baseline 16.95 / 0.284 / 0.572, 1.06 deg (paper: 24.89 / 0.727 / 0.252, 0.09 deg vs 17.52 / 0.303 / 0.567, 1.07 deg).
+- Rebuilt the evaluator (export-based, paper test-time refinement, worst values on failure), moved all answers to eval/, closed the red-team shortcuts; details and before/after in HARDENING.md.
 
 </details>
 
